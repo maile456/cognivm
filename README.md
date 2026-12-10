@@ -8,6 +8,7 @@
 
 *Paged Prefix KV Memory · Action-Constraint Recall · Soft-Taint Isolation · Zero-Ripple Unlearning*
 
+[![Website](https://img.shields.io/badge/Website-Live%20Showcase-0EA5E9?style=for-the-badge&logo=githubpages&logoColor=white)](https://maile456.github.io/cognivm/)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![Go 1.25+](https://img.shields.io/badge/Go%20Gateway-1.25%2B-00ADD8?style=for-the-badge&logo=go&logoColor=white)](gateway/)
 [![Throughput](https://img.shields.io/badge/Throughput-1.2M%2B%20QPS-F59E0B?style=for-the-badge)](#-go-multi-tenant-gateway-12m-qps)
