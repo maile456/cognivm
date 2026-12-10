@@ -28,6 +28,7 @@ type TenantVM struct {
 	confirmThreshold int
 
 	ledger     *ColdLedger
+	piiVault   *PIIVault
 	l1Entries  map[string]*CognitiveEntry
 	l2Entries  map[string]*CognitiveEntry
 	tentative  map[string]*CognitiveEntry
@@ -52,6 +53,7 @@ func NewTenantVM(tenantID, baseModel string, l1Budget int) *TenantVM {
 		l1TokenBudget:    l1Budget,
 		confirmThreshold: 2,
 		ledger:           NewColdLedger(),
+		piiVault:         NewPIIVault(),
 		l1Entries:        make(map[string]*CognitiveEntry, 16),
 		l2Entries:        make(map[string]*CognitiveEntry, 32),
 		tentative:        make(map[string]*CognitiveEntry, 16),

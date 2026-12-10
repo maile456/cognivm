@@ -191,7 +191,10 @@ go run ./cmd/cognivm-gateway -addr :8080 -upstream-url https://api.openai.com/v1
 # go run ./cmd/cognivm-gateway -addr :8080 -upstream-url https://api.openai.com/v1 -local-7b-url http://127.0.0.1:11434/v1
 ```
 
-Every `POST /v1/chat/completions` request deterministically passes through **SPCS v1.0 Privacy Gate** + **Anti-Social-Death Exposure Gate** before forwarding (supports SSE streaming & returns `X-CogniVM-Privacy-Level` / `X-CogniVM-Routed-To` audit headers).
+Every `POST /v1/chat/completions` request deterministically passes through:
+1. **SPCS v1.0 Semantic Privacy Gate** (S4 critical privacy like minor reproductive health is `NEVER_STORE`)
+2. **Bidirectional Local PII Vault Tokenization** (`lin@example.com → <EMAIL_1>`, `13800138000 → <PHONE_1>` before leaving your device, seamlessly restored locally on cloud reply)
+3. **Anti-Social-Death Exposure Gate** (`private_solo` / `public_screen` / `proactive_push`) + SSE streaming with `X-CogniVM-Privacy-Level` and `X-CogniVM-PII-Masked-Count` audit headers.
 
 ---
 

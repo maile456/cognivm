@@ -110,18 +110,36 @@ func NewOpenAIProxyHandler(engine *MultiTenantEngine, cfg OpenAIProxyConfig) htt
 		w.Header().Set("X-CogniVM-Suppressed-Count", strconv.Itoa(recallBundle.SuppressedByPrivacyCount))
 
 		// Inject clean memory prefix into system messages
+		finalMsgs := make([]map[string]any, 0, len(msgs)+1)
 		if recallBundle.RenderedPrefix != "" {
-			memSys := map[string]any{
+			finalMsgs = append(finalMsgs, map[string]any{
 				"role":    "system",
 				"content": "You are a helpful personal AI assistant. Apply the following privacy-governed user memory where relevant:\n\n" + recallBundle.RenderedPrefix,
-			}
-			newMsgs := make([]any, 0, len(msgs)+1)
-			newMsgs = append(newMsgs, memSys)
-			for _, m := range msgs {
-				newMsgs = append(newMsgs, m)
-			}
-			reqMap["messages"] = newMsgs
+			})
 		}
+		for _, m := range msgs {
+			finalMsgs = append(finalMsgs, map[string]any{
+				"role":    m.Role,
+				"content": m.Content,
+			})
+		}
+
+		// 3. Bidirectional Local PII Vault Tokenization (MemPrivacy-style)
+		// Replace explicit PII (emails, phones, ID cards, IPs) with typed placeholders
+		// BEFORE forwarding to cloud LLM, so raw PII never leaves the local device!
+		piiMaskEnabled := !strings.EqualFold(r.Header.Get("X-CogniVM-PII-Mask"), "false")
+		maskedCount := 0
+		if piiMaskEnabled && vm.piiVault != nil {
+			for i := range finalMsgs {
+				if s, ok := finalMsgs[i]["content"].(string); ok {
+					sanitized, n := vm.piiVault.Tokenize(s)
+					finalMsgs[i]["content"] = sanitized
+					maskedCount += n
+				}
+			}
+		}
+		w.Header().Set("X-CogniVM-PII-Masked-Count", strconv.Itoa(maskedCount))
+		reqMap["messages"] = finalMsgs
 
 		upstream := strings.TrimRight(r.Header.Get("X-CogniVM-Upstream"), "/")
 		if upstream == "" {
@@ -196,13 +214,30 @@ func NewOpenAIProxyHandler(engine *MultiTenantEngine, cfg OpenAIProxyConfig) htt
 		}
 		w.WriteHeader(upResp.StatusCode)
 
-		// Stream chunks immediately if SSE flush is supported
+		// 4. Local Detokenization: restore <EMAIL_1>, <PHONE_1>, etc. on the way back!
+		isSSE := strings.Contains(strings.ToLower(upResp.Header.Get("Content-Type")), "text/event-stream")
+		if !isSSE {
+			respBytes, _ := io.ReadAll(upResp.Body)
+			if piiMaskEnabled && vm.piiVault != nil && vm.piiVault.Count() > 0 {
+				restored := vm.piiVault.Detokenize(string(respBytes))
+				_, _ = w.Write([]byte(restored))
+			} else {
+				_, _ = w.Write(respBytes)
+			}
+			return
+		}
+
+		// Stream SSE chunks with local detokenization per line
 		flusher, canFlush := w.(http.Flusher)
 		buf := make([]byte, 4096)
 		for {
 			n, readErr := upResp.Body.Read(buf)
 			if n > 0 {
-				_, _ = w.Write(buf[:n])
+				chunk := string(buf[:n])
+				if piiMaskEnabled && vm.piiVault != nil && vm.piiVault.Count() > 0 {
+					chunk = vm.piiVault.Detokenize(chunk)
+				}
+				_, _ = w.Write([]byte(chunk))
 				if canFlush {
 					flusher.Flush()
 				}
