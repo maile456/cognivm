@@ -216,15 +216,22 @@
   <!-- First Screen: ONLY 4 things: 1-line positioning + 3-column wire view + 1-line command + honest benchmarks -->
   <section class="hero">
     <div class="wrap">
-      <div class="pill" data-i18n="pill">🛡️ 本地单文件代理 · 零外部依赖 · MIT 开源</div>
+      <div class="pill" data-i18n="pill">🛡️ v1.5.0 零 Go 单文件代理 · 零外部依赖 · MIT 开源</div>
       <h1 data-i18n="h1">给开发者用的 AI 编程防泄密防火墙<br/>与不冲突的本地记忆代理。</h1>
       <p class="sub" data-i18n="sub">
         粘贴 <code>.env</code>、<code>curl</code>、生产日志或连接串给 Cursor / Codex / Claude 前，本地自动给密钥和客户隐私打码（放行 <code>127.0.0.1</code> 与版本号不破坏调试），云端回复回来无感还原；换技术栈改口自动淘汰旧记忆。
       </p>
 
-      <!-- 1-Line 10-Second Command -->
+      <!-- 1-Line Zero-Go 15-Second Install Bar -->
+      <div style="max-width:780px;margin:0 auto 10px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+        <div style="display:flex;gap:6px;">
+          <button class="wtab active" id="osUnixBtn" onclick="setInstallOS('unix')">macOS / Linux</button>
+          <button class="wtab" id="osWinBtn" onclick="setInstallOS('win')">Windows PowerShell</button>
+        </div>
+        <a href="https://github.com/maile456/cognivm/releases/tag/v1.5.0" target="_blank" rel="noopener" style="font-size:12.5px;color:var(--accent);font-weight:600;text-decoration:none;" data-i18n="rel_link">下载 v1.5.0 单文件二进制 + SHA-256 校验 ›</a>
+      </div>
       <div class="cmd-bar">
-        <code id="installCmd">git clone https://github.com/maile456/cognivm.git && cd cognivm/gateway && go run ./cmd/cognivm-gateway demo</code>
+        <code id="installCmd">curl -fsSL https://raw.githubusercontent.com/maile456/cognivm/main/scripts/install.sh | sh && cognivm demo</code>
         <button onclick="copyCmd()" id="copyBtn">Copy</button>
       </div>
 
@@ -283,7 +290,7 @@
               <th data-i18n="th_m">评测集与指标</th>
               <th data-i18n="th_d">直连云端 / 长上下文</th>
               <th>Naive RAG / Mem0</th>
-              <th>CogniVM v1.2</th>
+              <th>CogniVM v1.5</th>
             </tr>
           </thead>
           <tbody>
@@ -333,22 +340,27 @@
       <details class="tech">
         <summary data-i18n="tech_sum">技术架构细节（点击展开：4 大工具 1 行接入、内部引擎、测试套件）</summary>
         <div class="tech-body">
-          <p data-i18n="tech_p1">零配置启动本地代理后，自动探测 <code>OPENAI_API_KEY</code> 与本机 Ollama，持久化至 <code>~/.cognivm/data</code>，并在 <code>http://localhost:8080</code> 提供实时「今日挡枪仪表盘」：</p>
-          <pre>go run ./cmd/cognivm-gateway
+          <p data-i18n="tech_p1">零配置启动本地代理后，自动探测 <code>OPENAI_API_KEY</code> 与本机 Ollama，持久化至 <code>~/.cognivm/data</code>，并在 <code>http://localhost:8080</code> 提供实时「今日挡枪仪表盘」；不放心可先跑 <code>cognivm --offline-audit</code>（硬锁 0 字节外联核验脱敏 diff）：</p>
+          <pre># 1) 先离线核验（0 字节外联，亲眼看脱敏 diff）
+cognivm --offline-audit
+
+# 2) 零配置正式启动（支持 OpenAI /chat/completions · Codex /responses · Anthropic /messages）
+cognivm --show-diff
 
 # Codex CLI
 OPENAI_BASE_URL=http://localhost:8080/v1 codex
 
 # Cursor / Claude Code (auto-writes MCP config with .bak backup)
-go run ./cmd/cognivm-gateway connect cursor
-go run ./cmd/cognivm-gateway connect claude
+cognivm connect cursor
+cognivm connect claude
 
 # Cherry Studio / ChatBox / LobeChat
 # Settings -> OpenAI Base URL = http://localhost:8080/v1</pre>
           <ul>
-            <li><strong>双向本地保险库：</strong>通用语法感知（<code>.env</code>、YAML/JSON、HTTP Auth/Cookie 头、DB URI、PEM 私钥、Webhook、真实邮箱/手机/身份证、合法非回环 IPv4）+ SSE 跨块安全还原。</li>
+            <li><strong>零信任自证：</strong><code>gateway/go.mod</code> 零第三方依赖，执行 <code>grep -rn "http.NewRequest" gateway/</code> 30 秒即可审计全部网络出口；除你显式指定的上游外零任何外联、零遥测。</li>
+            <li><strong>全协议与双向保险库：</strong>通用语法感知（<code>.env</code>、YAML/JSON、HTTP Auth/Cookie 头、DB URI、PEM 私钥、Webhook、真实邮箱/手机/身份证、合法非回环 IPv4）+ Gzip 透明解压 + JSON 安全 SSE 跨块还原。</li>
             <li><strong>无冲突本地记忆：</strong>变更信号 + 领域无关字符 2-gram 重叠自动覆盖过时技术栈信念，底层采用 AES-256-GCM 逐事件加密冷日志与 Append-Only WAL 持久化。</li>
-            <li><strong>本地验证命令：</strong><code>go run ./cmd/deveval</code>（30/30）、<code>go test -v ./...</code>（17/17）、<code>pytest</code>（16/16）、<code>python benchmarks/adversarial_50turn_eval.py</code>。</li>
+            <li><strong>本地验证命令：</strong><code>go run ./cmd/deveval</code>（30/30）、<code>go test -v ./...</code>（21/21）、<code>pytest</code>（16/16）、<code>python benchmarks/adversarial_50turn_eval.py</code>。</li>
           </ul>
         </div>
       </details>
@@ -421,6 +433,14 @@ function loadSample(i) {
   runLiveWire();
 }
 
+function setInstallOS(os) {
+  document.getElementById('osUnixBtn').classList.toggle('active', os === 'unix');
+  document.getElementById('osWinBtn').classList.toggle('active', os === 'win');
+  document.getElementById('installCmd').textContent = os === 'win'
+    ? 'irm https://raw.githubusercontent.com/maile456/cognivm/main/scripts/install.ps1 | iex; cognivm demo'
+    : 'curl -fsSL https://raw.githubusercontent.com/maile456/cognivm/main/scripts/install.sh | sh && cognivm demo';
+}
+
 async function copyCmd() {
   const txt = document.getElementById('installCmd').textContent;
   const btn = document.getElementById('copyBtn');
@@ -430,7 +450,8 @@ async function copyCmd() {
 
 const I18N_EN = {
   nav_bench: 'Benchmarks', nav_tech: 'Internals',
-  pill: '🛡️ Local Single-Binary Proxy · Zero Runtime Deps · MIT',
+  pill: '🛡️ v1.5.0 Zero-Go Single-Binary Proxy · Zero Runtime Deps · MIT',
+  rel_link: 'Download v1.5.0 Binaries + SHA-256 Checksums ›',
   h1: 'A local secret firewall & dev memory proxy<br/>between your coding AI and cloud LLMs.',
   sub: 'Masks <code>.env</code> keys, <code>curl</code> tokens, DB URIs, and prod IPs before they leave your laptop (while keeping <code>127.0.0.1</code> and version numbers intact), restores replies seamlessly, and retires stale tech-stack memories automatically.',
   t0: '.env + DB URI', t1: 'curl Bearer Token', t2: 'Stacktrace + Version',
