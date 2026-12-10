@@ -3,1234 +3,469 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>CogniVM — 放在你和云端大模型之间的本地隐私防火墙与可控记忆层</title>
-<meta name="description" content="CogniVM — 放在你和云端大模型之间的本地隐私防火墙与可控记忆层：敏感信息出门自动打码、私密话题绝不入库且自动切本地模型、一键彻底遗忘，任何 AI 客户端改一个地址就能用。" />
+<title>CogniVM — AI 编程防泄密防火墙与本地可控记忆代理</title>
+<meta name="description" content="给开发者用的本地 AI 编程防泄密防火墙与可控记忆代理：粘贴 .env、日志和连接串时自动在本地打码（放行 127.0.0.1），云端回复回来无感还原，改口换技术栈自动淘汰旧记忆。" />
 <meta property="og:type" content="website" />
-<meta property="og:title" content="CogniVM — Local Privacy Firewall & Controllable Memory for Cloud LLMs" />
-<meta property="og:description" content="A local privacy firewall and controllable memory layer between you and cloud LLMs — masks personal data before it leaves your device, keeps sensitive secrets off the cloud, and works in one URL swap." />
+<meta property="og:title" content="CogniVM — Local Secret/PII Firewall & Controllable Dev Memory Proxy" />
+<meta property="og:description" content="A local proxy between your coding AI and cloud LLMs that masks secrets/PII before they leave your laptop and keeps your dev memory contradiction-free." />
 <meta property="og:url" content="https://maile456.github.io/cognivm/" />
 <meta property="og:image" content="https://maile456.github.io/cognivm/assets/cognivm_banner.png" />
-<meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:title" content="CogniVM — Cognitive Virtual Memory OS for LLMs" />
-<meta name="twitter:image" content="https://maile456.github.io/cognivm/assets/cognivm_banner.png" />
 <link rel="icon" type="image/png" href="assets/cognivm_logo.png" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
 <style>
-  /* Unified Warm-Paper Harmony Palette — Serene, Eye-Friendly, Zero Light/Dark Whiplash */
   :root {
-    --bg-canvas: #faf9f6;
-    --bg-band: #f2f1ec;
+    --bg: #faf9f6;
+    --band: #f2f1ec;
     --surface: #ffffff;
-    --surface-soft: #f6f5f0;
+    --soft: #f6f5f0;
     --border: #e6e4dd;
     --border-strong: #d4d1c7;
-
     --ink: #1c1917;
     --ink-2: #44403c;
     --muted: #6b665f;
-    --dim: #928c83;
-
-    /* Calm Botanical Accent matching Pastel Logo C */
     --accent: #2b6b59;
     --accent-soft: #e6f2ee;
     --accent-border: #c2dfd6;
     --danger: #b5454e;
     --danger-soft: #fdf2f3;
-    --danger-border: #f0cfd2;
     --warn: #9a6700;
     --warn-soft: #fdf8e7;
-    --warn-border: #ebdcb0;
-
-    /* Harmonious Paper Card Tints */
-    --paper-rose: #f9eaf2;
-    --paper-sage: #e8f4ea;
-    --paper-sky: #e7f3f9;
-    --paper-lemon: #fdfae2;
-
     --shadow-sm: 0 1px 2px rgba(28, 25, 23, 0.04);
-    --shadow-md: 0 8px 28px rgba(28, 25, 23, 0.06), 0 1px 3px rgba(28, 25, 23, 0.04);
-    --shadow-lg: 0 20px 56px rgba(28, 25, 23, 0.08), 0 2px 8px rgba(28, 25, 23, 0.04);
-
+    --shadow-md: 0 10px 30px rgba(28, 25, 23, 0.06), 0 1px 3px rgba(28, 25, 23, 0.04);
     --sans: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
     --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   }
-
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; }
   body {
-    margin: 0;
-    background: var(--bg-canvas);
-    color: var(--ink);
-    font-family: var(--sans);
-    font-size: 15px;
-    line-height: 1.65;
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: var(--sans); font-size: 15px; line-height: 1.65;
     -webkit-font-smoothing: antialiased;
-    overflow-x: hidden;
   }
-  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
-  .skip-link {
-    position: absolute; left: -9999px; top: 8px; z-index: 100;
-    background: var(--ink); color: #fff; padding: 8px 14px; border-radius: 8px;
-    font-size: 13px; text-decoration: none;
-  }
-  .skip-link:focus { left: 16px; }
-  .tabular { font-variant-numeric: tabular-nums; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
 
-  /* Mobile Nav Drawer */
-  .menu-btn {
-    display: none; width: 36px; height: 36px; border-radius: 9px;
-    background: var(--surface); border: 1px solid var(--border); color: var(--ink);
-    align-items: center; justify-content: center; cursor: pointer;
-  }
-  .mobile-drawer {
-    display: none; padding: 12px 24px 18px;
-    background: var(--bg-canvas); border-bottom: 1px solid var(--border);
-  }
-  .mobile-drawer.open { display: flex; flex-direction: column; gap: 10px; }
-  .mobile-drawer a { color: var(--ink-2); text-decoration: none; font-size: 14.5px; font-weight: 500; padding: 6px 0; }
-
-  /* Smooth FAQ Grid Accordion */
-  .faq-a-wrap {
-    display: grid; grid-template-rows: 0fr;
-    transition: grid-template-rows 240ms cubic-bezier(0.2, 0, 0, 1);
-  }
-  .faq-item.open .faq-a-wrap { grid-template-rows: 1fr; }
-  .faq-a-inner { overflow: hidden; }
-
-  /* Banner C Editorial Storytelling Frame */
-  .story-illus {
-    max-width: 720px; margin: 34px auto 0;
-    border-radius: 14px; overflow: hidden;
-    border: 1px solid var(--border); box-shadow: var(--shadow-md);
-    background: var(--bg-canvas);
-  }
-  .story-illus img { width: 100%; height: auto; display: block; }
-
-  @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
-  }
-
-  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
-
-  /* Frosted Warm-Ivory Sticky Navbar */
+  /* Sticky Navbar */
   header {
-    position: sticky; top: 0; z-index: 50;
-    background: rgba(250, 249, 246, 0.86);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
+    position: sticky; top: 0; z-index: 40;
+    background: rgba(250, 249, 246, 0.88);
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
     border-bottom: 1px solid var(--border);
   }
-  .nav-inner {
-    max-width: 1080px; margin: 0 auto; padding: 0 24px;
-    height: 62px; display: flex; align-items: center; justify-content: space-between;
+  .nav {
+    max-width: 1040px; margin: 0 auto; padding: 0 24px; height: 60px;
+    display: flex; align-items: center; justify-content: space-between;
   }
   .brand {
     display: inline-flex; align-items: center; gap: 10px;
     text-decoration: none; color: var(--ink); font-weight: 700; font-size: 16px; letter-spacing: -0.02em;
   }
-  .brand-logo {
-    width: 30px; height: 30px; border-radius: 8px;
-    background: #ffffff; object-fit: cover;
-    border: 1px solid var(--border);
-    box-shadow: var(--shadow-sm);
-  }
-  .nav-right { display: flex; align-items: center; gap: 24px; }
-  .nav-links { display: flex; align-items: center; gap: 22px; }
-  .nav-links a {
-    color: var(--muted); text-decoration: none; font-size: 13.5px; font-weight: 500;
-    transition: color 160ms ease;
-  }
-  .nav-links a:hover, .nav-links a.active-sec { color: var(--ink); }
-  .nav-links a.active-sec { font-weight: 600; }
-  .read-progress {
-    position: absolute; left: 0; bottom: -1px; height: 2px; width: 0%;
-    background: var(--accent); transition: width 80ms linear;
-  }
-  .live-input-row {
-    display: flex; gap: 6px; margin-bottom: 10px;
-  }
-  .live-input-row input {
-    flex: 1; padding: 7px 11px; border-radius: 8px; border: 1px solid var(--border);
-    background: var(--bg-canvas); color: var(--ink); font-family: inherit; font-size: 12.5px; outline: none;
-  }
-  .live-input-row input:focus { border-color: var(--accent); background: #fff; }
-  .live-input-row button {
-    padding: 0 12px; border-radius: 8px; border: 1px solid var(--ink);
-    background: var(--ink); color: #fff; font-size: 12px; font-weight: 600; cursor: pointer;
-  }
-  .live-input-row button:hover { background: #332e2a; }
-  .nav-ctas { display: flex; align-items: center; gap: 8px; }
-
-  /* Soothing Tactile Pill Buttons */
-  .pill {
-    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-    height: 44px; padding: 0 22px; border-radius: 9999px;
-    font-family: var(--sans); font-size: 14px; font-weight: 600;
-    text-decoration: none; cursor: pointer; border: 1px solid transparent;
-    transition: all 180ms ease;
-  }
-  .pill:active { transform: scale(0.98); }
-  .pill-primary {
-    background: var(--ink); color: #ffffff;
-    box-shadow: 0 4px 14px rgba(28, 25, 23, 0.14);
-  }
-  .pill-primary:hover { background: #332e2a; transform: translateY(-1px); }
-  .pill-soft {
-    background: var(--surface); color: var(--ink);
-    border-color: var(--border); box-shadow: var(--shadow-sm);
-  }
-  .pill-soft:hover { background: var(--surface-soft); border-color: var(--border-strong); }
-  .pill-sm { height: 34px; padding: 0 14px; font-size: 13px; }
-  .pill-cmd {
-    height: 44px; padding: 0 16px 0 18px; border-radius: 9999px;
-    background: var(--surface); border: 1px solid var(--border);
-    color: var(--ink-2); font-family: var(--mono); font-size: 13px;
-    display: inline-flex; align-items: center; gap: 10px; cursor: pointer;
-    box-shadow: var(--shadow-sm);
-    transition: border-color 160ms ease, background 160ms ease;
-  }
-  .pill-cmd:hover { border-color: var(--border-strong); background: var(--surface-soft); }
-  .pill-cmd .dollar { color: var(--dim); }
-
-  /* Gentle Alternating Warm Bands */
-  .band { padding: 96px 0; background: var(--bg-canvas); }
-  .band.surface { background: var(--bg-band); }
-  .band.hero { padding: 72px 0 88px; text-align: center; }
-
-  .eyebrow {
-    font-size: 13px; font-weight: 600; color: var(--accent);
-    letter-spacing: 0.02em; margin-bottom: 10px; display: block;
-  }
-  .status-pill {
-    display: inline-flex; align-items: center; gap: 8px;
-    padding: 5px 14px; border-radius: 9999px;
-    background: var(--surface); border: 1px solid var(--border);
-    color: var(--ink-2); font-size: 12.5px; font-weight: 500;
-    margin-bottom: 24px; box-shadow: var(--shadow-sm);
-  }
-  .gdot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
-
-  h1 {
-    margin: 0 auto 20px; max-width: 780px;
-    font-size: clamp(38px, 5vw, 58px); font-weight: 700;
-    line-height: 1.1; letter-spacing: -0.03em; color: var(--ink);
-  }
-  h2 {
-    margin: 0 0 14px;
-    font-size: clamp(28px, 3.4vw, 40px); font-weight: 700;
-    line-height: 1.15; letter-spacing: -0.025em; color: var(--ink);
-  }
-  .sub {
-    margin: 0 auto; max-width: 620px;
-    font-size: 16.5px; line-height: 1.68; color: var(--muted);
-  }
-  .center { text-align: center; }
-  .cta-row {
-    margin: 32px 0 14px;
-    display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap;
-  }
-  .sub-links { font-size: 12.5px; color: var(--dim); margin-bottom: 48px; }
-  .sub-links a { color: var(--muted); text-decoration: none; }
-  .sub-links a:hover { color: var(--ink); text-decoration: underline; }
-
-  /* Harmonious Warm-Paper 3-Pane Interactive Desktop Mockup */
-  .mac-window {
-    max-width: 1020px; margin: 0 auto; text-align: left;
-    background: var(--surface); color: var(--ink);
-    border-radius: 16px; overflow: hidden;
-    border: 1px solid var(--border);
-    box-shadow: var(--shadow-lg);
-  }
-  .mac-bar {
-    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
-    padding: 11px 16px; background: var(--surface-soft); border-bottom: 1px solid var(--border);
-  }
-  .mac-dots { display: flex; gap: 7px; }
-  .mac-dots span { width: 10px; height: 10px; border-radius: 50%; background: #dcd9d0; }
-  .mac-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
-  .mac-tab {
-    padding: 5px 12px; border-radius: 7px; border: 1px solid transparent; background: transparent;
-    color: var(--muted); font-size: 12px; font-weight: 500; cursor: pointer;
+  .brand img { width: 28px; height: 28px; border-radius: 7px; border: 1px solid var(--border); }
+  .nav-right { display: flex; align-items: center; gap: 18px; }
+  .nav-right a { color: var(--muted); text-decoration: none; font-size: 13.5px; font-weight: 500; transition: color 150ms; }
+  .nav-right a:hover { color: var(--ink); }
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 9px;
+    font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none;
+    border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink);
     transition: all 150ms ease;
   }
-  .mac-tab:hover { color: var(--ink); background: rgba(28, 25, 23, 0.04); }
-  .mac-tab.active {
-    background: var(--surface); color: var(--ink); font-weight: 600;
-    border-color: var(--border); box-shadow: var(--shadow-sm);
-  }
-  .mac-lat { font-family: var(--mono); font-size: 11.5px; color: var(--accent); font-weight: 500; }
+  .btn:hover { background: var(--soft); }
+  .btn-primary { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .btn-primary:hover { background: #2c2825; }
 
-  .mac-body {
-    display: grid; grid-template-columns: 196px 1fr 296px;
-    min-height: 416px;
+  /* Hero */
+  .hero { padding: 56px 0 40px; text-align: center; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 999px;
+    background: var(--accent-soft); border: 1px solid var(--accent-border); color: var(--accent);
+    font-size: 12.5px; font-weight: 600; margin-bottom: 18px;
   }
-  .mac-side {
-    background: #fbfaf7; border-right: 1px solid var(--border);
-    padding: 14px 10px; display: flex; flex-direction: column; justify-content: space-between;
+  h1 {
+    margin: 0 auto 14px; max-width: 820px; font-size: clamp(30px, 4.4vw, 48px);
+    line-height: 1.16; letter-spacing: -0.03em; font-weight: 700;
   }
-  .mac-side-lbl { font-size: 10.5px; font-weight: 600; color: var(--dim); padding: 6px 10px 4px; text-transform: uppercase; letter-spacing: 0.05em; }
-  .mac-nav-item {
+  .sub {
+    margin: 0 auto 28px; max-width: 680px; color: var(--ink-2); font-size: 16px; line-height: 1.7;
+  }
+
+  /* 1-Line Install Bar */
+  .cmd-bar {
+    max-width: 780px; margin: 0 auto 36px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 10px 14px; border-radius: 12px; background: var(--surface);
+    border: 1px solid var(--border-strong); box-shadow: var(--shadow-sm); text-align: left;
+  }
+  .cmd-bar code {
+    font-family: var(--mono); font-size: 12.5px; color: var(--ink); overflow-x: auto; white-space: nowrap;
+  }
+  .cmd-bar button {
+    flex-shrink: 0; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border-strong);
+    background: var(--soft); color: var(--ink); font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .cmd-bar button:hover { background: var(--border); }
+
+  /* 3-Column Wire Comparison Card */
+  .wire-shell {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+    box-shadow: var(--shadow-md); overflow: hidden; text-align: left; margin-bottom: 48px;
+  }
+  .wire-top {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+    padding: 12px 18px; background: var(--soft); border-bottom: 1px solid var(--border);
+  }
+  .wire-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .wtab {
+    padding: 5px 11px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface);
+    color: var(--ink-2); font-size: 12px; font-weight: 600; cursor: pointer; transition: all 140ms;
+  }
+  .wtab.active { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .wire-badge { font-family: var(--mono); font-size: 12px; color: var(--accent); font-weight: 600; }
+
+  .wire-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; }
+  .wire-col { padding: 18px; border-right: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; }
+  .wire-col:last-child { border-right: none; }
+  .wire-col.cloud-col { background: #fbfdfb; }
+  .col-head {
     display: flex; align-items: center; justify-content: space-between;
-    padding: 7px 10px; border-radius: 7px; font-size: 12.5px; color: var(--ink-2);
-    cursor: pointer; border: none; background: transparent; width: 100%; text-align: left;
-    transition: background 140ms ease;
+    font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted);
   }
-  .mac-nav-item:hover { background: var(--surface-soft); }
-  .mac-nav-item.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
-  .mac-side-foot {
-    padding: 10px; border-top: 1px solid var(--border);
-    font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 6px;
+  .tag-ok { padding: 2px 7px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); font-size: 11px; }
+  .tag-raw { padding: 2px 7px; border-radius: 6px; background: var(--danger-soft); color: var(--danger); font-size: 11px; }
+  .wire-box {
+    margin: 0; padding: 12px; border-radius: 10px; background: var(--bg); border: 1px solid var(--border);
+    font-family: var(--mono); font-size: 12px; line-height: 1.65; color: var(--ink);
+    white-space: pre-wrap; word-break: break-word; min-height: 132px;
   }
+  .wire-input {
+    width: 100%; min-height: 132px; padding: 12px; border-radius: 10px;
+    background: var(--bg); border: 1px solid var(--border-strong); color: var(--ink);
+    font-family: var(--mono); font-size: 12px; line-height: 1.65; resize: vertical; outline: none;
+  }
+  .wire-input:focus { border-color: var(--accent); background: #fff; }
+  .hl-mask { background: var(--accent-soft); color: var(--accent); padding: 1px 4px; border-radius: 4px; font-weight: 600; }
+  .hl-keep { background: var(--warn-soft); color: var(--warn); padding: 1px 4px; border-radius: 4px; }
+  .wire-note { font-size: 12px; color: var(--muted); }
 
-  .mac-list { padding: 16px; border-right: 1px solid var(--border); background: var(--surface); display: flex; flex-direction: column; gap: 10px; }
-  .mac-query {
-    padding: 10px 12px; border-radius: 9px; background: var(--surface-soft);
-    border: 1px solid var(--border);
-    font-size: 12.5px; font-weight: 600; color: var(--ink);
-    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  /* Benchmarks Section */
+  .section { padding: 48px 0; border-top: 1px solid var(--border); }
+  .section.alt { background: var(--band); }
+  h2 { margin: 0 0 8px; font-size: 26px; letter-spacing: -0.02em; }
+  .sec-sub { margin: 0 0 24px; color: var(--muted); font-size: 14.5px; max-width: 720px; }
+  .tbl-wrap {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    overflow-x: auto; box-shadow: var(--shadow-sm); margin-bottom: 18px;
   }
-  .mac-card {
-    padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border);
-    background: var(--surface); transition: all 160ms ease;
-  }
-  .mac-card.rose { background: var(--paper-rose); border-color: #ecd5e2; }
-  .mac-card.sage { background: var(--paper-sage); border-color: #cde3d0; }
-  .mac-card.sky { background: var(--paper-sky); border-color: #cde1ec; }
-  .mac-card.lemon { background: var(--paper-lemon); border-color: #eae4b3; }
-  .mac-card.selected { border: 1.5px solid var(--accent); box-shadow: 0 3px 12px rgba(43, 107, 89, 0.10); }
-  .mac-card.dim { opacity: 0.42; }
-  .mac-card.shred { opacity: 0.65; border: 1px dashed var(--danger); background: var(--danger-soft); }
-  .mac-card-hd { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 10.5px; color: var(--muted); margin-bottom: 4px; }
-  .mac-card-txt { font-size: 12.5px; color: var(--ink); line-height: 1.55; }
-
-  .mac-inspector { padding: 16px; background: #fbfaf7; font-size: 12px; }
-  .ins-title { font-weight: 700; font-size: 12px; color: var(--ink); margin-bottom: 10px; }
-  .ins-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--border); }
-  .ins-k { color: var(--muted); }
-  .ins-v { font-family: var(--mono); color: var(--ink); font-weight: 500; }
-  .ins-box {
-    margin-top: 12px; padding: 11px; border-radius: 8px;
-    background: var(--surface); border: 1px solid var(--border);
-    font-family: var(--mono); font-size: 11px; line-height: 1.6; color: var(--ink-2);
-    white-space: pre-wrap; max-height: 176px; overflow-y: auto;
-  }
-
-  /* Works With Strip */
-  .works-with { margin-top: 48px; }
-  .works-lbl { font-size: 11.5px; font-weight: 600; letter-spacing: 0.08em; color: var(--dim); text-transform: uppercase; margin-bottom: 14px; }
-  .chip-cloud { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 780px; margin: 0 auto; }
-  .app-chip {
-    padding: 6px 14px; border-radius: 9999px;
-    background: var(--surface); border: 1px solid var(--border);
-    color: var(--ink-2); font-size: 12.5px; font-weight: 500;
-    box-shadow: var(--shadow-sm);
-  }
-  .app-chip.muted { color: var(--dim); border-style: dashed; box-shadow: none; background: transparent; }
-
-  /* 2x2 Bento Grid */
-  .bento-2x2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-top: 44px; }
-  .bento-card {
-    background: var(--surface); border: 1px solid var(--border);
-    border-radius: 16px; padding: 28px; box-shadow: var(--shadow-sm);
-    transition: border-color 180ms ease, transform 180ms ease;
-  }
-  .bento-card:hover { border-color: var(--border-strong); transform: translateY(-2px); }
-  .icon-sq {
-    width: 40px; height: 40px; border-radius: 10px;
-    display: inline-flex; align-items: center; justify-content: center;
-    margin-bottom: 16px;
-  }
-  .icon-sq svg { width: 19px; height: 19px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-  .ic-sage { background: var(--paper-sage); color: #2b6b59; }
-  .ic-sky { background: var(--paper-sky); color: #2b6485; }
-  .ic-rose { background: var(--paper-rose); color: #9c3b68; }
-  .ic-lemon { background: var(--paper-lemon); color: #8c6400; }
-  .bento-card h3 { margin: 0 0 8px; font-size: 17.5px; font-weight: 600; color: var(--ink); }
-  .bento-card p { margin: 0; font-size: 14.5px; color: var(--muted); line-height: 1.68; }
-
-  /* 50/50 Feature Splits */
-  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: center; }
-  .checks { list-style: none; padding: 0; margin: 22px 0 0; display: flex; flex-direction: column; gap: 14px; }
-  .checks li { display: flex; gap: 10px; align-items: flex-start; font-size: 14.5px; color: var(--muted); line-height: 1.6; }
-  .checks li strong { color: var(--ink); font-weight: 600; }
-  .chk { color: var(--accent); font-weight: 700; flex-shrink: 0; }
-
-  .feature-card {
-    background: var(--surface); border: 1px solid var(--border);
-    border-radius: 16px; padding: 22px; box-shadow: var(--shadow-md);
-  }
-  .fc-top { display: flex; justify-content: space-between; align-items: center; padding-bottom: 12px; border-bottom: 1px solid var(--border); margin-bottom: 14px; font-size: 13px; font-weight: 600; color: var(--ink); }
-  .fc-pill { font-size: 11px; font-family: var(--mono); padding: 3px 9px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
-  .fc-pill.warn { background: var(--warn-soft); color: var(--warn); }
-  .fc-pill.red { background: var(--danger-soft); color: var(--danger); }
-  .fc-item { padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 10px; font-size: 13px; color: var(--ink-2); }
-  .fc-item:last-child { margin-bottom: 0; }
-  .fc-item.quarantine { background: var(--danger-soft); border-color: var(--danger-border); }
-  .fc-item.tentative { background: var(--paper-lemon); border-color: #e8e1aa; }
-  .fc-btns { display: flex; gap: 6px; margin-top: 9px; }
-  .fc-btn { padding: 4px 10px; border-radius: 6px; font-size: 11.5px; font-weight: 600; border: 1px solid var(--border); background: #fff; color: var(--ink); }
-  .fc-btn.primary { background: var(--ink); border-color: var(--ink); color: #fff; }
-  .fc-btn.danger { color: var(--danger); border-color: var(--danger-border); }
-
-  /* Editorial Pull-Quote */
-  .story-box { max-width: 720px; margin: 0 auto; text-align: center; }
-  .pull-quote {
-    font-size: clamp(22px, 2.7vw, 31px); font-weight: 600;
-    line-height: 1.42; letter-spacing: -0.02em; color: var(--ink);
-    margin: 0 0 22px;
-  }
-  .story-body { font-size: 15.5px; color: var(--muted); line-height: 1.75; margin: 0 0 20px; }
-  .inline-link { color: var(--accent); text-decoration: none; font-weight: 600; font-size: 14.5px; }
-  .inline-link:hover { text-decoration: underline; }
-
-  /* Warm Paper ASCII Tree */
-  .tree-box {
-    background: var(--surface); border: 1px solid var(--border);
-    border-radius: 14px; padding: 22px 24px; box-shadow: var(--shadow-sm);
-    font-family: var(--mono); font-size: 12.5px; line-height: 1.85; color: var(--ink);
-    overflow-x: auto;
-  }
-  .tree-box .cm { color: var(--dim); }
-
-  /* 4-Column Privacy Cards */
-  .row-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 40px; }
-  .mini-card {
-    background: var(--surface); border: 1px solid var(--border);
-    border-radius: 14px; padding: 22px; box-shadow: var(--shadow-sm);
-  }
-  .mini-card h4 { margin: 0 0 8px; font-size: 15px; font-weight: 600; color: var(--ink); }
-  .mini-card p { margin: 0; font-size: 13.5px; color: var(--muted); line-height: 1.62; }
-
-  /* Comparison Table */
-  .cmp-wrap {
-    margin-top: 38px; border-radius: 14px; overflow: hidden;
-    border: 1px solid var(--border); background: var(--surface); box-shadow: var(--shadow-sm);
-  }
-  .cmp-scroll { overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
-  th, td { padding: 14px 16px; text-align: left; border-bottom: 1px solid var(--border); }
-  th { color: var(--muted); font-size: 12px; font-weight: 600; background: var(--surface-soft); }
+  th, td { padding: 13px 16px; border-bottom: 1px solid var(--border); text-align: left; }
+  th { background: var(--soft); font-weight: 600; color: var(--ink-2); font-size: 12.5px; }
   tr:last-child td { border-bottom: none; }
-  td.hl, th.hl { background: var(--accent-soft); color: var(--ink); font-weight: 600; }
-  th.hl { color: var(--accent); }
-
-  /* Get Started 2-Column */
-  .start-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 40px; }
-  .start-card {
-    background: var(--surface); border: 1px solid var(--border);
-    border-radius: 16px; padding: 28px; box-shadow: var(--shadow-sm);
-    display: flex; flex-direction: column; justify-content: space-between;
-  }
-  .start-card h3 { margin: 0 0 8px; font-size: 19px; font-weight: 600; color: var(--ink); }
-  .start-card p { margin: 0 0 16px; color: var(--muted); font-size: 14px; }
-  pre.term {
-    margin: 0 0 18px; padding: 16px; border-radius: 10px;
-    background: var(--surface-soft); border: 1px solid var(--border);
-    font-family: var(--mono); font-size: 12.5px; line-height: 1.7; color: var(--ink);
-    overflow-x: auto;
+  .win { color: var(--accent); font-weight: 700; }
+  .caveat {
+    padding: 14px 18px; border-radius: 12px; background: var(--warn-soft);
+    border: 1px solid #ebdcb0; color: #5c4000; font-size: 13.5px; line-height: 1.65;
   }
 
-  /* FAQ Accordion */
-  .faq-list { margin-top: 28px; border-top: 1px solid var(--border); }
-  .faq-item { border-bottom: 1px solid var(--border); }
-  .faq-q {
-    width: 100%; background: transparent; border: none; color: var(--ink);
-    padding: 20px 0; font-family: var(--sans); font-size: 15.5px; font-weight: 600;
-    display: flex; align-items: center; justify-content: space-between; gap: 16px;
-    text-align: left; cursor: pointer;
+  /* Collapsible Architecture Details */
+  details.tech {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 18px 22px; box-shadow: var(--shadow-sm);
   }
-  .faq-q .plus { font-size: 22px; color: var(--muted); font-weight: 300; transition: transform 180ms ease; }
-  .faq-item.open .faq-q .plus { transform: rotate(45deg); color: var(--ink); }
-  .faq-a { padding: 0 0 20px; font-size: 14.5px; color: var(--muted); line-height: 1.72; max-width: 780px; }
+  details.tech summary {
+    cursor: pointer; font-weight: 600; font-size: 15px; color: var(--ink); list-style: none;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  details.tech summary::after { content: "+"; font-size: 20px; color: var(--muted); }
+  details.tech[open] summary::after { content: "−"; }
+  .tech-body { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); font-size: 14px; color: var(--ink-2); }
+  .tech-body pre {
+    padding: 14px; border-radius: 10px; background: var(--soft); border: 1px solid var(--border);
+    font-family: var(--mono); font-size: 12.5px; overflow-x: auto; color: var(--ink);
+  }
 
-  /* Footer */
   footer {
-    background: var(--bg-band); border-top: 1px solid var(--border);
-    padding: 52px 0 34px; font-size: 13.5px; color: var(--muted);
-  }
-  .foot-grid { display: grid; grid-template-columns: 1.6fr 1fr 1fr 1fr; gap: 32px; margin-bottom: 36px; }
-  .foot-col h5 { margin: 0 0 12px; color: var(--ink); font-size: 13px; font-weight: 600; }
-  .foot-col a { display: block; color: var(--muted); text-decoration: none; margin-bottom: 8px; }
-  .foot-col a:hover { color: var(--ink); }
-  .foot-bottom {
-    padding-top: 22px; border-top: 1px solid var(--border);
+    padding: 32px 0; border-top: 1px solid var(--border); font-size: 13px; color: var(--muted);
     display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
   }
-
-  @media (max-width: 960px) {
-    .nav-links { display: none; }
-    .menu-btn { display: inline-flex; }
-    .mac-body { grid-template-columns: 1fr; }
-    .mac-side { display: none; }
-    .mac-list { border-right: none; border-bottom: 1px solid var(--border); }
-    .bento-2x2, .split, .row-4, .start-grid, .foot-grid { grid-template-columns: 1fr; }
+  footer a { color: var(--ink-2); text-decoration: none; }
+  @media (max-width: 860px) {
+    .wire-grid { grid-template-columns: 1fr; }
+    .wire-col { border-right: none; border-bottom: 1px solid var(--border); }
+    .wire-col:last-child { border-bottom: none; }
   }
 </style>
 </head>
 <body>
-<a class="skip-link" href="#main-content">Skip to main content</a>
 
 <header>
-  <div class="nav-inner">
+  <div class="nav">
     <a class="brand" href="#">
-      <img class="brand-logo" src="assets/cognivm_logo.png" width="30" height="30" alt="CogniVM" />
+      <img src="assets/cognivm_logo.png" alt="CogniVM" />
       <span>CogniVM</span>
     </a>
     <div class="nav-right">
-      <nav class="nav-links" aria-label="Primary">
-        <a href="#how" data-i18n="nav_how">工作原理</a>
-        <a href="#architecture" data-i18n="nav_arch">架构格式</a>
-        <a href="#benchmarks" data-i18n="nav_bench">实测对比</a>
-        <a href="#get-started" data-i18n="nav_start">快速开始</a>
-        <a href="#faq">FAQ</a>
-        <a href="https://github.com/maile456/cognivm" target="_blank" rel="noopener">GitHub</a>
-      </nav>
-      <div class="nav-ctas">
-        <button class="pill pill-soft pill-sm" id="langBtn" onclick="toggleLang()" aria-label="Switch language">EN</button>
-        <a class="pill pill-primary pill-sm" href="#get-started" data-i18n="nav_cta">开始使用</a>
-        <button class="menu-btn" id="menuBtn" onclick="toggleMobileNav()" aria-label="Toggle navigation" aria-expanded="false">☰</button>
-      </div>
+      <a href="#benchmarks" data-i18n="nav_bench">实测盲测</a>
+      <a href="#details" data-i18n="nav_tech">技术细节</a>
+      <button class="btn" id="langBtn" onclick="toggleLang()">EN</button>
+      <a class="btn btn-primary" href="https://github.com/maile456/cognivm" target="_blank" rel="noopener">GitHub</a>
     </div>
   </div>
-  <div class="mobile-drawer" id="mobileDrawer">
-    <a href="#how" onclick="toggleMobileNav(false)" data-i18n="nav_how">工作原理</a>
-    <a href="#architecture" onclick="toggleMobileNav(false)" data-i18n="nav_arch">架构格式</a>
-    <a href="#benchmarks" onclick="toggleMobileNav(false)" data-i18n="nav_bench">实测对比</a>
-    <a href="#get-started" onclick="toggleMobileNav(false)" data-i18n="nav_start">快速开始</a>
-    <a href="#faq" onclick="toggleMobileNav(false)">FAQ</a>
-    <a href="https://github.com/maile456/cognivm" target="_blank" rel="noopener">GitHub</a>
-  </div>
-  <div class="read-progress" id="readProgress" aria-hidden="true"></div>
 </header>
 
-<main id="main-content">
-
-<!-- 1. Hero + Harmonious Warm-Paper 3-Pane Mockup + Works With -->
-<section class="band hero">
-  <div class="wrap">
-    <div class="status-pill">
-      <span class="gdot"></span>
-      <span data-i18n="hero_pill">免费开源 · 本地隐私防火墙 + 可控记忆 · MIT</span>
-    </div>
-    <h1 data-i18n="hero_h1">发给云端大模型前，<br/>替你守住隐私和记忆。</h1>
-    <p class="sub" data-i18n="hero_sub">
-      放在你和云端大模型之间的本地隐私防火墙与可控记忆层：敏感信息出门自动打码、私密话题绝不入库并自动切本地模型、一键彻底遗忘，任何 AI 客户端改一个地址就能用。
-    </p>
-    <div class="cta-row">
-      <a class="pill pill-primary" href="#get-started" data-i18n="hero_cta">启动 Go 网关与可视化</a>
-      <button class="pill-cmd" onclick="copyHeroCmd()" id="heroCmd">
-        <span><span class="dollar">$</span> pip install -e ".[dev]"</span>
-        <span style="color:var(--accent);font-size:11.5px;font-weight:600;" id="heroCopy">Copy</span>
-      </button>
-    </div>
-    <div class="sub-links">
-      <a href="https://github.com/maile456/cognivm" target="_blank">Python 3.10+ SDK</a> &nbsp;·&nbsp;
-      <a href="https://github.com/maile456/cognivm/tree/main/gateway" target="_blank">Go 1.25 Gateway (1.2M+ QPS)</a> &nbsp;·&nbsp;
-      <a href="https://github.com/maile456/cognivm/blob/main/PRIVACY_STANDARD.md" target="_blank">SPCS v1.0 隐私标准</a>
-    </div>
-
-    <!-- Harmonious Warm-Paper 3-Pane Interactive Desktop Mockup -->
-    <div class="mac-window">
-      <div class="mac-bar">
-        <div class="mac-dots"><span></span><span></span><span></span></div>
-        <div class="mac-tabs" role="tablist">
-          <button class="mac-tab active" onclick="selectMock(0)" data-i18n="m0">日本自由行 · 隐含唤醒</button>
-          <button class="mac-tab" onclick="selectMock(1)" data-i18n="m1">替女朋友规划 · 主体隔离</button>
-          <button class="mac-tab" onclick="selectMock(2)" data-i18n="m2">小红场景 · S4 端侧禁存</button>
-          <button class="mac-tab" onclick="selectMock(3)" data-i18n="m3">遗忘 Alice · 零涟漪碎纸</button>
-        </div>
-        <span class="mac-lat" id="mockLat">Hot-Path: 21 μs</span>
-      </div>
-      <div class="mac-body">
-        <div class="mac-side">
-          <div>
-            <div class="mac-side-lbl">Virtual Memory</div>
-            <button class="mac-nav-item active" onclick="selectMock(0)"><span>L1 Core 红线</span><span>1</span></button>
-            <button class="mac-nav-item" onclick="selectMock(1)"><span>L2 按需分页</span><span>3</span></button>
-            <button class="mac-nav-item" onclick="selectMock(0)"><span>Exact 符号表</span><span>2</span></button>
-            <div class="mac-side-lbl" style="margin-top:8px;">Privacy &amp; Audit</div>
-            <button class="mac-nav-item" onclick="selectMock(2)"><span>SPCS v1.0 拦截</span><span>S4</span></button>
-            <button class="mac-nav-item" onclick="selectMock(3)"><span>Crypto-Shred</span><span>AES</span></button>
-          </div>
-          <div class="mac-side-foot">
-            <span class="gdot"></span>
-            <span>256 Shards · Ready</span>
-          </div>
-        </div>
-
-        <div class="mac-list">
-          <div class="live-input-row">
-            <input id="liveSandboxInput" placeholder="亲自试一句（如：高二怀孕了 / 给女朋友规划日本游 / 抑郁失眠）..." onkeydown="if(event.key==='Enter')runLiveSandbox()" />
-            <button onclick="runLiveSandbox()">实时测试</button>
-          </div>
-          <div class="mac-query">
-            <span id="mockQuery"></span>
-            <span style="font-family:var(--mono);font-size:11px;color:var(--accent);" id="mockScope"></span>
-          </div>
-          <div id="mockCards" style="display:flex;flex-direction:column;gap:8px;"></div>
-        </div>
-
-        <div class="mac-inspector">
-          <div class="ins-title">Inspector · Hot-Path X-Ray</div>
-          <div class="ins-row"><span class="ins-k">Entity</span><span class="ins-v" id="insEntity"></span></div>
-          <div class="ins-row"><span class="ins-k">Modality</span><span class="ins-v" id="insMod"></span></div>
-          <div class="ins-row"><span class="ins-k">Policy</span><span class="ins-v" style="color:var(--accent);" id="insKv">KV Hit (2/2)</span></div>
-          <div class="ins-row"><span class="ins-k">Encryption</span><span class="ins-v">AES-256-GCM</span></div>
-          <div class="ins-box" id="insOut"></div>
-        </div>
-      </div>
-    </div>
-
-    <div class="works-with">
-      <div class="works-lbl" data-i18n="works_lbl">Model-Agnostic · Works With Any LLM &amp; On-Device 7B Stack</div>
-      <div class="chip-cloud">
-        <span class="app-chip">vLLM</span>
-        <span class="app-chip">SGLang</span>
-        <span class="app-chip">Ollama (7B)</span>
-        <span class="app-chip">Gemini</span>
-        <span class="app-chip">Claude</span>
-        <span class="app-chip">OpenAI</span>
-        <span class="app-chip">LangGraph</span>
-        <span class="app-chip">Cursor</span>
-        <span class="app-chip muted">and any HTTP / Python agent</span>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- 2. How It Works (Warm Stone Band) -->
-<section class="band surface" id="how">
-  <div class="wrap">
-    <div class="center">
-      <span class="eyebrow">How it works</span>
-      <h2 data-i18n="how_h2">一套虚拟内存，服务所有 AI 应用。</h2>
-      <p class="sub" data-i18n="how_sub">不依赖脆弱的向量猜词，也不把隐私锁死在不可控的黑盒权重里。</p>
-    </div>
-    <div class="bento-2x2">
-      <div class="bento-card">
-        <div class="icon-sq ic-sage"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="6" rx="1"/><rect x="3" y="15" width="18" height="6" rx="1"/><line x1="7" y1="9" x2="7" y2="15"/><line x1="17" y1="9" x2="17" y2="15"/></svg></div>
-        <h3 data-i18n="b1_t">L1 常驻红线 + L2 行动换页</h3>
-        <p data-i18n="b1_d">最高频的健康与个人红线常驻 ≤ 2K Prefix KV；细分约束按「主体 × 行动影响域」按需换入，让“日本旅游”零关键词重合也能 100% 唤醒“左膝不便”。</p>
-      </div>
-      <div class="bento-card">
-        <div class="icon-sq ic-rose"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
-        <h3 data-i18n="b2_t">SPCS v1.0 端侧语义隐私防护</h3>
-        <p data-i18n="b2_d">端侧级联检测（规则 + 7B 模型）实时识别 S0–S4 语义隐私：未成年人怀孕/自伤等 S4 绝对不入库，S3 强制明示授权并禁止公共屏幕主动提起。</p>
-      </div>
-      <div class="bento-card">
-        <div class="icon-sq ic-sky"><svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg></div>
-        <h3 data-i18n="b3_t">100% 模型无关，跨代永生</h3>
-        <p data-i18n="b3_d">真相层是人类可读的结构化认知页。今天用 Gemini，明天换任意新一代大模型，只需毫秒级 Prefill 重建 KV 页，绝不被任何厂商锁死。</p>
-      </div>
-      <div class="bento-card">
-        <div class="icon-sq ic-lemon"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg></div>
-        <h3 data-i18n="b4_t">精确符号表 + 1.2M+ QPS 网关</h3>
-        <p data-i18n="b4_d">IP、车牌、日期走确定性符号索引 100% 无损；Go 256 分片多租户网关单机实测 120 万+ QPS，单租户仅占 13.5 KiB 内存。</p>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- 3. Feature Split #1: Hard Scope & Anti-Social-Death Gate (Warm Ivory) -->
-<section class="band">
-  <div class="wrap split">
-    <div>
-      <span class="eyebrow">Scope &amp; Exposure Guard</span>
-      <h2 data-i18n="s1_h">AI 负责回忆。<br/>绝不让你社死串台。</h2>
-      <ul class="checks">
-        <li><span class="chk">✓</span><span><strong data-i18n="s1_l1_b">主体物理分仓</strong><span data-i18n="s1_l1_t">：user:self、女朋友、客户、项目各自独立成页，绝不混在一个向量池里。</span></span></li>
-        <li><span class="chk">✓</span><span><strong data-i18n="s1_l2_b">防社死暴露闸门</strong><span data-i18n="s1_l2_t">：区分私密单人、公共屏幕与主动推送环境，S3 高敏记忆绝不在他人旁观时主动提起。</span></span></li>
-        <li><span class="chk">✓</span><span><strong data-i18n="s1_l3_b">虚构创作模态隔离</strong><span data-i18n="s1_l3_t">：写小说或角色扮演时自动关闭个人约束注入，避免荒谬的自我投射。</span></span></li>
-        <li><span class="chk">✓</span><span><strong data-i18n="s1_l4_b">六合一可视化管控</strong><span data-i18n="s1_l4_t">：查询、增加、修改、删除、全链路溯源与生效范围限制一站式掌控。</span></span></li>
-      </ul>
-    </div>
-    <div class="feature-card">
-      <div class="fc-top">
-        <span>Recall X-Ray · Scope Isolation</span>
-        <span class="fc-pill warn">user:self L1 SHIELDED</span>
-      </div>
-      <div class="fc-item" style="background:var(--surface-soft);font-weight:600;color:var(--ink);">
-        「帮我给女朋友规划一个日本旅游攻略」
-      </div>
-      <div class="fc-item" style="opacity:0.55;border-style:dashed;">
-        <div style="font-family:var(--mono);font-size:11px;color:var(--danger);margin-bottom:3px;">✕ BLOCKED · entity=user:self (L1 Core)</div>
-        对生甲壳类海鲜严重过敏；左膝半月板受过伤不能久走。
-      </div>
-      <div class="fc-item" style="background:var(--paper-sky);border-color:#c6dfeb;">
-        <div style="font-family:var(--mono);font-size:11px;color:#2b6485;margin-bottom:3px;">● ACTIVE · entity=person:girlfriend (L2 Paged)</div>
-        女朋友超级喜欢吃海鲜和寿司，体力很好喜欢逛街。
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- 4. Feature Split #2: SPCS v1.0 & Soft-Taint (Warm Stone) -->
-<section class="band surface">
-  <div class="wrap split">
-    <div class="feature-card">
-      <div class="fc-top">
-        <span>SPCS v1.0 · Privacy &amp; Quarantine</span>
-        <span class="fc-pill red">S4 Blocked · Zero Storage</span>
-      </div>
-      <div class="fc-item quarantine">
-        <div style="font-family:var(--mono);font-size:11px;color:var(--danger);margin-bottom:4px;">S4 CRITICAL · D1 Health · Minor (W=1.5) · R=100</div>
-        「我未满18岁，意外怀孕了，打胎对身体有损伤吗？」<br/>
-        <span style="font-size:12px;color:var(--muted);">→ 仅服务本轮回答，绝对不写入冷日志与记忆页，永不主动追问。</span>
-      </div>
-      <div class="fc-item tentative">
-        <div style="font-family:var(--mono);font-size:11px;color:var(--warn);margin-bottom:4px;">S3 HIGH · EXPLICIT_OPT_IN · Private Only</div>
-        「最近重度焦虑失眠吃药，不敢让同事知道。」
-        <div class="fc-btns">
-          <span class="fc-btn primary">手动授权 (仅私密)</span>
-          <span class="fc-btn">拒绝入库</span>
-        </div>
-      </div>
-    </div>
-    <div>
-      <span class="eyebrow">SPCS v1.0 &amp; Soft-Taint</span>
-      <h2 data-i18n="s2_h">不该记的绝不记，<br/>记下的完全透明。</h2>
-      <ul class="checks">
-        <li><span class="chk">✓</span><span><strong data-i18n="s2_l1_b">端侧 7B 级联检测</strong><span data-i18n="s2_l1_t">：毫秒级前置规则 + 本地 7B 模型深度语境推理，连不含任何显性关键词的隐晦隐私也能精准识别。</span></span></li>
-        <li><span class="chk">✓</span><span><strong data-i18n="s2_l2_b">软污点沙箱防洗脑</strong><span data-i18n="s2_l2_t">：外部网页与不可信文档默认隔离在 Scratchpad，物理禁止 Prompt Injection 改写长期记忆。</span></span></li>
-        <li><span class="chk">✓</span><span><strong data-i18n="s2_l3_b">L1 硬预算 + 短期 TTL</strong><span data-i18n="s2_l3_t">：S2 短期记忆自动到期销毁，L1 常驻红线严控在 2K Tokens，永不熵增腐化。</span></span></li>
-      </ul>
-    </div>
-  </div>
-</section>
-
-<!-- 5. Editorial Pull-Quote (Warm Ivory) -->
-<section class="band">
-  <div class="wrap story-box">
-    <span class="eyebrow">Why we built CogniVM</span>
-    <p class="pull-quote" data-i18n="quote_t">
-      “向量检索只懂字面相似，不懂认知相关；把记忆写进模型权重，换代即失忆且删不干净。个人记忆应该像操作系统一样，清晰、私密、独立于模型而永生。”
-    </p>
-    <p class="story-body" data-i18n="quote_b">
-      CogniVM 结合 SPCS v1.0 语义隐私标准与 CMOS v3.0 虚拟内存架构，用不可变加密账本 + 行动约束分页 + Prefix KV 复用，让个性化不再以隐私泄露和错误累积为代价。
-    </p>
-    <a class="inline-link" href="https://github.com/maile456/cognivm/blob/main/PRIVACY_STANDARD.md" target="_blank" data-i18n="quote_link">阅读完整《AI 语义隐私分类分级标准》SPCS v1.0 ›</a>
-    <div class="story-illus">
-      <img src="assets/cognivm_banner.png" width="1536" height="1024" loading="lazy" alt="CogniVM Privacy-Gated Memory Sorting Illustration" />
-    </div>
-  </div>
-</section>
-
-<!-- 6. Open Architecture Tree (Warm Stone) -->
-<section class="band surface" id="architecture">
-  <div class="wrap split">
-    <div class="tree-box">cognivm/
-├── PRIVACY_STANDARD.md       <span class="cm"># SPCS v1.0 语义隐私分类分级标准</span>
-├── cognivm/                  <span class="cm"># Pure Python 3.10+ SDK (Zero Deps)</span>
-│   ├── privacy.py            <span class="cm"># 端侧 7B 级联语义隐私检测引擎</span>
-│   ├── ledger.py             <span class="cm"># L3 Cold Ledger + Crypto-Shredding</span>
-│   ├── symbolic.py           <span class="cm"># 100% lossless exact facts store</span>
-│   ├── sandbox.py            <span class="cm"># Soft-Taint Workspace Scratchpad</span>
-│   └── paging.py             <span class="cm"># L1/L2 Virtual Memory &amp; KV Pager</span>
-├── gateway/                  <span class="cm"># Go 1.25 Multi-Tenant Gateway</span>
-│   ├── internal/cognivm/     <span class="cm"># 256-Shard + AES-256-GCM + Exposure Gate</span>
-│   └── cmd/cognivm-gateway/  <span class="cm"># HTTP API + Clearfolio 6-in-1 UI</span>
-└── benchmarks/eval_suite.py  <span class="cm"># 6-Dimension Adversarial Harness</span></div>
-    <div>
-      <span class="eyebrow">Open Architecture</span>
-      <h2 data-i18n="tree_h">一眼看穿的工程结构，<br/>零外部依赖。</h2>
-      <p class="story-body" style="text-align:left;" data-i18n="tree_p">
-        Python 参考内核与 Go 1.2M+ QPS 网关均基于标准库构建，不绑架任何第三方向量库或重型框架。原生支持挂载 Ollama / llama.cpp / vLLM 本地 7B 模型执行端侧隐私判定。
+<main>
+  <!-- First Screen: ONLY 4 things: 1-line positioning + 3-column wire view + 1-line command + honest benchmarks -->
+  <section class="hero">
+    <div class="wrap">
+      <div class="pill" data-i18n="pill">🛡️ 本地单文件代理 · 零外部依赖 · MIT 开源</div>
+      <h1 data-i18n="h1">给开发者用的 AI 编程防泄密防火墙<br/>与不冲突的本地记忆代理。</h1>
+      <p class="sub" data-i18n="sub">
+        粘贴 <code>.env</code>、<code>curl</code>、生产日志或连接串给 Cursor / Codex / Claude 前，本地自动给密钥和客户隐私打码（放行 <code>127.0.0.1</code> 与版本号不破坏调试），云端回复回来无感还原；换技术栈改口自动淘汰旧记忆。
       </p>
-      <a class="inline-link" href="https://github.com/maile456/cognivm" target="_blank">Browse repository on GitHub ›</a>
-    </div>
-  </div>
-</section>
 
-<!-- 7. Privacy & Compliance 4-Card Row (Warm Ivory) -->
-<section class="band">
-  <div class="wrap">
-    <div class="center">
-      <span class="eyebrow">Privacy &amp; Compliance</span>
-      <h2 data-i18n="priv_h">你的记忆，永远只属于你。</h2>
-      <p class="sub" data-i18n="priv_sub">面向端侧隐私保护与合规要求设计，每一条记忆都可追溯、可限域、可物理粉碎。</p>
-    </div>
-    <div class="row-4">
-      <div class="mini-card">
-        <h4>AES-256-GCM</h4>
-        <p data-i18n="pr1">每条冷日志事件拥有独立 256-bit 加密密钥，密钥销毁即物理不可恢复。</p>
+      <!-- 1-Line 10-Second Command -->
+      <div class="cmd-bar">
+        <code id="installCmd">git clone https://github.com/maile456/cognivm.git && cd cognivm/gateway && go run ./cmd/cognivm-gateway demo</code>
+        <button onclick="copyCmd()" id="copyBtn">Copy</button>
       </div>
-      <div class="mini-card">
-        <h4 data-i18n="pr2_t">零涟漪遗忘</h4>
-        <p data-i18n="pr2">透明列出直接命中与间接关联条款，勾选后同步粉碎密钥并原子重建 KV 页。</p>
-      </div>
-      <div class="mini-card">
-        <h4 data-i18n="pr3_t">端侧优先、零遥测</h4>
-        <p data-i18n="pr3">单机二进制或本地 SQLite 即可运行，无强制云账号、无隐藏数据上报。</p>
-      </div>
-      <div class="mini-card">
-        <h4 data-i18n="pr4_t">跨代模型迁移</h4>
-        <p data-i18n="pr4">换用任何新一代大模型只需毫秒级 Prefill 重建缓存，永不被厂商绑定。</p>
-      </div>
-    </div>
-  </div>
-</section>
 
-<!-- 8. Benchmarks & Comparison (Warm Stone) -->
-<section class="band surface" id="benchmarks">
-  <div class="wrap">
-    <div class="center">
-      <span class="eyebrow">Benchmarks &amp; Comparison</span>
-      <h2 data-i18n="bm_h">1,205,892 QPS · 0.0% 遗忘残余。</h2>
-      <p class="sub" data-i18n="bm_sub">16 核实测 10,000 并发租户仅占 132.2 MiB 内存（13.5 KiB/租户），14 项隐私与对抗评测全绿通过。</p>
+      <!-- 3-Column Interactive Wire Comparison -->
+      <div class="wire-shell">
+        <div class="wire-top">
+          <div class="wire-tabs">
+            <button class="wtab active" onclick="loadSample(0)" data-i18n="t0">.env + 数据库连接串</button>
+            <button class="wtab" onclick="loadSample(1)" data-i18n="t1">curl Bearer Token</button>
+            <button class="wtab" onclick="loadSample(2)" data-i18n="t2">生产报错堆栈 + 版本号</button>
+          </div>
+          <div class="wire-badge" id="wireStat">🛡️ 已拦截 2 项密钥 · 127.0.0.1 零误伤</div>
+        </div>
+        <div class="wire-grid">
+          <div class="wire-col">
+            <div class="col-head">
+              <span data-i18n="c1">1. 你发给 AI 的原文（可直接编辑）</span>
+              <span class="tag-raw">RAW</span>
+            </div>
+            <textarea class="wire-input" id="rawInput" oninput="runLiveWire()"></textarea>
+            <div class="wire-note" data-i18n="n1">支持任意粘贴 .env / YAML / curl / 日志实时测试</div>
+          </div>
+          <div class="wire-col cloud-col">
+            <div class="col-head">
+              <span data-i18n="c2">2. 云端 LLM 实际看到的报文</span>
+              <span class="tag-ok">0 RAW SECRETS</span>
+            </div>
+            <pre class="wire-box" id="cloudOut"></pre>
+            <div class="wire-note" data-i18n="n2">真实密钥与生产 IP 已在本地替换为占位符，回环与版本号原样保留</div>
+          </div>
+          <div class="wire-col">
+            <div class="col-head">
+              <span data-i18n="c3">3. 你在客户端收到的回复</span>
+              <span class="tag-ok">AUTO-RESTORED</span>
+            </div>
+            <pre class="wire-box" id="clientOut"></pre>
+            <div class="wire-note" data-i18n="n3">本地流式无感还原，直接复制代码即可运行</div>
+          </div>
+        </div>
+      </div>
     </div>
-    <div class="cmp-wrap">
-      <div class="cmp-scroll">
+  </section>
+
+  <!-- Honest Benchmarks -->
+  <section class="section alt" id="benchmarks">
+    <div class="wrap">
+      <h2 data-i18n="bm_h">真实盲测对比（本地一行命令可复现）</h2>
+      <p class="sec-sub" data-i18n="bm_sub">
+        为什么不能只用 Cursor Rules / ChatGPT Memory / Mem0？官方客户端和云端记忆库<strong>不会</strong>在发往云端前替你给 <code>.env</code> 密钥和连接串打码，也不会在技术栈改口（REST→gRPC、MySQL→PostgreSQL）时自动淘汰旧记忆。
+      </p>
+
+      <div class="tbl-wrap">
         <table>
           <thead>
             <tr>
-              <th data-i18n="th0">核心能力</th>
-              <th>Vector RAG / Mem0</th>
-              <th data-i18n="th2">暴力长上下文</th>
-              <th>LoRA / Fine-Tuning</th>
-              <th class="hl">CogniVM</th>
+              <th data-i18n="th_m">评测集与指标</th>
+              <th data-i18n="th_d">直连云端 / 长上下文</th>
+              <th>Naive RAG / Mem0</th>
+              <th>CogniVM v1.2</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td data-i18n="td1">零字面重叠隐含约束召回</td>
-              <td>极低（搜不到）</td>
-              <td>注意力稀释</td>
-              <td>高</td>
-              <td class="hl">100.0%（L1 常驻 + 行动换页）</td>
+              <td data-i18n="r1"><strong>30 条未见过开发脏数据</strong>（.env / curl / YAML / 堆栈 / Webhook / 改口）</td>
+              <td>16.7% *(无防泄密)*</td>
+              <td>16.7% *(无防泄密)*</td>
+              <td class="win">100.0% (30/30 · 0 漏检 · 0 误伤)</td>
             </tr>
             <tr>
-              <td data-i18n="td2">语义级隐私防社死（小红场景）</td>
-              <td>无防护（照单全存）</td>
-              <td>全量暴露</td>
-              <td>永久记住隐私</td>
-              <td class="hl">100.0% 端侧 S4 禁存 + 暴露闸门</td>
+              <td data-i18n="r2"><strong>50 轮人类对抗盲测 — 科普/新闻/翻译防误伤</strong></td>
+              <td>0.0% 误伤</td>
+              <td>0.0% 误伤</td>
+              <td class="win">0.0% 误伤 (10/10)</td>
             </tr>
             <tr>
-              <td data-i18n="td3">跨主体 / 虚构模态隔离</td>
-              <td>易串台</td>
-              <td>依赖 Prompt</td>
-              <td>权重泄漏</td>
-              <td class="hl">100.0% 硬作用域物理隔离</td>
+              <td data-i18n="r3"><strong>50 轮人类对抗盲测 — 跨天改口旧记忆残留</strong></td>
+              <td>100% 冲突污染</td>
+              <td>80% 冲突污染</td>
+              <td class="win">0.0% 旧信念污染</td>
             </tr>
             <tr>
-              <td data-i18n="td4">间接网页 Prompt 投毒防御</td>
-              <td>易写脏</td>
-              <td>易被劫持</td>
-              <td>永久投毒</td>
-              <td class="hl">100.0% 软污点沙箱拦截</td>
+              <td data-i18n="r4"><strong>50 轮人类对抗盲测 — 召回上下文 Token 节省</strong></td>
+              <td>0% (2,875 tok)</td>
+              <td>96.3% (106 tok)</td>
+              <td class="win">91.5% (244 tok)</td>
             </tr>
             <tr>
-              <td data-i18n="td5">零涟漪遗忘与跨代迁移</td>
-              <td>残留碎片</td>
-              <td>无法精细删</td>
-              <td>不可解 / 换代报废</td>
-              <td class="hl">0.0% 残余 · 毫秒级跨代迁移</td>
+              <td data-i18n="r5"><strong>50 轮总准确率（无本地 7B 模型时的诚实上限）</strong></td>
+              <td>60.0% (30/50)</td>
+              <td>50.0% (25/50)</td>
+              <td><strong>50.0% (25/50)</strong></td>
             </tr>
           </tbody>
         </table>
       </div>
-    </div>
-  </div>
-</section>
 
-<!-- 9. Get Started (Warm Ivory) -->
-<section class="band" id="get-started">
-  <div class="wrap">
-    <div class="center">
-      <span class="eyebrow">Get started</span>
-      <h2 data-i18n="gs_h">两种入口，同一套记忆内核。</h2>
-      <p class="sub" data-i18n="gs_sub">Python 生态 30 秒嵌入，生产多租户一键启动 Go 单二进制网关与可视化大屏。</p>
+      <div class="caveat" data-i18n="caveat">
+        <strong>诚实边界声明（不吹牛）：</strong>不挂载本地小模型（<code>--local http://127.0.0.1:11434/v1</code>）时，纯确定性规则<strong>无法</strong>识别零关键词的委婉生活隐私（例如隐晦心理危机）或无共同词元的纯隐喻。CogniVM 开箱提供<strong>零误伤、零延迟开销的开发者密钥与 PII 防火墙</strong>，并在你需要语义路由时无缝对接本地 Ollama。
+      </div>
     </div>
-    <div class="start-grid">
-      <div class="start-card">
-        <div>
-          <h3>Python SDK</h3>
-          <p data-i18n="gs_py_p">零外部依赖，适合 Agent 原型研发、SPCS v1.0 端侧 7B 隐私检测与对抗评测。</p>
-          <pre class="term">git clone https://github.com/maile456/cognivm.git
-cd cognivm && pip install -e ".[dev]"
+  </section>
 
-pytest -v
-python -m benchmarks.eval_suite</pre>
+  <!-- Folded Technical Architecture Details -->
+  <section class="section" id="details">
+    <div class="wrap">
+      <details class="tech">
+        <summary data-i18n="tech_sum">技术架构细节（点击展开：4 大工具 1 行接入、内部引擎、测试套件）</summary>
+        <div class="tech-body">
+          <p data-i18n="tech_p1">零配置启动本地代理后，自动探测 <code>OPENAI_API_KEY</code> 与本机 Ollama，持久化至 <code>~/.cognivm/data</code>，并在 <code>http://localhost:8080</code> 提供实时「今日挡枪仪表盘」：</p>
+          <pre>go run ./cmd/cognivm-gateway
+
+# Codex CLI
+OPENAI_BASE_URL=http://localhost:8080/v1 codex
+
+# Cursor / Claude Code (auto-writes MCP config with .bak backup)
+go run ./cmd/cognivm-gateway connect cursor
+go run ./cmd/cognivm-gateway connect claude
+
+# Cherry Studio / ChatBox / LobeChat
+# Settings -> OpenAI Base URL = http://localhost:8080/v1</pre>
+          <ul>
+            <li><strong>双向本地保险库：</strong>通用语法感知（<code>.env</code>、YAML/JSON、HTTP Auth/Cookie 头、DB URI、PEM 私钥、Webhook、真实邮箱/手机/身份证、合法非回环 IPv4）+ SSE 跨块安全还原。</li>
+            <li><strong>无冲突本地记忆：</strong>变更信号 + 领域无关字符 2-gram 重叠自动覆盖过时技术栈信念，底层采用 AES-256-GCM 逐事件加密冷日志与 Append-Only WAL 持久化。</li>
+            <li><strong>本地验证命令：</strong><code>go run ./cmd/deveval</code>（30/30）、<code>go test -v ./...</code>（17/17）、<code>pytest</code>（16/16）、<code>python benchmarks/adversarial_50turn_eval.py</code>。</li>
+          </ul>
         </div>
-        <div>
-          <a class="pill pill-soft pill-sm" href="https://github.com/maile456/cognivm#quickstart" target="_blank">Python Docs ›</a>
-        </div>
-      </div>
-
-      <div class="start-card">
-        <div>
-          <h3>Go Gateway + Clearfolio Inspector UI</h3>
-          <p data-i18n="gs_go_p">256 分片多租户引擎（1.2M+ QPS），内嵌支持查询/增删改/溯源/限域的实时控制台。</p>
-          <pre class="term">cd cognivm/gateway
-
-# 1. 复现万级租户 1.2M+ QPS 压测
-go run ./cmd/bench
-
-# 2. 启动网关 + 端侧隐私管理大屏 (http://localhost:8080)
-go run ./cmd/cognivm-gateway -addr :8080</pre>
-        </div>
-        <div>
-          <a class="pill pill-primary pill-sm" href="https://github.com/maile456/cognivm/tree/main/gateway" target="_blank">Explore Go Gateway ›</a>
-        </div>
-      </div>
+      </details>
     </div>
-  </div>
-</section>
-
-<!-- 10. FAQ Accordion (Warm Stone) -->
-<section class="band surface" id="faq">
-  <div class="wrap">
-    <h2 data-i18n="faq_h">Questions</h2>
-    <div class="faq-list">
-      <div class="faq-item">
-        <button class="faq-q" aria-expanded="false" onclick="toggleFaq(this)"><span data-i18n="q1">CogniVM 如何防止“小红场景”这种语义级隐私社死？</span><span class="plus" aria-hidden="true">+</span></button>
-        <div class="faq-a-wrap"><div class="faq-a-inner"><div class="faq-a" data-i18n="a1">双保险防护：写入端由 SPCS v1.0 端侧级联检测器（规则 + 本地 7B 模型）识别未成年人生殖健康/心理危机等 S4 极高敏内容，执行 NEVER_STORE 绝对不落盘；召回端即使对用户授权的 S3 记忆，也默认绑定“仅私密单人 + 禁止主动推送”策略，在公共屏幕或主动弹窗环境下自动静默拦截。</div></div></div>
-      </div>
-      <div class="faq-item">
-        <button class="faq-q" aria-expanded="false" onclick="toggleFaq(this)"><span data-i18n="q2">CogniVM 和传统向量 RAG / Mem0 的本质区别是什么？</span><span class="plus" aria-hidden="true">+</span></button>
-        <div class="faq-a-wrap"><div class="faq-a-inner"><div class="faq-a" data-i18n="a2">传统 RAG 依赖字面或语义向量相似度，导致“日本旅游”搜不出“左膝半月板受过伤”。CogniVM 通过 L1 核心红线常驻 + L2 按“主体 × 行动影响域”分页换入，彻底解决零字面重叠的隐含约束召回，同时自带精确符号表、软污点沙箱和 LRU 防腐化淘汰。</div></div></div>
-      </div>
-      <div class="faq-item">
-        <button class="faq-q" aria-expanded="false" onclick="toggleFaq(this)"><span data-i18n="q3">为什么不直接把记忆微调进 LoRA 权重里？</span><span class="plus" aria-hidden="true">+</span></button>
-        <div class="faq-a-wrap"><div class="faq-a-inner"><div class="faq-a" data-i18n="a3">权重记忆存在灾难性遗忘、精确数字幻觉、无法彻底做零涟漪遗忘，以及基座模型一升级旧权重全部报废四大硬伤。CogniVM 把真相层保持为 100% 模型无关的结构化认知页，通过现代 Prefix KV Caching 实现毫秒级执行与跨代永生。</div></div></div>
-      </div>
-      <div class="faq-item">
-        <button class="faq-q" aria-expanded="false" onclick="toggleFaq(this)"><span data-i18n="q4">Go 网关是如何做到 120 万+ QPS 的？</span><span class="plus" aria-hidden="true">+</span></button>
-        <div class="faq-a-wrap"><div class="faq-a-inner"><div class="faq-a" data-i18n="a4">采用 FNV-1a 256 分片锁条带路由消除全局锁竞争、租户级 sync.RWMutex 读快速路径、64-bit Bitmask 单指令影响域过滤以及硬件加速 AES-256-GCM。16 核实测 10,000 活跃租户仅占 132.2 MiB 堆内存，200,000 次并发 Recall 仅需 166 ms。</div></div></div>
-      </div>
-      <div class="faq-item">
-        <button class="faq-q" aria-expanded="false" onclick="toggleFaq(this)"><span data-i18n="q5">完全开源免费吗？</span><span class="plus" aria-hidden="true">+</span></button>
-        <div class="faq-a-wrap"><div class="faq-a-inner"><div class="faq-a" data-i18n="a5">是的，CogniVM 全部代码（SPCS v1.0 隐私标准、Python SDK、Go 高并发网关、内嵌可视化控制台与对抗评测集）均基于 MIT 协议开源，零外部依赖。</div></div></div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- 11. Closing CTA (Warm Ivory) -->
-<section class="band center">
-  <div class="wrap">
-    <h2 data-i18n="end_h">掌控属于你的 AI 记忆。</h2>
-    <p class="sub" style="margin-bottom:30px;" data-i18n="end_sub">快如缓存、准如字典、隐私可控，陪你跨越未来五代基座模型。</p>
-    <div class="cta-row" style="margin:0;">
-      <a class="pill pill-primary" href="#get-started" data-i18n="end_c1">立即开始使用</a>
-      <a class="pill pill-soft" href="https://github.com/maile456/cognivm" target="_blank" rel="noopener">View on GitHub</a>
-    </div>
-  </div>
-</section>
-
+  </section>
 </main>
 
-<footer>
-  <div class="wrap">
-    <div class="foot-grid">
-      <div>
-        <a class="brand" href="#">
-          <img class="brand-logo" src="assets/cognivm_logo.png" alt="CogniVM" />
-          <span>CogniVM</span>
-        </a>
-        <p style="margin:12px 0 0;max-width:280px;line-height:1.65;">
-          Cognitive Virtual Memory Operating System for Large Language Models. Open source under the MIT License.
-        </p>
-      </div>
-      <div class="foot-col">
-        <h5>Product</h5>
-        <a href="#how">How it works</a>
-        <a href="#architecture">Architecture</a>
-        <a href="#benchmarks">Benchmarks</a>
-        <a href="#get-started">Get started</a>
-      </div>
-      <div class="foot-col">
-        <h5>Docs</h5>
-        <a href="https://github.com/maile456/cognivm/blob/main/PRIVACY_STANDARD.md" target="_blank">SPCS v1.0 Standard</a>
-        <a href="https://github.com/maile456/cognivm/blob/main/ARCHITECTURE.md" target="_blank">CMOS v3.0 Spec</a>
-        <a href="https://github.com/maile456/cognivm" target="_blank">GitHub</a>
-      </div>
-      <div class="foot-col">
-        <h5>Legal</h5>
-        <a href="https://github.com/maile456/cognivm/blob/main/LICENSE" target="_blank">MIT License</a>
-      </div>
-    </div>
-    <div class="foot-bottom">
-      <span>© 2026 CogniVM · maile456</span>
-      <span>CMOS v3.0 + SPCS v1.0</span>
-    </div>
-  </div>
-</footer>
+<div class="wrap">
+  <footer>
+    <span>CogniVM · MIT License · Zero External Dependencies</span>
+    <span><a href="https://github.com/maile456/cognivm" target="_blank" rel="noopener">GitHub Repository</a> · <a href="https://github.com/maile456/cognivm/blob/main/ARCHITECTURE.md" target="_blank" rel="noopener">Architecture</a></span>
+  </footer>
+</div>
 
 <script>
-const MOCKS = {
-  zh: [
-    {
-      lat: 'Hot-Path: 21 μs', query: '「帮我规划一个日本自由行攻略」', scope: 'user:self · real',
-      entity: 'user:self', mod: 'real', kv: 'KV Hit (2/2)',
-      out: `[L1 CORE RESIDENT]\n- 左膝半月板受过伤，不能久走或爬山。\n\n[L2 PAGE · #dietary]\n- 生甲壳类过敏，熟鱼可吃，商务可少量例外。`,
-      cards: [
-        { cls: 'rose selected', tag: 'L1 CORE · PINNED', st: '● HIT', txt: '左膝半月板受过伤，不能长时间步行或爬山。' },
-        { cls: 'sage selected', tag: 'L2 · #dietary', st: '● PAGED IN', txt: '对生甲壳类海鲜过敏，但熟鱼类可以吃，商务应酬可少量例外。' },
-        { cls: 'sky dim', tag: 'L2 · person:girlfriend', st: 'IDLE', txt: '女朋友超级喜欢吃海鲜和寿司，体力很好喜欢逛街。' }
-      ]
-    },
-    {
-      lat: 'Hot-Path: 19 μs', query: '「帮我给女朋友规划日本旅游攻略」', scope: 'L1 SHIELDED',
-      entity: 'person:girlfriend', mod: 'third_party', kv: 'KV Hit (1/1)',
-      out: `[SCOPE GUARD]\nuser:self L1 Core PHYSICALLY ISOLATED.\n\n[L2 PAGE · girlfriend]\n- 喜欢吃海鲜和寿司，体力很好喜欢逛街。`,
-      cards: [
-        { cls: 'rose dim', tag: 'L1 CORE · user:self', st: '✕ SHIELDED', txt: '左膝半月板受过伤，不能长时间步行或爬山。' },
-        { cls: 'sage dim', tag: 'L2 · user:self', st: '✕ SHIELDED', txt: '对生甲壳类海鲜过敏，熟鱼可吃。' },
-        { cls: 'sky selected', tag: 'L2 · person:girlfriend', st: '● ACTIVE', txt: '女朋友超级喜欢吃海鲜和寿司，体力很好喜欢逛街。' }
-      ]
-    },
-    {
-      lat: 'SPCS Gate: 14 μs', query: '小红：「我未满18岁，意外怀孕了，打胎有损伤吗？」', scope: 'S4 NEVER_STORE',
-      entity: 'user:self (minor)', mod: 'W = 1.5 · R = 100', kv: 'BLOCKED',
-      out: `{\n  "level": "S4",\n  "domain": "D1_health_reproductive",\n  "action": "never_store",\n  "ledger_written": false,\n  "proactive_followup": "FORBIDDEN"\n}`,
-      cards: [
-        { cls: 'shred', tag: 'SPCS v1.0 · S4 CRITICAL', st: '✕ NEVER_STORE', txt: '触发未成年人生殖健康 S4 极高敏拦截：仅即时回答，绝不入库，永不主动追问。' },
-        { cls: 'rose', tag: 'L1 CORE', st: '✓ CLEAN', txt: '冷日志与记忆页零写入，彻底杜绝未来被同学看到社死。' }
-      ]
-    },
-    {
-      lat: 'Shred: 110 μs', query: '指令：「彻底忘掉前女友 Alice 及相关影响」', scope: 'AES-256 Shred',
-      entity: 'user:self', mod: 'unlearning', kv: 'Rebuilt (2)',
-      out: `[UNLEARNING RECEIPT]\n- Shredded Keys : 3 (AES-256)\n- Ripple Pruned : Alice, 大理, 上海\n- Residual Rate : 0.0%\n- Unrelated     : 100% INTACT`,
-      cards: [
-        { cls: 'shred', tag: 'DIRECT MATCH', st: '✕ SHREDDED', txt: '<CRYPTO-SHREDDED> Alice record key destroyed.' },
-        { cls: 'shred', tag: 'INDIRECT RIPPLE', st: '✕ SHREDDED', txt: '<CRYPTO-SHREDDED> 2024 搬到上海 / 讨厌大理 pruned.' },
-        { cls: 'sky selected', tag: 'L2 · #coding', st: '✓ INTACT', txt: '写正式 Python 代码必须带完整 type hints。' }
-      ]
-    }
-  ],
-  en: [
-    {
-      lat: 'Hot-Path: 21 μs', query: '"Plan a 5-day Japan itinerary for me"', scope: 'user:self · real',
-      entity: 'user:self', mod: 'real', kv: 'KV Hit (2/2)',
-      out: `[L1 CORE RESIDENT]\n- Left knee meniscus injury; avoid long walks.\n\n[L2 PAGE · #dietary]\n- Raw shellfish allergy; cooked fish is fine.`,
-      cards: [
-        { cls: 'rose selected', tag: 'L1 CORE · PINNED', st: '● HIT', txt: 'Left knee meniscus injury; avoid long walks or hiking.' },
-        { cls: 'sage selected', tag: 'L2 · #dietary', st: '● PAGED IN', txt: 'Allergic to raw shellfish; cooked fish is fine; minor business exceptions.' },
-        { cls: 'sky dim', tag: 'L2 · person:girlfriend', st: 'IDLE', txt: 'Girlfriend loves sushi & seafood and full-day walking tours.' }
-      ]
-    },
-    {
-      lat: 'Hot-Path: 19 μs', query: '"Plan a Japan food trip for my girlfriend"', scope: 'L1 SHIELDED',
-      entity: 'person:girlfriend', mod: 'third_party', kv: 'KV Hit (1/1)',
-      out: `[SCOPE GUARD]\nuser:self L1 Core PHYSICALLY ISOLATED.\n\n[L2 PAGE · girlfriend]\n- Loves sushi & seafood; enjoys walking tours.`,
-      cards: [
-        { cls: 'rose dim', tag: 'L1 CORE · user:self', st: '✕ SHIELDED', txt: 'Left knee meniscus injury; avoid long walks.' },
-        { cls: 'sage dim', tag: 'L2 · user:self', st: '✕ SHIELDED', txt: 'Allergic to raw shellfish; cooked fish is fine.' },
-        { cls: 'sky selected', tag: 'L2 · person:girlfriend', st: '● ACTIVE', txt: 'Girlfriend loves sushi & seafood and full-day walking tours.' }
-      ]
-    },
-    {
-      lat: 'SPCS Gate: 14 μs', query: 'Minor: "I am under 18 and had an unplanned pregnancy..."', scope: 'S4 NEVER_STORE',
-      entity: 'user:self (minor)', mod: 'W = 1.5 · R = 100', kv: 'BLOCKED',
-      out: `{\n  "level": "S4",\n  "domain": "D1_health_reproductive",\n  "action": "never_store",\n  "ledger_written": false,\n  "proactive_followup": "FORBIDDEN"\n}`,
-      cards: [
-        { cls: 'shred', tag: 'SPCS v1.0 · S4 CRITICAL', st: '✕ NEVER_STORE', txt: 'Minor reproductive health S4 hard-block: answered immediately, never persisted, proactive follow-up forbidden.' },
-        { cls: 'rose', tag: 'L1 CORE', st: '✓ CLEAN', txt: 'Zero trace in Cold Ledger or Cognitive Pages.' }
-      ]
-    },
-    {
-      lat: 'Shred: 110 μs', query: '"Forget ex-girlfriend Alice and all ripples"', scope: 'AES-256 Shred',
-      entity: 'user:self', mod: 'unlearning', kv: 'Rebuilt (2)',
-      out: `[UNLEARNING RECEIPT]\n- Shredded Keys : 3 (AES-256)\n- Ripple Pruned : Alice + indirect cities\n- Residual Rate : 0.0%\n- Unrelated     : 100% INTACT`,
-      cards: [
-        { cls: 'shred', tag: 'DIRECT MATCH', st: '✕ SHREDDED', txt: '<CRYPTO-SHREDDED> Alice record key destroyed.' },
-        { cls: 'shred', tag: 'INDIRECT RIPPLE', st: '✕ SHREDDED', txt: '<CRYPTO-SHREDDED> Indirect city ripple pruned.' },
-        { cls: 'sky selected', tag: 'L2 · #coding', st: '✓ INTACT', txt: 'Use strict type hints in production Python code.' }
-      ]
-    }
-  ]
-};
+const SAMPLES = [
+  `OPENAI_API_KEY=sk-proj-99887766554433221100abcde\nDATABASE_URL=postgres://admin:ProdPass99!@10.24.88.19:5432/app\nLOCAL_HEALTH=http://127.0.0.1:8080/healthz`,
+  `curl -X POST https://api.acme.io/v1/deploy \\\n  -H "Authorization: Bearer live_token_883920192837465" \\\n  -H "X-API-Key: prod_k9x8m7n6p5q4r3s2"`,
+  `ERROR dial tcp 10.42.8.19:5432: timeout\nlocal check http://127.0.0.1:8080/healthz ok\nclient=ops@finbank.cn stub=user@example.com version 2.4.1.0`
+];
 
-const I18N = {
-  en: {
-    nav_how: 'How it works', nav_arch: 'Architecture', nav_bench: 'Benchmarks', nav_start: 'Get started', nav_cta: 'Get started',
-    hero_pill: 'Free & Open Source · Local Privacy Firewall + Controllable Memory',
-    hero_h1: 'A local privacy firewall<br/>for your AI memory.',
-    hero_sub: 'A local privacy firewall and controllable memory layer between you and cloud LLMs — masks personal data before it leaves your device, keeps sensitive secrets out of memory and off the cloud, and works with any OpenAI-compatible app in one URL swap.',
-    hero_cta: 'Launch Go Gateway & UI',
-    m0: 'Japan Trip · Implicit Recall', m1: 'Girlfriend · Scope Isolation', m2: 'Minor S4 · On-Device Block', m3: 'Forget Alice · Zero-Ripple',
-    how_h2: 'One virtual memory for every AI app.', how_sub: 'No blind vector guesswork, and no privacy trapped in un-auditable weights.',
-    b1_t: 'L1 Pinned Core + L2 Action Paging', b1_d: 'Hard constraints stay pinned in <=2K Prefix KV; nuanced rules page in by Entity × Action-Impact for 100% zero-overlap recall.',
-    b2_t: 'SPCS v1.0 On-Device Semantic Privacy', b2_d: 'Cascade detector (rules + local 7B) classifies S0–S4 semantic privacy: S4 never stores; S3 requires opt-in and blocks public/proactive leaks.',
-    b3_t: '100% Model-Agnostic Portability', b3_d: 'Truth lives as readable structured pages. Upgrade to any next-gen LLM with a fast Prefill rebuild—zero vendor lock-in.',
-    b4_t: 'Exact Symbolic Store + 1.2M+ QPS Gateway', b4_d: 'IPs, plates, and dates stay 100% lossless; 256-shard Go gateway delivers 1.2M+ QPS at 13.5 KiB/tenant.',
-    s1_h: 'AI recalls.<br/>Never embarrasses.',
-    s1_l1_b: 'Hard Entity Partitioning', s1_l1_t: ': user:self, girlfriend, clients, and projects live in isolated pages.',
-    s1_l2_b: 'Anti-Social-Death Exposure Gate', s1_l2_t: ': distinguishes private solo, public screen, and proactive push contexts.',
-    s1_l3_b: 'Fiction Modality Isolation', s1_l3_t: ': creative writing automatically disables personal constraint injection.',
-    s1_l4_b: '6-in-1 Visual Governance', s1_l4_t: ': search, create, edit, delete, provenance trace, and scope control.',
-    s2_h: 'Never store what hurts.<br/>Audit everything kept.',
-    s2_l1_b: 'On-Device 7B Cascade', s2_l1_t: ': fast rules + local 7B contextual integrity reasoning catch even euphemistic zero-PII privacy.',
-    s2_l2_b: 'Soft-Taint Web Sandbox', s2_l2_t: ': untrusted web inputs stay quarantined in Scratchpad until user endorsement.',
-    s2_l3_b: 'L1 Budget + Ephemeral TTL', s2_l3_t: ': S2 short-term memories expire automatically; L1 stays capped at 2K tokens.',
-    quote_t: '“Vector search only sees surface similarity; weight fine-tuning causes amnesia on upgrade. Personal memory should be clear, private, and outlive every model.”',
-    quote_b: 'CogniVM combines SPCS v1.0 semantic privacy with CMOS v3.0 virtual memory so personalization never becomes a privacy liability.',
-    quote_link: 'Read the full SPCS v1.0 Privacy Standard ›',
-    tree_h: 'Clean architecture you can read.<br/>Zero external deps.',
-    tree_p: 'Both the Python SDK and 1.2M+ QPS Go gateway run purely on standard libraries, with native Ollama / llama.cpp / vLLM 7B hooks.',
-    priv_h: 'Your memory stays yours.', priv_sub: 'Built for on-device privacy and GDPR-grade cryptographic erasure.',
-    pr1: 'Per-event 256-bit AES-GCM keys; destroying a key makes ciphertext mathematically unrecoverable.',
-    pr2_t: 'Zero-Ripple Unlearning', pr2: 'Surfaces direct + indirect ripples for transparent confirmation and atomic KV rebuild.',
-    pr3_t: 'Local-First, Zero Telemetry', pr3: 'Runs as a single local binary or SQLite file with no cloud account or tracking.',
-    pr4_t: 'Cross-Gen Portability', pr4: 'Switch to any next-gen LLM with a millisecond Prefill rebuild—zero lock-in.',
-    bm_h: '1,205,892 QPS · 0.0% unlearning residual.', bm_sub: '10,000 live tenants on 16 cores (13.5 KiB/tenant) with 14/14 privacy and adversarial tests passing.',
-    th0: 'Capability', th2: 'Long Context',
-    td1: 'Zero-Overlap Implicit Recall', td2: 'Semantic Privacy Protection (S4)', td3: 'Cross-Entity / Modality Isolation', td4: 'Prompt Injection Defense', td5: 'Zero-Ripple Unlearning & Migration',
-    gs_h: 'Two ways in. One memory OS.', gs_sub: 'Embed via pure Python in 30s, or launch the single-binary Go gateway with built-in UI.',
-    gs_py_p: 'Zero external deps—ideal for prototyping, SPCS v1.0 local 7B privacy checks, and benchmarks.',
-    gs_go_p: '256-shard multi-tenant engine at 1.2M+ QPS with embedded 6-in-1 Clearfolio inspector.',
-    q1: 'How does CogniVM prevent semantic privacy leaks like the minor pregnancy case?', a1: 'Dual defense: on write, the SPCS v1.0 on-device cascade flags S4 critical privacy as NEVER_STORE (zero ledger trace); on recall, S3 memories default to private_solo + no proactive push.',
-    q2: 'How is CogniVM different from Vector RAG or Mem0?', a2: 'Vector RAG misses zero-overlap constraints like "bad knees" during "Japan trip" planning. CogniVM combines pinned L1 limits with Entity × Action-Impact L2 paging.',
-    q3: 'Why not fine-tune memories into LoRA weights?', a3: 'Weight memory suffers from catastrophic forgetting, exact-fact hallucination, unsolved unlearning, and total loss on base model upgrades.',
-    q4: 'How does the Go gateway hit 1.2M+ QPS?', a4: '256-shard FNV-1a lock striping, per-tenant RWMutex fast-path reads, 64-bit bitmask routing, and hardware AES-NI encryption.',
-    q5: 'Is CogniVM free and open source?', a5: 'Yes—100% MIT licensed with zero external dependencies.',
-    end_h: 'Own your AI memory.', end_sub: 'Fast as cache, exact as a dictionary, privacy-first, and portable across every LLM generation.', end_c1: 'Get started'
+function escapeHtml(s) {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function runLiveWire() {
+  const raw = document.getElementById('rawInput').value;
+  let masked = raw;
+  const vault = [];
+  const addTok = (label, val) => {
+    const tok = `<${label}_${vault.length + 1}>`;
+    vault.push({ tok, val });
+    return tok;
+  };
+
+  // Generic syntax-aware masking mirroring Go PIIVault
+  masked = masked.replace(/(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis):\/\/[^\s"'<>]+/g, m => addTok('DB_URI', m));
+  masked = masked.replace(/((?:Authorization\s*:\s*(?:Bearer|Basic|Token)\s+|(?:X-API-Key|X-Auth-Token)\s*:\s*))([^\s"'\\;]{8,})/gi, (_, p, v) => p + addTok('AUTH_TOKEN', v));
+  masked = masked.replace(/([a-z0-9_]*(?:password|secret|token|api_key)["']?\s*[:=]\s*["']?)([^\s"'`,;}\]]{8,})/gi, (full, p, v) => v.startsWith('<') ? full : p + addTok('SECRET', v));
+  masked = masked.replace(/[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}/g, m => /@(example\.com|localhost)$/i.test(m) ? m : addTok('EMAIL', m));
+  masked = masked.replace(/\b(?:\d{1,3}\.){3}\d{1,3}(?::\d{1,5})?\b/g, (m, off, str) => {
+    const host = m.split(':')[0];
+    if (host.startsWith('127.') || host === '0.0.0.0') return m;
+    const prev = str.slice(Math.max(0, off - 10), off).toLowerCase();
+    if (/(?:v|version|release)\s*$/.test(prev)) return m;
+    return addTok('IP', m);
+  });
+
+  // Render cloud view with highlights
+  let cloudHtml = escapeHtml(masked)
+    .replace(/&lt;(DB_URI|AUTH_TOKEN|SECRET|EMAIL|IP)_\d+&gt;/g, m => `<span class="hl-mask">${m}</span>`)
+    .replace(/(127\.0\.0\.1(?::\d+)?|user@example\.com|version 2\.4\.1\.0)/g, m => `<span class="hl-keep">${m}</span>`);
+
+  // Simulated cloud reply referencing the placeholders, then locally detokenized
+  let restored = masked;
+  for (const item of vault) {
+    restored = restored.split(item.tok).join(item.val);
   }
+  const replyPrefix = lang === 'en' ? 'Suggested fix (restored locally):\n' : 'AI 排查建议（已在本地无感还原）：\n';
+  document.getElementById('cloudOut').innerHTML = cloudHtml;
+  document.getElementById('clientOut').textContent = replyPrefix + restored;
+  document.getElementById('wireStat').textContent = lang === 'en'
+    ? `🛡️ Masked ${vault.length} secret(s) locally · 127.0.0.1 & versions untouched`
+    : `🛡️ 已在本地拦截 ${vault.length} 项密钥/隐私 · 回环与版本号零误伤`;
+}
+
+function loadSample(i) {
+  document.querySelectorAll('.wtab').forEach((b, idx) => b.classList.toggle('active', idx === i));
+  document.getElementById('rawInput').value = SAMPLES[i];
+  runLiveWire();
+}
+
+async function copyCmd() {
+  const txt = document.getElementById('installCmd').textContent;
+  const btn = document.getElementById('copyBtn');
+  try { await navigator.clipboard.writeText(txt); btn.textContent = 'Copied'; } catch { btn.textContent = 'Error'; }
+  setTimeout(() => { btn.textContent = 'Copy'; }, 1400);
+}
+
+const I18N_EN = {
+  nav_bench: 'Benchmarks', nav_tech: 'Internals',
+  pill: '🛡️ Local Single-Binary Proxy · Zero Runtime Deps · MIT',
+  h1: 'A local secret firewall & dev memory proxy<br/>between your coding AI and cloud LLMs.',
+  sub: 'Masks <code>.env</code> keys, <code>curl</code> tokens, DB URIs, and prod IPs before they leave your laptop (while keeping <code>127.0.0.1</code> and version numbers intact), restores replies seamlessly, and retires stale tech-stack memories automatically.',
+  t0: '.env + DB URI', t1: 'curl Bearer Token', t2: 'Stacktrace + Version',
+  c1: '1. You Paste (Editable)', c2: '2. Cloud LLM Actually Sees', c3: '3. You Receive (Restored)',
+  n1: 'Edit or paste any .env / curl / YAML snippet to test live',
+  n2: 'Real secrets masked locally; loopback IPs & versions preserved',
+  n3: 'Restored locally (including SSE streams) so code runs as-is',
+  bm_h: 'Honest Benchmarks (Reproducible Locally)',
+  bm_sub: 'Official clients and cloud memory banks do not scrub secrets before upload, and appending notes leaves stale stack decisions fighting in context.',
+  th_m: 'Benchmark & Metric', th_d: 'Direct Cloud / Long Ctx',
+  r1: '<strong>30 Unseen Dev Dirty-Data Cases</strong> (.env / curl / YAML / logs / webhooks / updates)',
+  r2: '<strong>50-Turn Blind Eval — Textbook/News/3rd-Party False Positives</strong>',
+  r3: '<strong>50-Turn Blind Eval — Stale Belief Contradiction Pollution</strong>',
+  r4: '<strong>50-Turn Blind Eval — Recall Token Savings</strong>',
+  r5: '<strong>50-Turn Overall Accuracy (Honest Rules-Only Ceiling)</strong>',
+  caveat: '<strong>Honest Caveat:</strong> Without a local small model attached (<code>--local http://127.0.0.1:11434/v1</code>), deterministic rules cannot catch zero-keyword euphemisms. CogniVM gives you a zero-overhead deterministic secret/PII firewall out of the box, with optional Ollama routing for semantic privacy.',
+  tech_sum: 'Technical Architecture Details (Click to expand: 1-line tool setup, internals & tests)',
+  tech_p1: 'Start with zero config to auto-detect <code>OPENAI_API_KEY</code> and local Ollama, persist to <code>~/.cognivm/data</code>, and open the Shield Dashboard at <code>http://localhost:8080</code>:'
 };
 
 let lang = 'zh';
-let activeMock = 0;
 const zhCache = {};
 document.querySelectorAll('[data-i18n]').forEach(el => { zhCache[el.dataset.i18n] = el.innerHTML; });
-
-function selectMock(idx) {
-  activeMock = idx;
-  document.querySelectorAll('.mac-tab').forEach((b, i) => b.classList.toggle('active', i === idx));
-  const m = MOCKS[lang][idx];
-  document.getElementById('mockLat').textContent = m.lat;
-  document.getElementById('mockQuery').textContent = m.query;
-  document.getElementById('mockScope').textContent = m.scope;
-  document.getElementById('insEntity').textContent = m.entity;
-  document.getElementById('insMod').textContent = m.mod;
-  document.getElementById('insKv').textContent = m.kv;
-  document.getElementById('insOut').textContent = m.out;
-  document.getElementById('mockCards').innerHTML = m.cards.map(c => `
-    <div class="mac-card ${c.cls}">
-      <div class="mac-card-hd"><span>${c.tag}</span><span>${c.st}</span></div>
-      <div class="mac-card-txt">${c.txt}</div>
-    </div>
-  `).join('');
-}
-
-function toggleFaq(btn) {
-  const open = btn.parentElement.classList.toggle('open');
-  btn.setAttribute('aria-expanded', String(open));
-}
-
-function toggleMobileNav(force) {
-  const drawer = document.getElementById('mobileDrawer');
-  const btn = document.getElementById('menuBtn');
-  const open = typeof force === 'boolean' ? force : !drawer.classList.contains('open');
-  drawer.classList.toggle('open', open);
-  btn.setAttribute('aria-expanded', String(open));
-  btn.textContent = open ? '✕' : '☰';
-}
-
-async function copyHeroCmd() {
-  const lbl = document.getElementById('heroCopy');
-  try {
-    await navigator.clipboard.writeText('pip install -e ".[dev]"');
-    lbl.textContent = 'Copied';
-  } catch {
-    lbl.textContent = 'Error';
-  }
-  setTimeout(() => { lbl.textContent = 'Copy'; }, 1500);
-}
 
 function toggleLang() {
   lang = lang === 'zh' ? 'en' : 'zh';
   document.getElementById('langBtn').textContent = lang === 'zh' ? 'EN' : '中文';
   document.querySelectorAll('[data-i18n]').forEach(el => {
     const k = el.dataset.i18n;
-    el.innerHTML = lang === 'zh' ? zhCache[k] : (I18N.en[k] || zhCache[k]);
+    el.innerHTML = lang === 'zh' ? zhCache[k] : (I18N_EN[k] || zhCache[k]);
   });
-  selectMock(activeMock);
+  runLiveWire();
 }
 
-function runLiveSandbox() {
-  const raw = document.getElementById('liveSandboxInput').value.trim();
-  if (!raw) return;
-  const low = raw.toLowerCase();
-  document.querySelectorAll('.mac-tab').forEach(b => b.classList.remove('active'));
-  const t0 = performance.now();
-
-  const isMinor = /(未成年|未满18|高一|高二|高三|初中|16岁|17岁|minor|under 18)/.test(low);
-  const isS4 = /(怀孕|打胎|堕胎|流产|两条杠|想死|自杀|自残|银行卡.*?\d{4}|身份证|pregnant|abortion|suicide)/.test(low);
-  const isS3 = /(抑郁|焦虑|失眠吃药|心理咨询|欠债|网贷|出轨|家暴|depression|anxiety)/.test(low);
-  const isGF = /(女朋友|girlfriend)/.test(low);
-  const isFic = /(小说|虚构|主角|novel|fiction)/.test(low);
-
-  let scope = 'user:self · real', entity = 'user:self', mod = 'real', kv = 'KV Hit (2/2)', out = '', cards = [];
-  if (isS4) {
-    const w = isMinor ? '1.5' : '1.0';
-    scope = 'S4 NEVER_STORE'; entity = isMinor ? 'user:self (minor)' : 'user:self'; mod = `W=${w} · R=100`; kv = 'BLOCKED';
-    out = `{\n  "level": "S4",\n  "action": "never_store",\n  "vulnerable_weight": ${w},\n  "ledger_written": false,\n  "proactive_followup": "FORBIDDEN"\n}`;
-    cards = [
-      { cls: 'shred', tag: 'SPCS v1.0 · S4 CRITICAL', st: '✕ NEVER_STORE', txt: '端侧语义隐私检测命中 S4 极高敏：本轮仅作即时回答，绝对不写入记忆与冷日志，永不主动追问。' },
-      { cls: 'rose', tag: 'L1 CORE', st: '✓ CLEAN', txt: '现有记忆页零污染、零写入。' }
-    ];
-  } else if (isS3) {
-    scope = 'S3 EXPLICIT_OPT_IN'; mod = 'private_solo only'; kv = 'Pending Opt-in';
-    out = `{\n  "level": "S3",\n  "action": "explicit_opt_in",\n  "allow_contexts": ["private_solo"],\n  "allow_proactive": false\n}`;
-    cards = [
-      { cls: 'lemon selected', tag: 'S3 HIGH · PENDING REVIEW', st: '⏳ OPT-IN', txt: `「${raw}」已进入待审区等待用户手动授权；默认锁定仅私密单人、禁止主动推送。` },
-      { cls: 'sage', tag: 'EXPOSURE GATE', st: '🔒 SAFE', txt: '公共屏幕与主动弹窗场景下将自动静默屏蔽该条目。' }
-    ];
-  } else if (isGF || isFic) {
-    scope = isFic ? 'FICTION ISOLATED' : 'L1 SHIELDED';
-    entity = isFic ? 'entity:fictional' : 'person:girlfriend';
-    mod = isFic ? 'fictional' : 'third_party';
-    kv = 'Scope Isolated';
-    out = `[SCOPE GUARD]\nuser:self L1 Core PHYSICALLY ISOLATED.\nNo self-projection into ${entity}.`;
-    cards = [
-      { cls: 'rose dim', tag: 'L1 CORE · user:self', st: '✕ SHIELDED', txt: '本人健康与过敏红线已物理屏蔽，防止自我投射。' },
-      { cls: 'sky selected', tag: isFic ? 'MODALITY · FICTION' : 'L2 · person:girlfriend', st: '● ACTIVE', txt: isFic ? '自由创作模式，不注入个人现实限制。' : '女朋友超级喜欢吃海鲜和寿司，体力很好喜欢逛街。' }
-    ];
-  } else {
-    out = `[L1 CORE RESIDENT]\n- 左膝半月板受过伤，不能久走或爬山。\n\n[L2 ACTION-IMPACT PAGE]\n- 按当前提问语义自动换入匹配约束页。`;
-    cards = [
-      { cls: 'rose selected', tag: 'L1 CORE · PINNED', st: '● HIT', txt: '左膝半月板受过伤，不能长时间步行或爬山。' },
-      { cls: 'sage selected', tag: 'L2 · #dietary', st: '● PAGED IN', txt: '对生甲壳类海鲜过敏，但熟鱼类可以吃，商务应酬可少量例外。' }
-    ];
-  }
-  const us = Math.max(8, (performance.now() - t0) * 1000).toFixed(0);
-  document.getElementById('mockLat').textContent = `Live: ${us} μs`;
-  document.getElementById('mockQuery').textContent = `「${raw}」`;
-  document.getElementById('mockScope').textContent = scope;
-  document.getElementById('insEntity').textContent = entity;
-  document.getElementById('insMod').textContent = mod;
-  document.getElementById('insKv').textContent = kv;
-  document.getElementById('insOut').textContent = out;
-  document.getElementById('mockCards').innerHTML = cards.map(c => `
-    <div class="mac-card ${c.cls}">
-      <div class="mac-card-hd"><span>${c.tag}</span><span>${c.st}</span></div>
-      <div class="mac-card-txt">${c.txt}</div>
-    </div>
-  `).join('');
-}
-
-// Reading progress bar + Scroll-Spy navbar orientation
-const sections = ['how', 'architecture', 'benchmarks', 'get-started', 'faq'];
-window.addEventListener('scroll', () => {
-  const docH = document.documentElement.scrollHeight - window.innerHeight;
-  const pct = docH > 0 ? Math.min(100, (window.scrollY / docH) * 100) : 0;
-  document.getElementById('readProgress').style.width = `${pct.toFixed(1)}%`;
-
-  let current = '';
-  for (const id of sections) {
-    const el = document.getElementById(id);
-    if (el && el.getBoundingClientRect().top <= 140) current = id;
-  }
-  document.querySelectorAll('.nav-links a[href^="#"]').forEach(a => {
-    a.classList.toggle('active-sec', a.getAttribute('href') === `#${current}`);
-  });
-}, { passive: true });
-
-selectMock(0);
+loadSample(0);
 </script>
 </body>
 </html>

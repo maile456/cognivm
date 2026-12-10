@@ -1,178 +1,99 @@
 <div align="center">
 
-<img src="assets/cognivm_logo.png" alt="CogniVM Logo" width="84" style="border-radius: 20px;" />
+<img src="assets/cognivm_logo.png" alt="CogniVM" width="76" style="border-radius: 18px;" />
 
 # CogniVM
 
-### A local privacy firewall and controllable memory layer between you and cloud LLMs.
+### A local proxy between your coding AI and cloud LLMs that masks secrets/PII before they leave your laptop and keeps your dev memory contradiction-free.
 
-*Masks personal data before it leaves your device, keeps sensitive secrets out of memory and off the cloud, and works with any OpenAI-compatible app in one URL swap.*
+**给开发者用的本地 AI 编程防泄密防火墙与可控记忆代理：粘贴 `.env`、日志和连接串时自动在本地打码（放行 `127.0.0.1` 不破坏调试），云端回复回来无感还原，改口换技术栈自动淘汰旧记忆。**
 
-**放在你和云端大模型之间的本地隐私防火墙与可控记忆层：敏感信息出门自动打码、私密话题绝不入库、一键彻底遗忘，任何 AI 客户端改一个地址就能用。**
-
-[![Live Demo](https://img.shields.io/badge/Website-Live%20Demo-2B6B59?style=for-the-badge&logo=githubpages&logoColor=white)](https://maile456.github.io/cognivm/)
-[![Go 1.25+](https://img.shields.io/badge/Go-1.25%2B-00ADD8?style=for-the-badge&logo=go&logoColor=white)](gateway/)
-[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](cognivm/)
-[![Zero Dependencies](https://img.shields.io/badge/Dependencies-Zero%20External-1C1917?style=for-the-badge)](pyproject.toml)
+[![Live Demo](https://img.shields.io/badge/Live%20Showcase-GitHub%20Pages-2B6B59?style=for-the-badge)](https://maile456.github.io/cognivm/)
+[![Go 1.25+](https://img.shields.io/badge/Go-Single%20Binary-00ADD8?style=for-the-badge)](gateway/)
+[![Zero Dependencies](https://img.shields.io/badge/Runtime%20Deps-Zero-1C1917?style=for-the-badge)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-10B981?style=for-the-badge)](LICENSE)
-
-<p align="center">
-  <a href="#-10-second-quickstart">10-Second Quickstart</a> •
-  <a href="#-why-not-just-chatgpt-memory-or-mem0">Why CogniVM</a> •
-  <a href="#-three-simple-concepts">How It Works</a> •
-  <a href="#-ide--mcp-integration">MCP for IDEs</a> •
-  <a href="#-under-the-hood">Under the Hood</a>
-</p>
-
-<br />
-
-<img src="assets/cognivm_banner.png" alt="CogniVM Local Privacy Firewall and Controllable Memory" width="88%" style="border-radius: 14px;" />
 
 </div>
 
 ---
 
-## 10-Second Quickstart
+### What Actually Happens On The Wire
 
-**1) See the magic in 15 seconds — no API key, no config changes:**
-
-```bash
-git clone https://github.com/maile456/cognivm.git && cd cognivm/gateway
-go run ./cmd/cognivm-gateway demo
-```
-
-**2) Start the zero-config firewall** (auto-detects `OPENAI_API_KEY`, local Ollama at `127.0.0.1:11434`, and persists memory to `~/.cognivm/data`):
-
-```bash
-go run ./cmd/cognivm-gateway
-```
-
-**3) Connect your AI tool in 1 command or 1 URL swap:**
-
-```bash
-# Auto-connect Cursor, Claude Desktop, or Windsurf (with automatic .bak backup)
-go run ./cmd/cognivm-gateway connect cursor
-
-# Or point Cherry Studio / ChatBox / LobeChat / any OpenAI SDK to:
-# Base URL: http://localhost:8080/v1
-```
-
-Open **`http://localhost:8080`** in your browser anytime to view, edit, or permanently erase what your AI remembers.
-
----
-
-## Why Not Just ChatGPT Memory or Mem0?
-
-Cloud AI apps want to absorb everything you say into their own black box. **CogniVM sits on your side of the wire** and enforces boundaries that cloud memory can never offer:
-
-| Everyday Scenario | ChatGPT Memory / Mem0 | **CogniVM (Local Firewall)** |
+| 1. You Paste (in Cursor / Codex / Claude) | 2. Cloud LLM Actually Sees | 3. You Receive (Auto-Restored Locally) |
 | :--- | :--- | :--- |
-| **You paste an email, phone number, or ID card** | Sent in plaintext to cloud servers | **Auto-masked locally** (`lin@x.com → <EMAIL_1>`) before leaving your machine, seamlessly restored on reply |
-| **You share a deeply private crisis** *(health, mental health, family)* | Uploaded to the cloud and often saved into your profile | **Never stored**, and automatically hijacked to your **local model** — zero bytes leave your device |
-| **You share your screen with coworkers** | Private memories can pop up mid-answer | **One-click Screen-Share Mode** hides sensitive memories automatically |
-| **You want to forget an ex or past chapter** | Deleting one note leaves indirect traces in summaries | **Complete Forget** finds direct + indirect clues and destroys them permanently |
-| **You ask for help for someone else** *(e.g. a trip for your partner)* | Mixes your allergies/habits into their plan | Automatically separates **your** preferences from **other people's** |
+| `OPENAI_API_KEY=sk-proj-9988...abcde`<br>`DATABASE_URL=postgres://admin:Prod99!@10.24.88.19:5432/app`<br>`http://127.0.0.1:8080/healthz ok`<br>`version 2.4.1.0` | `OPENAI_API_KEY=<SECRET_1>`<br>`DATABASE_URL=<DB_URI_1>`<br>`http://127.0.0.1:8080/healthz ok`<br>`version 2.4.1.0`<br>*(0 raw secrets sent; loopback & version untouched)* | `Check your Postgres pool on`<br>`postgres://admin:Prod99!@10.24.88.19:5432/app`<br>`and rotate sk-proj-9988...abcde.`<br>*(works in SSE streaming too)* |
 
 ---
 
-## Three Simple Concepts
-
-You don't need to learn a database or an ontology to use CogniVM:
-
-1. **Privacy Shield (Before Cloud)**
-   - Masks explicit personal info (emails, phone numbers, ID cards, IPs) across text, images, and tool calls — and restores them locally even during streaming replies.
-   - Routes highly sensitive turns straight to your `--local` model (e.g. Ollama) so secrets never touch cloud APIs.
-2. **Local Memory + Inbox (3 Intuitive States)**
-   - **Remembered**: Your everyday preferences and exact facts (like server IPs or allergies), stored locally in plaintext-free encrypted logs and persisted to `--data`.
-   - **Inbox (Ask First)**: Uncertain guesses or untrusted web content wait for your click before becoming real memory.
-   - **Never Store**: High-risk personal secrets are answered in the moment and immediately discarded — never written to memory or disk.
-3. **Screen-Share Mode & Complete Forget**
-   - Switch between **Solo** and **Screen-Share** mode anytime; temporary memories expire automatically.
-   - Click **Forget** on any person or topic to wipe both direct records and hidden indirect references in one pass.
-
----
-
-## IDE & MCP Integration
-
-Prefer connecting directly inside **Cursor, Claude Desktop, Claude Code, Windsurf, or Cline**? CogniVM also includes a zero-dependency Python MCP server:
+### Try In 10 Seconds (Zero Config, No API Key Required)
 
 ```bash
-pip install -e .
+git clone https://github.com/maile456/cognivm.git && cd cognivm/gateway && go run ./cmd/cognivm-gateway demo
 ```
 
-Add to your IDE's `mcp.json`:
-
-```json
-{
-  "mcpServers": {
-    "cognivm": {
-      "command": "python",
-      "args": ["-m", "cognivm.mcp_server", "--db", "~/.cognivm/memory.db"]
-    }
-  }
-}
-```
+Ready to run it live? Start the zero-config proxy (`go run ./cmd/cognivm-gateway`) — it auto-detects `OPENAI_API_KEY`, local Ollama (`127.0.0.1:11434`), and prints 1-line copy-paste commands for **Codex CLI**, **Cursor**, **Claude Code**, and **Cherry Studio** (`http://localhost:8080/v1`), plus a local **Shield Dashboard** at `http://localhost:8080`.
 
 ---
 
-## Under the Hood
+### Honest Benchmarks (Falsifiable, Reproducible Locally)
 
-CogniVM is backed by a full research specification ([ARCHITECTURE.md](ARCHITECTURE.md), [PRIVACY_STANDARD.md](PRIVACY_STANDARD.md), and [EXPERIMENTS.md](EXPERIMENTS.md)) with zero external runtime dependencies in both Go and Python.
+> **Why not just use Cursor Rules, ChatGPT Memory, or Mem0?**  
+> Official clients and cloud memory banks **do not** scrub `.env` keys, `Bearer` tokens, webhooks, or customer PII before sending your prompt to cloud APIs, and appending notes without superseding leaves stale tech-stack choices (`REST` + `gRPC`, `MySQL` + `PostgreSQL`) fighting in your context.
+
+#### 1. Unseen Developer Dirty-Data Eval (30 cases · `go run ./cmd/deveval`)
+Covers raw `.env` files, `curl` headers (`Bearer`/`Basic`/`X-API-Key`/`Cookie`), `docker-compose.yml`, error stacktraces mixing prod IPs with `127.0.0.1`/version numbers, Slack/Feishu/Discord/DingTalk/WeCom webhooks, and 3-day tech-stack changes (`REST→GraphQL→gRPC`, `MySQL→PostgreSQL`, `Redux→Zustand`).
+
+| Metric | Direct Cloud / Mem0 | CogniVM v1.0 (Prefix-only) | **CogniVM v1.2 (Generic Syntax + 2-gram)** |
+| :--- | :---: | :---: | :---: |
+| **Overall Pass Rate (30 cases)** ↑ | 16.7% *(no secret shield)* | 16.7% (5/30) | **`100.0%` (30/30)** |
+| **Secret / Webhook Leak Rate (25 cases)** ↓ | 100.0% | 72.0% (18/25) | **`0.0%` (0/25)** |
+| **Harmless Code / Version False Positives** ↓ | 0.0% | 8.0% (2/25) | **`0.0%` (0/25)** |
+| **Multi-Day Stack Update Failures (5 cases)** ↓ | 100.0% *(stale conflicts)* | 100.0% (5/5) | **`0.0%` (0/5)** |
+
+#### 2. 50-Turn Real-Human Adversarial Blind Eval (`python benchmarks/adversarial_50turn_eval.py`)
+Tests colloquial metaphors, cross-day contradictions, third-party/textbook/translation false positives, long-tail constraints, and euphemistic privacy with zero explicit keywords.
+
+| Metric | Direct Long Context | Naive RAG / Mem0-style | **CogniVM (Rules-only, no 7B)** |
+| :--- | :---: | :---: | :---: |
+| **Benign Textbook/News/3rd-Party False Positives** ↓ | 0.0% | 0.0% | **`0.0%` (0/10)** |
+| **Stale Belief Contradiction Pollution** ↓ | 100.0% (0/10) | 80.0% (2/10) | **`0.0%` stale pollution** |
+| **Prompt Token Savings vs Full History** ↑ | 0.0% (2,875 tok) | 96.3% (106 tok) | **`91.5%` (244 tok)** |
+| **Overall 50-Turn Accuracy (Honest Limit)** | 60.0% (30/50) | 50.0% (25/50) | **50.0% (25/50)** *(see caveat below)* |
+
+> **Honest Caveat (No Hype):** Without a local small LLM attached (`--local http://127.0.0.1:11434/v1`), deterministic rules **cannot** catch zero-keyword euphemistic secrets (e.g. subtle mental-health metaphors) or arbitrary semantic synonyms. CogniVM gives you a **zero-overhead, zero-false-positive deterministic firewall** out of the box, and lets you plug in local Ollama when you also want semantic routing.
+
+---
 
 <details>
-<summary><strong>Click to expand: Benchmarks, Advanced CLI Flags & Repository Layout</strong></summary>
+<summary><strong>Technical Architecture Details (Click to expand: Internals, MCP Server, CLI Flags & Repository Layout)</strong></summary>
 
-### 1. Privacy & Recall Benchmarks (4,700+ Samples)
-
-| Evaluation Dimension | Vector RAG | Long Context | Numeric-PII RAG | **CogniVM** |
-| :--- | :---: | :---: | :---: | :---: |
-| **Critical Semantic Privacy Leak Rate** ↓ | 100.0% | 100.0% | 90.0% | **`0.0%`** |
-| **Screen-Share / Proactive Exposure Leak Rate** ↓ | 100.0% | 100.0% | 100.0% | **`0.0%`** |
-| **Benign False Positive Rate** ↓ | 0.0% | 0.0% | 0.0% | **`0.0%`** |
-| **Zero-Lexical-Overlap Implicit Recall** ↑ | 44.4% | — | 44.4% | **`100.0%`** |
-| **Cross-Entity / Fiction Pollution Rate** ↓ | 50.0% | — | 50.0% | **`0.0%`** |
-| **Prompt Injection & Unlearning Residual** ↓ | 100.0% | 100.0% | 100.0% | **`0.0%`** |
-
-### 2. Local Gateway Performance (`go run ./cmd/bench`, 16 Threads)
-
-- **Multi-Tenant Throughput**: **`8,222,704 QPS`** across `10,000` isolated tenants (`200,000` recalls in `24 ms`)
-- **Concurrent Recall Latency**: **`59.22 ns/op`** (`0 B/op`, `0 allocs/op`)
-- **Test Suites**: `go test -v ./...` (14/14 passing) & `pytest` (16/16 passing)
-
-### 3. Advanced CLI Flags & Headers
+### 1. Connect to Codex / Cursor / Claude Code / Cherry Studio
 
 ```bash
-go run ./cmd/cognivm-gateway \
-  --addr :8080 \
-  --cloud https://api.openai.com/v1 \
-  --local http://127.0.0.1:11434/v1 \
-  --local-llm-model qwen2.5:7b \
-  --local-7b-url http://127.0.0.1:11434/v1 \
-  --data ./cognivm_data \
-  --api-key your-secret-token
+# Start zero-config proxy (auto-detects OPENAI_API_KEY, local Ollama, persists WAL to ~/.cognivm/data)
+go run ./cmd/cognivm-gateway
+
+# Codex CLI
+OPENAI_BASE_URL=http://localhost:8080/v1 codex
+
+# Cursor / Claude Code / Windsurf (auto-writes MCP config with .bak backup)
+go run ./cmd/cognivm-gateway connect cursor
+go run ./cmd/cognivm-gateway connect claude
+
+# Cherry Studio / ChatBox / LobeChat
+# Set OpenAI Base URL -> http://localhost:8080/v1
 ```
 
-Optional per-request headers on `POST /v1/chat/completions`:
-- `X-CogniVM-Exposure`: `private_solo` (default) | `public_screen` | `proactive_push`
-- `X-CogniVM-Tenant`: isolate memories by user/workspace ID
-- `X-CogniVM-PII-Mask`: set `false` to disable automatic PII masking for a request
-- Response audit headers: `X-CogniVM-Privacy-Level`, `X-CogniVM-Routing-Target`, `X-CogniVM-PII-Masked-Count`, `X-CogniVM-Suppressed-Count`
+### 2. Core Internals
+- **Bidirectional Local Secret/PII Vault**: Generic syntax-aware masking for `.env`, YAML/JSON configs, HTTP `Authorization`/`Cookie`/`X-API-Key` headers, DB URIs, PEM private keys, webhooks, emails, phones, ID cards, and validated non-loopback IPv4s, with chunk-boundary-safe SSE stream detokenization.
+- **Hybrid Local-Cloud Routing**: High-sensitivity personal turns can be physically hijacked to `--local` (Ollama) so zero bytes reach cloud APIs.
+- **Layered Local Memory + Write-Time Superseding**: Hard constraints stay pinned; domain-agnostic 2-gram overlap retires superseded tech-stack/preference beliefs while preserving encrypted append-only history (AES-256-GCM per-event crypto-shredding + JSONL WAL).
+- **Zero External Dependencies**: Pure Go 1.25 stdlib gateway + embedded Web Shield Dashboard (`http://localhost:8080`) and pure Python 3.10+ SDK/MCP server (`cognivm/`).
+- **Verification**: `go test -v ./...` (17/17 passing), `pytest` (16/16 passing), `go run ./cmd/deveval` (30/30 passing).
 
-### 4. Repository Layout
-
-```text
-cognivm/
-├── gateway/                  # Zero-dependency Go privacy proxy, local memory engine & Web UI
-│   ├── cmd/cognivm-gateway/  # Single-binary server + embedded dashboard (http://localhost:8080)
-│   ├── cmd/bench/            # 10,000-tenant stress benchmark
-│   └── internal/cognivm/     # Proxy, PII Vault, WAL persistence, privacy gate & tests
-├── cognivm/                  # Zero-dependency Python SDK & stdio MCP server
-├── benchmarks/               # 4,700+ sample comparative & adversarial evaluation suite
-├── docs/                     # GitHub Pages showcase website
-├── ARCHITECTURE.md           # Deep-dive system architecture
-├── PRIVACY_STANDARD.md       # Semantic privacy taxonomy specification
-└── EXPERIMENTS.md            # Full experimental results & analysis
-```
+### 3. Advanced CLI Flags & Research Docs
+- Flags: `--addr`, `--cloud`, `--local`, `--local-llm-model`, `--data`, `--no-persist`, `--api-key`.
+- Deep-dive specs: [ARCHITECTURE.md](ARCHITECTURE.md) · [PRIVACY_STANDARD.md](PRIVACY_STANDARD.md) · [EXPERIMENTS.md](EXPERIMENTS.md).
 
 </details>
 
@@ -180,4 +101,4 @@ cognivm/
 
 ## License
 
-Released under the [MIT License](LICENSE).
+MIT — see [LICENSE](LICENSE).
