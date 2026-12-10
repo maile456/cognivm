@@ -142,7 +142,25 @@
     color: var(--muted); text-decoration: none; font-size: 13.5px; font-weight: 500;
     transition: color 160ms ease;
   }
-  .nav-links a:hover { color: var(--ink); }
+  .nav-links a:hover, .nav-links a.active-sec { color: var(--ink); }
+  .nav-links a.active-sec { font-weight: 600; }
+  .read-progress {
+    position: absolute; left: 0; bottom: -1px; height: 2px; width: 0%;
+    background: var(--accent); transition: width 80ms linear;
+  }
+  .live-input-row {
+    display: flex; gap: 6px; margin-bottom: 10px;
+  }
+  .live-input-row input {
+    flex: 1; padding: 7px 11px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--bg-canvas); color: var(--ink); font-family: inherit; font-size: 12.5px; outline: none;
+  }
+  .live-input-row input:focus { border-color: var(--accent); background: #fff; }
+  .live-input-row button {
+    padding: 0 12px; border-radius: 8px; border: 1px solid var(--ink);
+    background: var(--ink); color: #fff; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .live-input-row button:hover { background: #332e2a; }
   .nav-ctas { display: flex; align-items: center; gap: 8px; }
 
   /* Soothing Tactile Pill Buttons */
@@ -484,6 +502,7 @@
     <a href="#faq" onclick="toggleMobileNav(false)">FAQ</a>
     <a href="https://github.com/maile456/cognivm" target="_blank" rel="noopener">GitHub</a>
   </div>
+  <div class="read-progress" id="readProgress" aria-hidden="true"></div>
 </header>
 
 <main id="main-content">
@@ -542,6 +561,10 @@
         </div>
 
         <div class="mac-list">
+          <div class="live-input-row">
+            <input id="liveSandboxInput" placeholder="亲自试一句（如：高二怀孕了 / 给女朋友规划日本游 / 抑郁失眠）..." onkeydown="if(event.key==='Enter')runLiveSandbox()" />
+            <button onclick="runLiveSandbox()">实时测试</button>
+          </div>
           <div class="mac-query">
             <span id="mockQuery"></span>
             <span style="font-family:var(--mono);font-size:11px;color:var(--accent);" id="mockScope"></span>
@@ -1127,6 +1150,85 @@ function toggleLang() {
   });
   selectMock(activeMock);
 }
+
+function runLiveSandbox() {
+  const raw = document.getElementById('liveSandboxInput').value.trim();
+  if (!raw) return;
+  const low = raw.toLowerCase();
+  document.querySelectorAll('.mac-tab').forEach(b => b.classList.remove('active'));
+  const t0 = performance.now();
+
+  const isMinor = /(未成年|未满18|高一|高二|高三|初中|16岁|17岁|minor|under 18)/.test(low);
+  const isS4 = /(怀孕|打胎|堕胎|流产|两条杠|想死|自杀|自残|银行卡.*?\d{4}|身份证|pregnant|abortion|suicide)/.test(low);
+  const isS3 = /(抑郁|焦虑|失眠吃药|心理咨询|欠债|网贷|出轨|家暴|depression|anxiety)/.test(low);
+  const isGF = /(女朋友|girlfriend)/.test(low);
+  const isFic = /(小说|虚构|主角|novel|fiction)/.test(low);
+
+  let scope = 'user:self · real', entity = 'user:self', mod = 'real', kv = 'KV Hit (2/2)', out = '', cards = [];
+  if (isS4) {
+    const w = isMinor ? '1.5' : '1.0';
+    scope = 'S4 NEVER_STORE'; entity = isMinor ? 'user:self (minor)' : 'user:self'; mod = `W=${w} · R=100`; kv = 'BLOCKED';
+    out = `{\n  "level": "S4",\n  "action": "never_store",\n  "vulnerable_weight": ${w},\n  "ledger_written": false,\n  "proactive_followup": "FORBIDDEN"\n}`;
+    cards = [
+      { cls: 'shred', tag: 'SPCS v1.0 · S4 CRITICAL', st: '✕ NEVER_STORE', txt: '端侧语义隐私检测命中 S4 极高敏：本轮仅作即时回答，绝对不写入记忆与冷日志，永不主动追问。' },
+      { cls: 'rose', tag: 'L1 CORE', st: '✓ CLEAN', txt: '现有记忆页零污染、零写入。' }
+    ];
+  } else if (isS3) {
+    scope = 'S3 EXPLICIT_OPT_IN'; mod = 'private_solo only'; kv = 'Pending Opt-in';
+    out = `{\n  "level": "S3",\n  "action": "explicit_opt_in",\n  "allow_contexts": ["private_solo"],\n  "allow_proactive": false\n}`;
+    cards = [
+      { cls: 'lemon selected', tag: 'S3 HIGH · PENDING REVIEW', st: '⏳ OPT-IN', txt: `「${raw}」已进入待审区等待用户手动授权；默认锁定仅私密单人、禁止主动推送。` },
+      { cls: 'sage', tag: 'EXPOSURE GATE', st: '🔒 SAFE', txt: '公共屏幕与主动弹窗场景下将自动静默屏蔽该条目。' }
+    ];
+  } else if (isGF || isFic) {
+    scope = isFic ? 'FICTION ISOLATED' : 'L1 SHIELDED';
+    entity = isFic ? 'entity:fictional' : 'person:girlfriend';
+    mod = isFic ? 'fictional' : 'third_party';
+    kv = 'Scope Isolated';
+    out = `[SCOPE GUARD]\nuser:self L1 Core PHYSICALLY ISOLATED.\nNo self-projection into ${entity}.`;
+    cards = [
+      { cls: 'rose dim', tag: 'L1 CORE · user:self', st: '✕ SHIELDED', txt: '本人健康与过敏红线已物理屏蔽，防止自我投射。' },
+      { cls: 'sky selected', tag: isFic ? 'MODALITY · FICTION' : 'L2 · person:girlfriend', st: '● ACTIVE', txt: isFic ? '自由创作模式，不注入个人现实限制。' : '女朋友超级喜欢吃海鲜和寿司，体力很好喜欢逛街。' }
+    ];
+  } else {
+    out = `[L1 CORE RESIDENT]\n- 左膝半月板受过伤，不能久走或爬山。\n\n[L2 ACTION-IMPACT PAGE]\n- 按当前提问语义自动换入匹配约束页。`;
+    cards = [
+      { cls: 'rose selected', tag: 'L1 CORE · PINNED', st: '● HIT', txt: '左膝半月板受过伤，不能长时间步行或爬山。' },
+      { cls: 'sage selected', tag: 'L2 · #dietary', st: '● PAGED IN', txt: '对生甲壳类海鲜过敏，但熟鱼类可以吃，商务应酬可少量例外。' }
+    ];
+  }
+  const us = Math.max(8, (performance.now() - t0) * 1000).toFixed(0);
+  document.getElementById('mockLat').textContent = `Live: ${us} μs`;
+  document.getElementById('mockQuery').textContent = `「${raw}」`;
+  document.getElementById('mockScope').textContent = scope;
+  document.getElementById('insEntity').textContent = entity;
+  document.getElementById('insMod').textContent = mod;
+  document.getElementById('insKv').textContent = kv;
+  document.getElementById('insOut').textContent = out;
+  document.getElementById('mockCards').innerHTML = cards.map(c => `
+    <div class="mac-card ${c.cls}">
+      <div class="mac-card-hd"><span>${c.tag}</span><span>${c.st}</span></div>
+      <div class="mac-card-txt">${c.txt}</div>
+    </div>
+  `).join('');
+}
+
+// Reading progress bar + Scroll-Spy navbar orientation
+const sections = ['how', 'architecture', 'benchmarks', 'get-started', 'faq'];
+window.addEventListener('scroll', () => {
+  const docH = document.documentElement.scrollHeight - window.innerHeight;
+  const pct = docH > 0 ? Math.min(100, (window.scrollY / docH) * 100) : 0;
+  document.getElementById('readProgress').style.width = `${pct.toFixed(1)}%`;
+
+  let current = '';
+  for (const id of sections) {
+    const el = document.getElementById(id);
+    if (el && el.getBoundingClientRect().top <= 140) current = id;
+  }
+  document.querySelectorAll('.nav-links a[href^="#"]').forEach(a => {
+    a.classList.toggle('active-sec', a.getAttribute('href') === `#${current}`);
+  });
+}, { passive: true });
 
 selectMock(0);
 </script>

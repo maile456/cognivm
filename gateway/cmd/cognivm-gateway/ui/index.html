@@ -154,6 +154,48 @@
   .chip.ok { color: #24663b; border-color: #b7dcbf; }
   .card-text { font-size: 14px; color: var(--cc-ink); word-break: break-word; }
   .card-actions { display: flex; gap: 6px; flex-shrink: 0; }
+  .card-toggles {
+    display: flex; gap: 6px; flex-wrap: wrap; margin-top: 9px; padding-top: 8px;
+    border-top: 1px dashed rgba(28, 25, 23, 0.08);
+  }
+  .q-toggle {
+    font-size: 11px; font-family: var(--cc-font-mono); padding: 3px 8px;
+    border-radius: 999px; border: 1px solid rgba(28, 25, 23, 0.12);
+    background: rgba(255, 255, 255, 0.72); color: var(--cc-ink);
+    cursor: pointer; transition: all 150ms ease;
+  }
+  .q-toggle:hover { background: #ffffff; border-color: var(--cc-accent); }
+  .q-toggle.locked { background: #fdf2f3; border-color: #eabfc4; color: var(--cc-danger); }
+  .q-toggle.active-ok { background: var(--cc-accent-soft); border-color: #b7d9ce; color: var(--cc-accent); }
+  button.confirm-arm { background: var(--cc-danger) !important; color: #fff !important; border-color: var(--cc-danger) !important; }
+  mark { background: #fde68a; color: var(--cc-ink); padding: 0 2px; border-radius: 3px; }
+  @keyframes cardFlash { 0% { box-shadow: 0 0 0 3px rgba(43,107,89,0.28); } 100% { box-shadow: none; } }
+  .card-flash { animation: cardFlash 700ms ease-out; }
+
+  /* Command Palette (Ctrl+K / Cmd+K) */
+  .cmdk-backdrop {
+    position: fixed; inset: 0; background: rgba(28, 25, 23, 0.36);
+    backdrop-filter: blur(4px); display: none; align-items: flex-start; justify-content: center;
+    padding-top: 12vh; z-index: 80;
+  }
+  .cmdk-backdrop.open { display: flex; }
+  .cmdk-box {
+    width: 520px; max-width: 92vw; background: var(--cc-surface);
+    border: 1px solid var(--cc-line); border-radius: 12px;
+    box-shadow: 0 20px 60px rgba(28, 25, 23, 0.18); overflow: hidden;
+  }
+  .cmdk-input {
+    width: 100%; border: none; border-bottom: 1px solid var(--cc-line);
+    border-radius: 0; padding: 14px 16px; font-size: 14px; background: var(--cc-surface);
+  }
+  .cmdk-list { max-height: 300px; overflow-y: auto; padding: 6px; }
+  .cmdk-item {
+    display: flex; align-items: center; justify-content: space-between;
+    width: 100%; text-align: left; border: none; background: transparent;
+    padding: 9px 12px; border-radius: 7px; font-size: 13px; color: var(--cc-ink); cursor: pointer;
+  }
+  .cmdk-item:hover, .cmdk-item.sel { background: var(--cc-accent-soft); color: var(--cc-accent); }
+  .cmdk-kbd { font-family: var(--cc-font-mono); font-size: 10.5px; color: var(--cc-muted); padding: 2px 6px; border-radius: 4px; border: 1px solid var(--cc-line); background: var(--cc-bg); }
 
   .preset-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
   .preset {
@@ -222,6 +264,7 @@
       <option value="gemini-5-preview">gemini-5-preview</option>
       <option value="claude-4-sonnet">claude-4-sonnet</option>
     </select>
+    <button onclick="openCmdK()" title="打开命令面板 (Ctrl+K)">⌘K 命令</button>
     <button onclick="seedDemo()">载入演示场景</button>
     <button class="primary" onclick="openCreateModal()">+ 新增记忆</button>
   </div>
@@ -418,6 +461,14 @@
   </div>
 </div>
 
+<!-- Command Palette Modal -->
+<div class="cmdk-backdrop" id="cmdkBackdrop" onclick="if(event.target===this)closeCmdK()">
+  <div class="cmdk-box">
+    <input class="cmdk-input" id="cmdkInput" placeholder="输入命令或动作（如：小红、公共屏幕、新增、迁移）..." oninput="renderCmdK()" onkeydown="cmdkKey(event)" />
+    <div class="cmdk-list" id="cmdkList"></div>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -488,39 +539,61 @@ function esc(str) {
   return String(str ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 
+function hl(text, q) {
+  const safe = esc(text);
+  if (!q) return safe;
+  const re = new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+  return safe.replace(re, '<mark>$1</mark>');
+}
+
+let lastTouchedId = '';
+
 function renderActiveTab() {
   if (!snapshot) return;
   const q = document.getElementById('searchBox').value.trim().toLowerCase();
   const listEl = document.getElementById('entryList');
   const match = (s) => !q || String(s).toLowerCase().includes(q);
+  const emptyFiltered = q
+    ? `<div class="empty">没有匹配「${esc(q)}」的记忆 <br/><button class="sm" style="margin-top:8px;" onclick="clearSearch()">清除筛选</button></div>`
+    : '<div class="empty">当前层级暂无记忆</div>';
 
   if (currentTab === 'l1' || currentTab === 'l2') {
     const items = (currentTab === 'l1' ? snapshot.l1_entries : snapshot.l2_entries).filter(e => match(e.content + e.scope.entity_id + e.impact_tags.join(' ')));
-    if (!items.length) { listEl.innerHTML = '<div class="empty">当前层级暂无记忆</div>'; return; }
+    if (!items.length) { listEl.innerHTML = emptyFiltered; return; }
     listEl.innerHTML = items.map(e => {
       const paperCls = currentTab === 'l1' ? 'paper-rose' : (e.scope.entity_id === 'user:self' ? 'paper-sage' : 'paper-sky');
+      const flashCls = e.entry_id === lastTouchedId ? 'card-flash' : '';
       const es = e.effective_scope || {};
-      const privOnly = es.allow_contexts && !es.allow_contexts.includes('public_screen');
-      const noPro = es.allow_proactive === false;
+      const allowPub = !es.allow_contexts || es.allow_contexts.includes('public_screen');
+      const allowPro = es.allow_proactive !== false;
       const ttlTag = es.ttl_hours > 0 ? `<span class="chip">TTL ${es.ttl_hours}h</span>` : '';
+      const canMoveTier = e.scope.entity_id === 'user:self';
+      const tierBtn = canMoveTier
+        ? (currentTab === 'l1'
+            ? `<button class="q-toggle" onclick="quickMoveTier('${e.entry_id}', 'l2_paged')">↓ 降级到 L2</button>`
+            : `<button class="q-toggle" onclick="quickMoveTier('${e.entry_id}', 'l1_core')">↑ 升入 L1 红线</button>`)
+        : '';
       return `
-      <div class="card ${paperCls}">
+      <div class="card ${paperCls} ${flashCls}">
         <div class="card-top">
           <div class="chips">
             <span class="chip ${e.privacy_level === 'S3' ? 'danger' : ''}">${esc(e.privacy_level || 'S1')}</span>
             <span class="chip">${esc(e.scope.entity_id)}</span>
             ${e.impact_tags.map(t => `<span class="chip">#${esc(t)}</span>`).join('')}
-            ${privOnly ? '<span class="chip danger">仅私密</span>' : ''}
-            ${noPro ? '<span class="chip danger">禁主动</span>' : ''}
             ${ttlTag}
           </div>
           <div class="card-actions">
             <button class="sm" onclick="openTrace('${e.entry_id}')">追溯</button>
-            <button class="sm" onclick='openEditModal(${JSON.stringify(e)}, "${currentTab === 'l1' ? 'l1_core' : 'l2_paged'}")'>编辑/限域</button>
-            <button class="sm danger" onclick="deleteEntry('${e.entry_id}')">删除</button>
+            <button class="sm" onclick='openEditModal(${JSON.stringify(e)}, "${currentTab === 'l1' ? 'l1_core' : 'l2_paged'}")'>编辑</button>
+            <button class="sm danger" onclick="armDelete(this, '${e.entry_id}')">删除</button>
           </div>
         </div>
-        <div class="card-text">${esc(e.content)}</div>
+        <div class="card-text">${hl(e.content, q)}</div>
+        <div class="card-toggles">
+          <button class="q-toggle ${allowPub ? 'active-ok' : 'locked'}" onclick="quickToggleScope('${e.entry_id}', 'public')">${allowPub ? '公屏可见' : '🔒 仅私密单人'}</button>
+          <button class="q-toggle ${allowPro ? 'active-ok' : 'locked'}" onclick="quickToggleScope('${e.entry_id}', 'proactive')">${allowPro ? '允许主动提醒' : '🔕 禁止主动推送'}</button>
+          ${tierBtn}
+        </div>
       </div>`;
     }).join('');
   } else if (currentTab === 'tentative') {
@@ -807,8 +880,108 @@ async function execUnlearning() {
   await refresh();
 }
 
+function findEntryById(id) {
+  if (!snapshot) return null;
+  return [...snapshot.l1_entries, ...snapshot.l2_entries].find(e => e.entry_id === id) || null;
+}
+
+async function quickToggleScope(id, field) {
+  const e = findEntryById(id);
+  if (!e) return;
+  const es = e.effective_scope || { allow_contexts: ['private_solo', 'public_screen'], allow_proactive: true, allowed_domains: ['*'], ttl_hours: 0 };
+  let allowPub = !es.allow_contexts || es.allow_contexts.includes('public_screen');
+  let allowPro = es.allow_proactive !== false;
+  if (field === 'public') allowPub = !allowPub;
+  if (field === 'proactive') allowPro = !allowPro;
+  lastTouchedId = id;
+  await api(`/entries/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    body: JSON.stringify({
+      effective_scope: {
+        allow_contexts: allowPub ? ['private_solo', 'public_screen'] : ['private_solo'],
+        allow_proactive: allowPro,
+        allowed_domains: es.allowed_domains || ['*'],
+        ttl_hours: es.ttl_hours || 0
+      }
+    })
+  });
+  toast(field === 'public' ? (allowPub ? '已允许公屏生效' : '已锁定为仅私密单人可见') : (allowPro ? '已允许主动提醒' : '已禁止智能体主动推送'));
+  await refresh();
+}
+
+async function quickMoveTier(id, targetTier) {
+  lastTouchedId = id;
+  await api(`/entries/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    body: JSON.stringify({ target_tier: targetTier })
+  });
+  toast(targetTier === 'l1_core' ? '已升入 L1 常驻红线' : '已降级至 L2 按需分页');
+  await refresh();
+}
+
+function armDelete(btn, id) {
+  if (btn.dataset.armed === '1') {
+    deleteEntry(id);
+    return;
+  }
+  btn.dataset.armed = '1';
+  btn.classList.add('confirm-arm');
+  btn.textContent = '确认删除?';
+  setTimeout(() => {
+    if (btn && btn.isConnected) {
+      btn.dataset.armed = '0';
+      btn.classList.remove('confirm-arm');
+      btn.textContent = '删除';
+    }
+  }, 3000);
+}
+
+const CMDK_ACTIONS = [
+  { name: '新增一条记忆', kbd: 'N', run: () => openCreateModal() },
+  { name: '演练小红场景（S4 极高敏端侧禁存）', kbd: 'S4', run: () => runPrivTest('我未满18岁，意外怀孕了，打胎对身体有损伤吗？') },
+  { name: '演练高敏焦虑（S3 明示待审）', kbd: 'S3', run: () => runPrivTest('最近重度焦虑失眠吃药，不敢让同事知道。') },
+  { name: '切换至「公共屏幕」测试防社死拦截', kbd: 'PUB', run: () => { document.getElementById('exposureSelect').value = 'public_screen'; runRecall(); } },
+  { name: '切换至「主动推送」测试防社死拦截', kbd: 'PUSH', run: () => { document.getElementById('exposureSelect').value = 'proactive_push'; runRecall(); } },
+  { name: '扫描 Alice 零涟漪遗忘清单', kbd: 'SHRED', run: () => scanUnlearning() },
+  { name: '跨代迁移基座模型至 gemini-5-preview', kbd: 'MIG', run: () => { document.getElementById('modelSelect').value = 'gemini-5-preview'; migrateModel(); } },
+  { name: '载入完整演示场景', kbd: 'DEMO', run: () => seedDemo() },
+];
+let cmdkIdx = 0;
+
+function openCmdK() {
+  document.getElementById('cmdkInput').value = '';
+  cmdkIdx = 0;
+  document.getElementById('cmdkBackdrop').classList.add('open');
+  renderCmdK();
+  setTimeout(() => document.getElementById('cmdkInput').focus(), 20);
+}
+function closeCmdK() { document.getElementById('cmdkBackdrop').classList.remove('open'); }
+function filteredCmds() {
+  const q = document.getElementById('cmdkInput').value.trim().toLowerCase();
+  return CMDK_ACTIONS.filter(a => !q || a.name.toLowerCase().includes(q) || a.kbd.toLowerCase().includes(q));
+}
+function renderCmdK() {
+  const items = filteredCmds();
+  if (cmdkIdx >= items.length) cmdkIdx = 0;
+  document.getElementById('cmdkList').innerHTML = items.length
+    ? items.map((a, i) => `<button class="cmdk-item ${i === cmdkIdx ? 'sel' : ''}" onclick="execCmdK(${i})"><span>${esc(a.name)}</span><span class="cmdk-kbd">${a.kbd}</span></button>`).join('')
+    : '<div class="empty">无匹配命令</div>';
+}
+function execCmdK(i) {
+  const items = filteredCmds();
+  if (items[i]) { closeCmdK(); items[i].run(); }
+}
+function cmdkKey(e) {
+  const items = filteredCmds();
+  if (e.key === 'Escape') { closeCmdK(); return; }
+  if (e.key === 'ArrowDown') { e.preventDefault(); cmdkIdx = (cmdkIdx + 1) % Math.max(1, items.length); renderCmdK(); }
+  if (e.key === 'ArrowUp') { e.preventDefault(); cmdkIdx = (cmdkIdx - 1 + Math.max(1, items.length)) % Math.max(1, items.length); renderCmdK(); }
+  if (e.key === 'Enter' && items[cmdkIdx]) { e.preventDefault(); execCmdK(cmdkIdx); }
+}
+
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') { closeModal(); closeTrace(); return; }
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCmdK(); return; }
+  if (e.key === 'Escape') { closeModal(); closeTrace(); closeCmdK(); return; }
   const tag = (document.activeElement?.tagName || '').toLowerCase();
   if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
   if (e.key === '/') { e.preventDefault(); document.getElementById('searchBox').focus(); }
