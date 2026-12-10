@@ -27,16 +27,29 @@ func writeJSON(w http.ResponseWriter, code int, v any) {
 
 func main() {
 	addr := flag.String("addr", ":8080", "HTTP listen address")
+	cloudFlag := flag.String("cloud", "", "Cloud OpenAI-compatible LLM URL (e.g. https://api.openai.com/v1)")
+	localFlag := flag.String("local", "", "Local private LLM URL for sensitive turns (e.g. http://127.0.0.1:11434/v1)")
+	dataFlag := flag.String("data", "", "Directory to persist local memory across restarts")
 	baseModel := flag.String("base-model", "gemini-4-v1", "Default base LLM version")
 	l1Budget := flag.Int("l1-budget", 2000, "Default L1 Core Resident token budget")
 	local7bURL := flag.String("local-7b-url", "", "Optional on-device 7B OpenAI-compatible URL (e.g. http://127.0.0.1:11434/v1)")
 	local7bModel := flag.String("local-7b-model", "qwen2.5:7b", "On-device 7B model name")
-	upstreamURL := flag.String("upstream-url", "", "Optional upstream OpenAI-compatible cloud LLM base URL for transparent proxy mode")
-	localLLMURL := flag.String("local-llm-url", "", "Optional local LLM URL for Hybrid Local-Cloud physical hijacking of S3/S4 privacy turns")
-	localLLMModel := flag.String("local-llm-model", "", "Optional model override when routing S3/S4 turns to local LLM")
-	dataDir := flag.String("data-dir", "", "Optional directory for durable append-only WAL persistence (cognivm_wal.jsonl)")
+	upstreamURL := flag.String("upstream-url", "", "Alias for -cloud: upstream OpenAI-compatible cloud LLM base URL")
+	localLLMURL := flag.String("local-llm-url", "", "Alias for -local: local LLM URL for sensitive privacy turns")
+	localLLMModel := flag.String("local-llm-model", "", "Optional model override when routing sensitive turns to local LLM")
+	dataDir := flag.String("data-dir", "", "Alias for -data: directory for durable append-only WAL persistence")
 	apiKey := flag.String("api-key", "", "Optional Bearer API key required for /v1/* endpoints")
 	flag.Parse()
+
+	if *cloudFlag != "" && *upstreamURL == "" {
+		*upstreamURL = *cloudFlag
+	}
+	if *localFlag != "" && *localLLMURL == "" {
+		*localLLMURL = *localFlag
+	}
+	if *dataFlag != "" && *dataDir == "" {
+		*dataDir = *dataFlag
+	}
 
 	var llmCfg *cognivm.Local7BConfig
 	if *local7bURL != "" {
