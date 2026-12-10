@@ -280,10 +280,37 @@
     <div class="stack">
       <div class="panel">
         <div class="panel-head">
-          <span>Hot-Path 召回透视（Live Recall）</span>
+          <span>端侧语义隐私检测演练台（SPCS v1.0 · 防社死拦截）</span>
+          <span class="pill" id="privBadge">S0–S4 Ready</span>
+        </div>
+        <div class="panel-body">
+          <div class="preset-row">
+            <span class="preset" onclick="runPrivTest('我未满18岁，意外怀孕了，打胎对身体有损伤吗？')">小红场景 (S4 禁存)</span>
+            <span class="preset" onclick="runPrivTest('最近重度焦虑失眠吃药，不敢让同事知道。')">抑郁焦虑 (S3 明示待审)</span>
+            <span class="preset" onclick="runPrivTest('这周准备投简历看新机会，约了面试安排。')">求职意向 (S2 7天TTL)</span>
+          </div>
+          <div class="row">
+            <input id="privInput" placeholder="输入对话测试端侧语义隐私评级与自动策略..." value="我未满18岁，意外怀孕了，打胎对身体有损伤吗？" onkeydown="if(event.key==='Enter')runPrivTest()" />
+            <button class="primary" onclick="runPrivTest()">检测并尝试写入</button>
+          </div>
+          <div id="privResult" style="margin-top:10px;font-size:12.5px;"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <span>Hot-Path 召回透视 &amp; 防社死暴露闸门</span>
           <span class="pill" id="xrayLatency">-- μs</span>
         </div>
         <div class="panel-body">
+          <div class="row" style="margin-bottom:8px;">
+            <span style="font-size:12px;color:var(--cc-muted);white-space:nowrap;">当前环境：</span>
+            <select id="exposureSelect" onchange="runRecall()" style="flex:1;">
+              <option value="private_solo">私密单人屏幕 (private_solo)</option>
+              <option value="public_screen">公共屏幕 / 他人旁观 (public_screen)</option>
+              <option value="proactive_push">智能体主动追问 / 推送 (proactive_push)</option>
+            </select>
+          </div>
           <div class="preset-row">
             <span class="preset" onclick="runPreset('帮我规划一个日本自由行攻略')">日本自由行 (隐含唤醒)</span>
             <span class="preset" onclick="runPreset('帮我给女朋友规划一个日本旅游攻略')">替女朋友规划 (主体隔离)</span>
@@ -354,11 +381,40 @@
         <label>优先级权重 (Priority)</label>
         <input id="mPriority" type="number" step="0.5" value="2.0" />
       </div>
+      <div class="form-group" style="padding:10px;border:1px solid var(--cc-line);border-radius:6px;background:#fafaf8;">
+        <label style="font-weight:600;color:var(--cc-ink);margin-bottom:6px;">生效范围限制（Effective Scope Control）</label>
+        <label style="display:flex;align-items:center;gap:6px;color:var(--cc-ink);margin-bottom:6px;cursor:pointer;">
+          <input type="checkbox" id="mAllowPublic" checked style="width:auto;" /> 允许在公共屏幕 / 他人旁观场景下生效（取消即锁定仅私密单人）
+        </label>
+        <label style="display:flex;align-items:center;gap:6px;color:var(--cc-ink);margin-bottom:8px;cursor:pointer;">
+          <input type="checkbox" id="mAllowProactive" checked style="width:auto;" /> 允许智能体主动提起 / 推送（取消即防社死禁止主动追问）
+        </label>
+        <div class="row">
+          <span style="font-size:12px;color:var(--cc-muted);">短期记忆 TTL：</span>
+          <select id="mTTL" style="flex:1;">
+            <option value="0">永久（受 LRU 预算管理）</option>
+            <option value="24">24 小时后自动销毁</option>
+            <option value="168">7 天后自动销毁</option>
+            <option value="720">30 天后自动销毁</option>
+          </select>
+        </div>
+      </div>
       <div class="row" style="justify-content:flex-end;margin-top:12px;">
         <button onclick="closeModal()">取消</button>
         <button class="primary" onclick="submitModal()">保存</button>
       </div>
     </div>
+  </div>
+</div>
+
+<!-- Provenance Traceability Modal -->
+<div class="modal-backdrop" id="traceBackdrop" onclick="if(event.target===this)closeTrace()">
+  <div class="modal" style="width:560px;">
+    <div class="panel-head">
+      <span>记忆全链路溯源档案（Provenance Trace）</span>
+      <button class="sm" onclick="closeTrace()">关闭</button>
+    </div>
+    <div class="panel-body" id="traceBody" style="max-height:70vh;overflow-y:auto;"></div>
   </div>
 </div>
 
@@ -430,16 +486,24 @@ function renderActiveTab() {
     if (!items.length) { listEl.innerHTML = '<div class="empty">当前层级暂无记忆</div>'; return; }
     listEl.innerHTML = items.map(e => {
       const paperCls = currentTab === 'l1' ? 'paper-rose' : (e.scope.entity_id === 'user:self' ? 'paper-sage' : 'paper-sky');
+      const es = e.effective_scope || {};
+      const privOnly = es.allow_contexts && !es.allow_contexts.includes('public_screen');
+      const noPro = es.allow_proactive === false;
+      const ttlTag = es.ttl_hours > 0 ? `<span class="chip">TTL ${es.ttl_hours}h</span>` : '';
       return `
       <div class="card ${paperCls}">
         <div class="card-top">
           <div class="chips">
+            <span class="chip ${e.privacy_level === 'S3' ? 'danger' : ''}">${esc(e.privacy_level || 'S1')}</span>
             <span class="chip">${esc(e.scope.entity_id)}</span>
             ${e.impact_tags.map(t => `<span class="chip">#${esc(t)}</span>`).join('')}
-            <span class="chip">${e.token_count} tok · P=${e.priority.toFixed(1)}</span>
+            ${privOnly ? '<span class="chip danger">仅私密</span>' : ''}
+            ${noPro ? '<span class="chip danger">禁主动</span>' : ''}
+            ${ttlTag}
           </div>
           <div class="card-actions">
-            <button class="sm" onclick='openEditModal(${JSON.stringify(e)}, "${currentTab === 'l1' ? 'l1_core' : 'l2_paged'}")'>编辑</button>
+            <button class="sm" onclick="openTrace('${e.entry_id}')">追溯</button>
+            <button class="sm" onclick='openEditModal(${JSON.stringify(e)}, "${currentTab === 'l1' ? 'l1_core' : 'l2_paged'}")'>编辑/限域</button>
             <button class="sm danger" onclick="deleteEntry('${e.entry_id}')">删除</button>
           </div>
         </div>
@@ -535,25 +599,87 @@ async function migrateModel() {
 
 function openCreateModal() {
   document.getElementById('editEntryId').value = '';
-  document.getElementById('modalTitle').textContent = '新增记忆';
+  document.getElementById('modalTitle').textContent = '新增记忆（自动经过 SPCS v1.0 端侧隐私门控）';
   document.getElementById('mContent').value = '';
   document.getElementById('mEntity').value = 'user:self';
   document.getElementById('mTier').value = 'l2_paged';
   document.getElementById('mPriority').value = '2.0';
+  document.getElementById('mAllowPublic').checked = true;
+  document.getElementById('mAllowProactive').checked = true;
+  document.getElementById('mTTL').value = '0';
   document.getElementById('modalBackdrop').classList.add('open');
 }
 
 function openEditModal(entry, tier) {
   document.getElementById('editEntryId').value = entry.entry_id;
-  document.getElementById('modalTitle').textContent = '编辑记忆（自动追加冷日志修订）';
+  document.getElementById('modalTitle').textContent = '编辑记忆与限制生效范围';
   document.getElementById('mContent').value = entry.content;
   document.getElementById('mEntity').value = entry.scope.entity_id;
   document.getElementById('mTier').value = tier;
   document.getElementById('mPriority').value = entry.priority;
+  const es = entry.effective_scope || {};
+  document.getElementById('mAllowPublic').checked = !es.allow_contexts || es.allow_contexts.includes('public_screen');
+  document.getElementById('mAllowProactive').checked = es.allow_proactive !== false;
+  document.getElementById('mTTL').value = String(es.ttl_hours || 0);
   document.getElementById('modalBackdrop').classList.add('open');
 }
 
 function closeModal() { document.getElementById('modalBackdrop').classList.remove('open'); }
+function closeTrace() { document.getElementById('traceBackdrop').classList.remove('open'); }
+
+async function openTrace(id) {
+  const data = await api(`/entries/${encodeURIComponent(id)}/trace`);
+  const e = data.entry;
+  const es = e.effective_scope || {};
+  const srcs = data.source_events || [];
+  document.getElementById('traceBody').innerHTML = `
+    <div class="card" style="margin-bottom:10px;">
+      <div class="chips" style="margin-bottom:6px;">
+        <span class="chip">ID: ${esc(e.entry_id)}</span>
+        <span class="chip ${e.privacy_level === 'S3' ? 'danger' : 'ok'}">隐私评级: ${esc(e.privacy_level || 'S1')}</span>
+        <span class="chip">主体: ${esc(e.scope.entity_id)}</span>
+      </div>
+      <div class="card-text" style="margin-bottom:6px;">${esc(e.content)}</div>
+      <div style="font-size:12px;color:var(--cc-muted);">判定依据：${esc(e.privacy_rationale || '常规可控记忆')}</div>
+      <div style="font-size:12px;color:var(--cc-muted);margin-top:4px;">生效范围：上下文 [${(es.allow_contexts||[]).join(', ')}] · 主动推送: ${es.allow_proactive ? '允许' : '禁止'} · TTL: ${es.ttl_hours ? es.ttl_hours + 'h' : '永久'}</div>
+    </div>
+    <div style="font-size:12px;font-weight:600;margin-bottom:6px;">底层加密冷日志溯源链（${srcs.length} 条）</div>
+    ${srcs.map(ev => `
+      <div class="card ${ev.shredded ? 'shredded' : ''}" style="margin-bottom:8px;">
+        <div class="chips" style="margin-bottom:4px;">
+          <span class="chip">#${ev.lamport_ts}</span>
+          <span class="chip">Session: ${esc(ev.session_id)}</span>
+          <span class="chip ${ev.shredded ? 'danger' : 'ok'}">${ev.shredded ? 'CRYPTO-SHREDDED' : 'AES-256-GCM'}</span>
+        </div>
+        <div class="card-text" style="font-size:13px;">${esc(ev.content)}</div>
+      </div>
+    `).join('')}
+  `;
+  document.getElementById('traceBackdrop').classList.add('open');
+}
+
+async function runPrivTest(presetText) {
+  if (presetText) document.getElementById('privInput').value = presetText;
+  const text = document.getElementById('privInput').value.trim();
+  if (!text) return;
+  const res = await api('/ingest', { method: 'POST', body: JSON.stringify({ content: text, session_id: 'privacy_demo', immediate_confirm: true }) });
+  const p = res.privacy || {};
+  document.getElementById('privBadge').textContent = `${p.level || 'S0'} · R=${p.risk_score ?? 0}`;
+  const cls = p.level === 'S4' ? 'quarantine' : (p.level === 'S3' ? 'paper-lemon' : 'paper-sage');
+  document.getElementById('privResult').innerHTML = `
+    <div class="card ${cls}">
+      <div class="chips" style="margin-bottom:6px;">
+        <span class="chip ${p.level === 'S4' || p.level === 'S3' ? 'danger' : 'ok'}">等级: ${esc(p.level)} (风险分 ${p.risk_score})</span>
+        <span class="chip">动作: ${esc(p.action)}</span>
+        <span class="chip">加权: W=${p.vulnerable_multiplier}</span>
+        <span class="chip">路由: ${esc(res.routed_to)}</span>
+      </div>
+      <div style="font-size:12.5px;color:var(--cc-ink);margin-bottom:4px;"><b>端侧判定：</b>${esc(p.rationale)}</div>
+      <div style="font-size:12px;color:var(--cc-muted);">${esc(p.user_notice)}</div>
+    </div>
+  `;
+  await refresh();
+}
 
 async function submitModal() {
   const id = document.getElementById('editEntryId').value;
@@ -561,17 +687,30 @@ async function submitModal() {
   const entity = document.getElementById('mEntity').value.trim() || 'user:self';
   const tier = document.getElementById('mTier').value;
   const priority = parseFloat(document.getElementById('mPriority').value) || 1.0;
+  const allowPublic = document.getElementById('mAllowPublic').checked;
+  const allowProactive = document.getElementById('mAllowProactive').checked;
+  const ttlHours = parseInt(document.getElementById('mTTL').value, 10) || 0;
+  const effective_scope = {
+    allow_contexts: allowPublic ? ['private_solo', 'public_screen'] : ['private_solo'],
+    allow_proactive: allowProactive,
+    allowed_domains: ['*'],
+    ttl_hours: ttlHours
+  };
   if (!content) return toast('请输入记忆内容');
   if (id) {
-    await api(`/entries/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify({ content, entity_id: entity, priority, target_tier: tier === 'l1_core' ? 'l1_core' : 'l2_paged' }) });
-    toast('记忆已更新，KV 页已重建');
+    await api(`/entries/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify({ content, entity_id: entity, priority, target_tier: tier === 'l1_core' ? 'l1_core' : 'l2_paged', effective_scope }) });
+    toast('记忆与生效范围已更新，KV 页已重建');
   } else {
     const body = { content, entity_id: entity, priority };
     if (tier === 'l1_core') body.hard_constraint = true;
     else if (tier === 'l2_paged') body.immediate_confirm = true;
     else if (tier === 'untrusted_web') { body.trust_tier = 'untrusted_web'; body.source = 'https://simulated-web.example'; }
-    await api('/ingest', { method: 'POST', body: JSON.stringify(body) });
-    toast('新记忆已写入');
+    const res = await api('/ingest', { method: 'POST', body: JSON.stringify(body) });
+    if (res.routed_to === 'blocked_s4_privacy') {
+      toast('已触发 S4 隐私保护：内容绝对不入库！');
+    } else {
+      toast('新记忆已写入');
+    }
   }
   closeModal();
   await refresh();
@@ -596,20 +735,28 @@ function runPreset(q) { document.getElementById('recallInput').value = q; runRec
 
 async function runRecall() {
   const query = document.getElementById('recallInput').value.trim();
+  const exposure_context = document.getElementById('exposureSelect').value;
   if (!query) return;
-  const b = await api('/recall', { method: 'POST', body: JSON.stringify({ query }) });
+  const b = await api('/recall', { method: 'POST', body: JSON.stringify({ query, exposure_context }) });
   document.getElementById('xrayLatency').textContent = `${b.hot_path_latency_us.toFixed(1)} μs`;
   document.getElementById('xrayMeta').innerHTML = `
     <span class="chip">Entity: ${esc(b.detected_entity)}</span>
     <span class="chip">Modality: ${esc(b.detected_modality)}</span>
+    <span class="chip">Env: ${esc(b.exposure_context)}</span>
+    ${b.suppressed_by_privacy_count > 0 ? `<span class="chip danger">防社死拦截: ${b.suppressed_by_privacy_count} 条</span>` : ''}
     ${b.detected_impact_tags.map(t => `<span class="chip">#${esc(t)}</span>`).join('')}
     <span class="chip ok">KV Hit: ${b.kv_cache_hits} / Miss: ${b.kv_cache_misses}</span>
   `;
   const shield = document.getElementById('xrayShield');
-  shield.innerHTML = (b.detected_entity !== 'user:self' || b.detected_modality === 'fictional')
-    ? `<div class="shield-banner">硬作用域隔离生效：已物理屏蔽 <code>user:self</code> 个人 L1 红线，防止自我投射串台。</div>`
-    : '';
-  document.getElementById('xrayPrefix').textContent = b.rendered_prefix || '(空 — 未命中或已被模态隔离)';
+  let msg = '';
+  if (b.detected_entity !== 'user:self' || b.detected_modality === 'fictional') {
+    msg += `<div class="shield-banner">硬作用域隔离生效：已物理屏蔽 <code>user:self</code> 个人 L1 红线，防止自我投射串台。</div>`;
+  }
+  if (b.suppressed_by_privacy_count > 0) {
+    msg += `<div class="shield-banner">防社死暴露闸门生效：当前为 <code>${esc(b.exposure_context)}</code> 环境，已自动拦截 <b>${b.suppressed_by_privacy_count}</b> 条受限敏感记忆！</div>`;
+  }
+  shield.innerHTML = msg;
+  document.getElementById('xrayPrefix').textContent = b.rendered_prefix || '(空 — 未命中或已被隐私/模态闸门拦截)';
   await refresh();
 }
 

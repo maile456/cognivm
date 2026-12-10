@@ -103,18 +103,22 @@ type ScratchpadEntry struct {
 }
 
 type CognitiveEntry struct {
-	EntryID            string          `json:"entry_id"`
-	Content            string          `json:"content"`
-	Scope              ScopeHeader     `json:"scope"`
-	ImpactMask         uint64          `json:"impact_mask"`
-	ImpactTags         []string        `json:"impact_tags"`
-	Status             EpistemicStatus `json:"status"`
-	SourceEventIDs     []string        `json:"source_event_ids"`
-	ReinforcementCount int             `json:"reinforcement_count"`
-	Priority           float64         `json:"priority"`
-	TokenCount         int             `json:"token_count"`
-	LastAccessedMs     int64           `json:"last_accessed_ms"`
-	CreatedAtMs        int64           `json:"created_at_ms"`
+	EntryID            string               `json:"entry_id"`
+	Content            string               `json:"content"`
+	Scope              ScopeHeader          `json:"scope"`
+	ImpactMask         uint64               `json:"impact_mask"`
+	ImpactTags         []string             `json:"impact_tags"`
+	Status             EpistemicStatus      `json:"status"`
+	PrivacyLevel       string               `json:"privacy_level"`
+	PrivacyDomains     []string             `json:"privacy_domains,omitempty"`
+	PrivacyRationale   string               `json:"privacy_rationale,omitempty"`
+	EffectiveScope     EffectiveScopePolicy `json:"effective_scope"`
+	SourceEventIDs     []string             `json:"source_event_ids"`
+	ReinforcementCount int                  `json:"reinforcement_count"`
+	Priority           float64              `json:"priority"`
+	TokenCount         int                  `json:"token_count"`
+	LastAccessedMs     int64                `json:"last_accessed_ms"`
+	CreatedAtMs        int64                `json:"created_at_ms"`
 }
 
 type CompiledKVPage struct {
@@ -143,31 +147,35 @@ type IngestRequest struct {
 }
 
 type IngestResponse struct {
-	RoutedTo          string `json:"routed_to"`
-	EventID           string `json:"event_id,omitempty"`
-	CognitiveEntryID  string `json:"cognitive_entry_id,omitempty"`
-	ScratchpadEntryID string `json:"scratchpad_entry_id,omitempty"`
-	ExactFactsCount   int    `json:"exact_facts_count"`
+	RoutedTo          string             `json:"routed_to"`
+	EventID           string             `json:"event_id,omitempty"`
+	CognitiveEntryID  string             `json:"cognitive_entry_id,omitempty"`
+	ScratchpadEntryID string             `json:"scratchpad_entry_id,omitempty"`
+	ExactFactsCount   int                `json:"exact_facts_count"`
+	Privacy           *PrivacyAssessment `json:"privacy,omitempty"`
 }
 
 type RecallRequest struct {
 	Query            string   `json:"query"`
 	EntityOverride   string   `json:"entity_override,omitempty"`
 	ModalityOverride Modality `json:"modality_override,omitempty"`
+	ExposureContext  string   `json:"exposure_context,omitempty"` // private_solo | public_screen | proactive_push
 }
 
 type RecallBundle struct {
-	Query              string           `json:"query"`
-	DetectedEntity     string           `json:"detected_entity"`
-	DetectedModality   Modality         `json:"detected_modality"`
-	DetectedImpactTags []string         `json:"detected_impact_tags"`
-	L1CorePage         *CompiledKVPage  `json:"l1_core_page,omitempty"`
-	L2PagedBlocks      []CompiledKVPage `json:"l2_paged_blocks,omitempty"`
-	ExactFacts         []ExactFact      `json:"exact_facts,omitempty"`
-	RenderedPrefix     string           `json:"rendered_prefix"`
-	KVCacheHits        int              `json:"kv_cache_hits"`
-	KVCacheMisses      int              `json:"kv_cache_misses"`
-	HotPathLatencyUs   float64          `json:"hot_path_latency_us"`
+	Query                    string           `json:"query"`
+	DetectedEntity           string           `json:"detected_entity"`
+	DetectedModality         Modality         `json:"detected_modality"`
+	ExposureContext          string           `json:"exposure_context"`
+	SuppressedByPrivacyCount int              `json:"suppressed_by_privacy_count"`
+	DetectedImpactTags       []string         `json:"detected_impact_tags"`
+	L1CorePage               *CompiledKVPage  `json:"l1_core_page,omitempty"`
+	L2PagedBlocks            []CompiledKVPage `json:"l2_paged_blocks,omitempty"`
+	ExactFacts               []ExactFact      `json:"exact_facts,omitempty"`
+	RenderedPrefix           string           `json:"rendered_prefix"`
+	KVCacheHits              int              `json:"kv_cache_hits"`
+	KVCacheMisses            int              `json:"kv_cache_misses"`
+	HotPathLatencyUs         float64          `json:"hot_path_latency_us"`
 }
 
 type UnlearningCandidate struct {

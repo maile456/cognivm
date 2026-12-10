@@ -29,7 +29,14 @@ func main() {
 	addr := flag.String("addr", ":8080", "HTTP listen address")
 	baseModel := flag.String("base-model", "gemini-4-v1", "Default base LLM version")
 	l1Budget := flag.Int("l1-budget", 2000, "Default L1 Core Resident token budget")
+	local7bURL := flag.String("local-7b-url", "", "Optional on-device 7B OpenAI-compatible URL (e.g. http://127.0.0.1:11434/v1)")
+	local7bModel := flag.String("local-7b-model", "qwen2.5:7b", "On-device 7B model name")
 	flag.Parse()
+
+	var llmCfg *cognivm.Local7BConfig
+	if *local7bURL != "" {
+		llmCfg = &cognivm.Local7BConfig{BaseURL: *local7bURL, Model: *local7bModel}
+	}
 
 	engine := cognivm.NewMultiTenantEngine(*baseModel, *l1Budget)
 	mux := http.NewServeMux()
@@ -72,6 +79,29 @@ func main() {
 		vm := engine.GetOrCreate(r.PathValue("tenant"))
 		vm.SeedDemo()
 		writeJSON(w, http.StatusOK, vm.Snapshot())
+	})
+
+	// On-Device Semantic Privacy Detection API (SPCS v1.0)
+	mux.HandleFunc("POST /v1/tenants/{tenant}/privacy/detect", func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Text string `json:"text"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+			return
+		}
+		writeJSON(w, http.StatusOK, cognivm.DetectSemanticPrivacy(req.Text, llmCfg))
+	})
+
+	// Entry Provenance Traceability API
+	mux.HandleFunc("GET /v1/tenants/{tenant}/entries/{id}/trace", func(w http.ResponseWriter, r *http.Request) {
+		vm := engine.GetOrCreate(r.PathValue("tenant"))
+		trace, ok := vm.TraceEntry(r.PathValue("id"))
+		if !ok {
+			writeJSON(w, http.StatusNotFound, map[string]string{"error": "entry not found"})
+			return
+		}
+		writeJSON(w, http.StatusOK, trace)
 	})
 
 	// Core Write / Read

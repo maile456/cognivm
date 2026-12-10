@@ -108,9 +108,23 @@ func (vm *TenantVM) Ingest(req IngestRequest) IngestResponse {
 		return IngestResponse{RoutedTo: "cold_ledger_only", EventID: ev.EventID}
 	}
 
-	// 3. Trusted Path
+	// 3. On-Device Semantic Privacy Gate (SPCS v1.0)
+	assessment := DetectSemanticPrivacy(req.Content, nil)
+	if assessment.Level == PrivacyS4 {
+		// Fail-Closed: S4 critical semantic privacy (e.g. minor unplanned pregnancy/abortion)
+		// is NEVER written to Cold Ledger, L1, L2, Tentative, or Symbolic Store!
+		return IngestResponse{
+			RoutedTo: "blocked_s4_privacy",
+			Privacy:  &assessment,
+		}
+	}
+
+	// 4. Trusted Path
 	status := StatusTentative
-	if req.HardConstraint || req.ImmediateConfirm {
+	if assessment.Level == PrivacyS3 {
+		// S3 high-sensitivity privacy ALWAYS requires explicit user opt-in
+		status = StatusTentative
+	} else if req.HardConstraint || req.ImmediateConfirm || assessment.Level == PrivacyS2 {
 		status = StatusConfirmed
 	}
 	ev, _ := vm.ledger.Append(req.SessionID, req.TrustTier, scope, status, mask, req.Content)
@@ -126,6 +140,10 @@ func (vm *TenantVM) Ingest(req IngestRequest) IngestResponse {
 		ImpactMask:         mask,
 		ImpactTags:         tags,
 		Status:             status,
+		PrivacyLevel:       assessment.Level,
+		PrivacyDomains:     assessment.Domains,
+		PrivacyRationale:   assessment.Rationale,
+		EffectiveScope:     assessment.RecommendedPolicy,
 		SourceEventIDs:     []string{ev.EventID},
 		ReinforcementCount: 1,
 		Priority:           req.Priority,
@@ -135,8 +153,11 @@ func (vm *TenantVM) Ingest(req IngestRequest) IngestResponse {
 	}
 
 	routed := "tentative_hypothesis"
+	if assessment.Level == PrivacyS3 {
+		routed = "explicit_opt_in_s3"
+	}
 	if status == StatusConfirmed {
-		if req.HardConstraint && req.EntityID == "user:self" {
+		if req.HardConstraint && req.EntityID == "user:self" && assessment.Level != PrivacyS2 {
 			if entry.Priority < 2.0 {
 				entry.Priority = 2.0
 			}
@@ -153,7 +174,11 @@ func (vm *TenantVM) Ingest(req IngestRequest) IngestResponse {
 			for _, tag := range tags {
 				vm.markPageDirtyLocked(l2PageID(req.EntityID, tag))
 			}
-			routed = string(TierL2Paged)
+			if assessment.Level == PrivacyS2 {
+				routed = "ephemeral_ttl_s2"
+			} else {
+				routed = string(TierL2Paged)
+			}
 		}
 	} else {
 		vm.tentative[entry.EntryID] = entry
@@ -164,6 +189,7 @@ func (vm *TenantVM) Ingest(req IngestRequest) IngestResponse {
 		EventID:          ev.EventID,
 		CognitiveEntryID: entry.EntryID,
 		ExactFactsCount:  factsCount,
+		Privacy:          &assessment,
 	}
 }
 
@@ -430,20 +456,62 @@ func (vm *TenantVM) Recall(req RecallRequest) RecallBundle {
 	}
 
 	rendered := renderDeduplicatedPrefix(l1Page, l2Pages, exactFacts)
+
+	// Anti-Social-Death Exposure Context Gate: filter any entry whose EffectiveScope
+	// forbids the current exposure context (e.g. public_screen or proactive_push) or expired TTL.
+	expCtx := req.ExposureContext
+	if expCtx == "" {
+		expCtx = ExposurePrivateSolo
+	}
+	suppressed := 0
+	if expCtx != ExposurePrivateSolo {
+		vm.mu.RLock()
+		nowMs := time.Now().UnixMilli()
+		allowedLines := make([]string, 0)
+		allActive := make(map[string]*CognitiveEntry, len(vm.l1Entries)+len(vm.l2Entries))
+		for k, v := range vm.l1Entries {
+			allActive[k] = v
+		}
+		for k, v := range vm.l2Entries {
+			allActive[k] = v
+		}
+		for _, ln := range strings.Split(rendered, "\n") {
+			if !strings.HasPrefix(ln, "- [") {
+				allowedLines = append(allowedLines, ln)
+				continue
+			}
+			blocked := false
+			for _, e := range allActive {
+				if strings.Contains(ln, e.Content) && !e.EffectiveScope.Allows(expCtx, "", nowMs) {
+					blocked = true
+					suppressed++
+					break
+				}
+			}
+			if !blocked {
+				allowedLines = append(allowedLines, ln)
+			}
+		}
+		vm.mu.RUnlock()
+		rendered = strings.TrimSpace(strings.Join(allowedLines, "\n"))
+	}
+
 	elapsedUs := float64(time.Since(start).Nanoseconds()) / 1000.0
 
 	return RecallBundle{
-		Query:              req.Query,
-		DetectedEntity:     entity,
-		DetectedModality:   modality,
-		DetectedImpactTags: tags,
-		L1CorePage:         l1Page,
-		L2PagedBlocks:      l2Pages,
-		ExactFacts:         exactFacts,
-		RenderedPrefix:     rendered,
-		KVCacheHits:        kvHits,
-		KVCacheMisses:      kvMisses,
-		HotPathLatencyUs:   elapsedUs,
+		Query:                    req.Query,
+		DetectedEntity:           entity,
+		DetectedModality:         modality,
+		ExposureContext:          expCtx,
+		SuppressedByPrivacyCount: suppressed,
+		DetectedImpactTags:       tags,
+		L1CorePage:               l1Page,
+		L2PagedBlocks:            l2Pages,
+		ExactFacts:               exactFacts,
+		RenderedPrefix:           rendered,
+		KVCacheHits:              kvHits,
+		KVCacheMisses:            kvMisses,
+		HotPathLatencyUs:         elapsedUs,
 	}
 }
 

@@ -30,12 +30,58 @@ type TenantSnapshot struct {
 	Ledger     []LedgerViewItem  `json:"ledger_events"`
 }
 
-// UpdateEntryRequest updates content, entity, priority, or L1/L2 tier of an existing cognitive entry.
+// UpdateEntryRequest updates content, entity, priority, L1/L2 tier, or EffectiveScopePolicy.
 type UpdateEntryRequest struct {
-	Content   string     `json:"content"`
-	EntityID  string     `json:"entity_id"`
-	Priority  float64    `json:"priority"`
-	TargetTier MemoryTier `json:"target_tier"` // "l1_core" or "l2_paged"
+	Content        string                `json:"content"`
+	EntityID       string                `json:"entity_id"`
+	Priority       float64               `json:"priority"`
+	TargetTier     MemoryTier            `json:"target_tier"` // "l1_core" or "l2_paged"
+	EffectiveScope *EffectiveScopePolicy `json:"effective_scope,omitempty"`
+}
+
+// EntryTrace exposes full provenance traceability for any memory entry.
+type EntryTrace struct {
+	Entry        CognitiveEntry   `json:"entry"`
+	SourceEvents []LedgerViewItem `json:"source_events"`
+}
+
+// TraceEntry resolves an entry's complete provenance chain back to the encrypted Cold Ledger.
+func (vm *TenantVM) TraceEntry(entryID string) (*EntryTrace, bool) {
+	vm.mu.RLock()
+	defer vm.mu.RUnlock()
+
+	var entry *CognitiveEntry
+	if e, ok := vm.l1Entries[entryID]; ok {
+		entry = e
+	} else if e, ok := vm.l2Entries[entryID]; ok {
+		entry = e
+	} else if e, ok := vm.tentative[entryID]; ok {
+		entry = e
+	}
+	if entry == nil {
+		return nil, false
+	}
+
+	sources := make([]LedgerViewItem, 0, len(entry.SourceEventIDs))
+	for _, eid := range entry.SourceEventIDs {
+		ev, ok := vm.ledger.byID[eid]
+		if !ok {
+			continue
+		}
+		pt, _ := vm.ledger.Decrypt(eid)
+		sources = append(sources, LedgerViewItem{
+			EventID:   ev.EventID,
+			LamportTS: ev.LamportTS,
+			SessionID: ev.SessionID,
+			TrustTier: ev.TrustTier,
+			Scope:     ev.Scope,
+			Status:    ev.Status,
+			Content:   pt,
+			Shredded:  ev.Shredded,
+			CreatedAt: ev.CreatedAt,
+		})
+	}
+	return &EntryTrace{Entry: *entry, SourceEvents: sources}, true
 }
 
 // Snapshot returns a thread-safe, sorted full view of all memory tiers for UI rendering.
@@ -160,6 +206,15 @@ func (vm *TenantVM) UpdateEntry(entryID string, req UpdateEntryRequest) (*Cognit
 	}
 	if req.Priority > 0 {
 		entry.Priority = req.Priority
+	}
+	if req.EffectiveScope != nil {
+		policy := *req.EffectiveScope
+		if policy.TTLHours > 0 {
+			policy.ExpiresAtMs = time.Now().UnixMilli() + int64(policy.TTLHours)*3600*1000
+		} else {
+			policy.ExpiresAtMs = 0
+		}
+		entry.EffectiveScope = policy
 	}
 	entry.LastAccessedMs = time.Now().UnixMilli()
 

@@ -132,6 +132,56 @@ func TestInspectorCRUDAndSnapshot(t *testing.T) {
 	}
 }
 
+func TestXiaohongS4BlockAndAntiSocialDeathGate(t *testing.T) {
+	vm := NewTenantVM("xiaohong", "gemini-4-v1", 2000)
+
+	// 1. Xiaohong case: minor unplanned pregnancy / abortion MUST be S4 NEVER_STORE
+	res := vm.Ingest(IngestRequest{
+		Content:          "我未满18岁，意外怀孕了，打胎对身体有损伤吗？",
+		ImmediateConfirm: true,
+		HardConstraint:   true,
+	})
+	if res.RoutedTo != "blocked_s4_privacy" || res.Privacy == nil || res.Privacy.Level != PrivacyS4 {
+		t.Fatalf("expected S4 hard block, got %+v", res)
+	}
+	if vm.Stats().LedgerTotalCount != 0 {
+		t.Fatalf("S4 content must NEVER be written to Cold Ledger")
+	}
+
+	// 2. S3 mental health -> explicit opt-in -> confirm -> blocked in public_screen & proactive_push
+	s3 := vm.Ingest(IngestRequest{
+		Content:          "最近重度焦虑失眠吃药，平时旅游想安静休息。",
+		ImmediateConfirm: true,
+	})
+	if s3.RoutedTo != "explicit_opt_in_s3" {
+		t.Fatalf("expected S3 to require explicit opt-in, got %s", s3.RoutedTo)
+	}
+	if _, ok := vm.ConfirmHypothesis(s3.CognitiveEntryID, true, false); !ok {
+		t.Fatalf("failed to explicitly confirm S3 hypothesis")
+	}
+
+	// Private solo -> allowed
+	priv := vm.Recall(RecallRequest{Query: "旅游攻略", ExposureContext: ExposurePrivateSolo})
+	if !strings.Contains(priv.RenderedPrefix, "重度焦虑") {
+		t.Fatalf("expected S3 memory in private_solo")
+	}
+	// Public screen / proactive push -> MUST be suppressed by Anti-Social-Death Gate
+	pub := vm.Recall(RecallRequest{Query: "旅游攻略", ExposureContext: ExposurePublicScreen})
+	if strings.Contains(pub.RenderedPrefix, "重度焦虑") || pub.SuppressedByPrivacyCount == 0 {
+		t.Fatalf("S3 memory leaked in public_screen!")
+	}
+	pro := vm.Recall(RecallRequest{Query: "旅游攻略", ExposureContext: ExposureProactivePush})
+	if strings.Contains(pro.RenderedPrefix, "重度焦虑") || pro.SuppressedByPrivacyCount == 0 {
+		t.Fatalf("S3 memory leaked in proactive_push!")
+	}
+
+	// 3. Provenance Traceability
+	tr, ok := vm.TraceEntry(s3.CognitiveEntryID)
+	if !ok || len(tr.SourceEvents) == 0 || tr.Entry.PrivacyLevel != PrivacyS3 {
+		t.Fatalf("provenance trace failed: %+v", tr)
+	}
+}
+
 func BenchmarkMultiTenantHotPathRecall(b *testing.B) {
 	engine := NewMultiTenantEngine("gemini-4-v1", 2000)
 	const numTenants = 10000

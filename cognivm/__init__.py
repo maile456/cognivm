@@ -2,6 +2,15 @@
 
 from .action_index import DefaultImpactAnalyzer, ImpactAnalyzer
 from .engine import CogniVM
+from .privacy import (
+    EffectiveScopePolicy,
+    ExposureContext,
+    OnDevicePrivacyDetector,
+    PrivacyAction,
+    PrivacyAssessment,
+    PrivacyDomain,
+    PrivacyLevel,
+)
 from .types import (
     CognitiveEntry,
     CompiledKVPage,
@@ -35,6 +44,13 @@ __all__ = [
     "TrustTier",
     "UnlearningCandidate",
     "UnlearningReport",
+    "EffectiveScopePolicy",
+    "ExposureContext",
+    "OnDevicePrivacyDetector",
+    "PrivacyAction",
+    "PrivacyAssessment",
+    "PrivacyDomain",
+    "PrivacyLevel",
 ]
 
 __version__ = "0.1.0"
