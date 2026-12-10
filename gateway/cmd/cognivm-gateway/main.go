@@ -31,7 +31,11 @@ func main() {
 	l1Budget := flag.Int("l1-budget", 2000, "Default L1 Core Resident token budget")
 	local7bURL := flag.String("local-7b-url", "", "Optional on-device 7B OpenAI-compatible URL (e.g. http://127.0.0.1:11434/v1)")
 	local7bModel := flag.String("local-7b-model", "qwen2.5:7b", "On-device 7B model name")
-	upstreamURL := flag.String("upstream-url", "", "Optional upstream OpenAI-compatible LLM base URL for transparent proxy mode")
+	upstreamURL := flag.String("upstream-url", "", "Optional upstream OpenAI-compatible cloud LLM base URL for transparent proxy mode")
+	localLLMURL := flag.String("local-llm-url", "", "Optional local LLM URL for Hybrid Local-Cloud physical hijacking of S3/S4 privacy turns")
+	localLLMModel := flag.String("local-llm-model", "", "Optional model override when routing S3/S4 turns to local LLM")
+	dataDir := flag.String("data-dir", "", "Optional directory for durable append-only WAL persistence (cognivm_wal.jsonl)")
+	apiKey := flag.String("api-key", "", "Optional Bearer API key required for /v1/* endpoints")
 	flag.Parse()
 
 	var llmCfg *cognivm.Local7BConfig
@@ -40,6 +44,17 @@ func main() {
 	}
 
 	engine := cognivm.NewMultiTenantEngine(*baseModel, *l1Budget)
+	if llmCfg != nil {
+		engine.SetLocal7B(llmCfg)
+	}
+	if *dataDir != "" {
+		replayed, err := engine.EnableWAL(*dataDir)
+		if err != nil {
+			log.Fatalf("failed to open WAL in %s: %v", *dataDir, err)
+		}
+		log.Printf("WAL persistence enabled in %s (replayed %d records)", *dataDir, replayed)
+		defer engine.CloseWAL()
+	}
 	mux := http.NewServeMux()
 
 	// Embedded CogniVM OS Inspector Dashboard & Static Visual Assets
@@ -82,10 +97,12 @@ func main() {
 		writeJSON(w, http.StatusOK, vm.Snapshot())
 	})
 
-	// Non-Bypassable OpenAI-Compatible Transparent Privacy Proxy
+	// Non-Bypassable OpenAI-Compatible Transparent Privacy Proxy (with Hybrid Local-Cloud Routing)
 	mux.HandleFunc("POST /v1/chat/completions", cognivm.NewOpenAIProxyHandler(engine, cognivm.OpenAIProxyConfig{
-		UpstreamURL: *upstreamURL,
-		Local7B:     llmCfg,
+		UpstreamURL:   *upstreamURL,
+		LocalLLMURL:   *localLLMURL,
+		LocalLLMModel: *localLLMModel,
+		Local7B:       llmCfg,
 	}))
 
 	// On-Device Semantic Privacy Detection API (SPCS v1.0)
@@ -262,9 +279,23 @@ func main() {
 		writeJSON(w, http.StatusOK, vm.Stats())
 	})
 
+	var handler http.Handler = mux
+	if *apiKey != "" {
+		expected := "Bearer " + *apiKey
+		handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if len(r.URL.Path) >= 4 && r.URL.Path[:4] == "/v1/" {
+				if r.Header.Get("Authorization") != expected && r.Header.Get("X-CogniVM-API-Key") != *apiKey {
+					writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
+					return
+				}
+			}
+			mux.ServeHTTP(w, r)
+		})
+	}
+
 	srv := &http.Server{
 		Addr:              *addr,
-		Handler:           mux,
+		Handler:           handler,
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 

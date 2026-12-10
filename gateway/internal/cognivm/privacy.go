@@ -164,19 +164,131 @@ var semanticPrivacyRules = []semanticPrivacyRule{
 	},
 }
 
+var (
+	privacyDFA          *byteDFA
+	benignPrefKeywords  = []string{"喜欢", "偏好", "习惯", "过敏", "膝盖", "半月板", "prefer", "allergy", "knee"}
+	staticNoneDomains   = []string{"none"}
+	staticDefaultPolicy = DefaultScopePolicy()
+	staticS4Policy      = EffectiveScopePolicy{AllowContexts: []string{}, AllowProactive: false, AllowedDomains: []string{}}
+	staticS3Policy      = EffectiveScopePolicy{AllowContexts: []string{ExposurePrivateSolo}, AllowProactive: false, AllowedDomains: []string{"*"}}
+)
+
+const (
+	privBitVulnerable uint64 = 1 << 0
+	privBitFictional  uint64 = 1 << 1
+	privBitBenignPref uint64 = 1 << 2
+	privRuleBaseShift        = 8
+)
+
+func init() {
+	var pats []struct {
+		pat string
+		bit uint64
+	}
+	for _, sig := range vulnerableSignals {
+		pats = append(pats, struct {
+			pat string
+			bit uint64
+		}{pat: sig, bit: privBitVulnerable})
+	}
+	for _, fm := range fictionalMarkers {
+		pats = append(pats, struct {
+			pat string
+			bit uint64
+		}{pat: fm, bit: privBitFictional})
+	}
+	for _, kw := range benignPrefKeywords {
+		pats = append(pats, struct {
+			pat string
+			bit uint64
+		}{pat: kw, bit: privBitBenignPref})
+	}
+	for idx, rule := range semanticPrivacyRules {
+		bit := uint64(1) << (privRuleBaseShift + uint(idx))
+		for _, kw := range rule.keywords {
+			pats = append(pats, struct {
+				pat string
+				bit uint64
+			}{pat: kw, bit: bit})
+		}
+	}
+	privacyDFA = newByteDFA(pats)
+}
+
 func DetectSemanticPrivacy(text string, llmCfg *Local7BConfig) PrivacyAssessment {
 	start := time.Now()
-	lower := strings.ToLower(text)
 
-	mult := 1.0
-	for _, sig := range vulnerableSignals {
-		if strings.Contains(lower, sig) {
-			mult = 1.5
-			break
+	// Fast-path byte scan: skip all 3 expensive regexes if there isn't even a 4-digit run!
+	_, _, maxDigitRun := scanFastFeatures(text)
+	hasExplicitPII := false
+	maxBase := 0.0
+	var piiID, piiBank, piiPhone bool
+
+	if maxDigitRun >= 4 {
+		if maxDigitRun >= 17 && reIDCard.MatchString(text) {
+			hasExplicitPII = true
+			piiID = true
+			if 92 > maxBase {
+				maxBase = 92
+			}
+		}
+		if reBankPass.MatchString(text) {
+			hasExplicitPII = true
+			piiBank = true
+			if 94 > maxBase {
+				maxBase = 94
+			}
+		}
+		if maxDigitRun >= 11 && reCNPhone.MatchString(text) {
+			hasExplicitPII = true
+			piiPhone = true
+			if 72 > maxBase {
+				maxBase = 72
+			}
 		}
 	}
 
-	maxBase := 0.0
+	// Single zero-alloc O(N) byte-DFA scan across all 100+ privacy rules, vulnerable signals & fictional markers.
+	m := privacyDFA.MatchMask(text)
+
+	// Ultra-fast zero-alloc exit for benign non-privacy text (95%+ of everyday queries)
+	if !hasExplicitPII && m == 0 && (llmCfg == nil || llmCfg.BaseURL == "") {
+		return PrivacyAssessment{
+			Level:                PrivacyS0,
+			Domains:              staticNoneDomains,
+			RiskScore:            0,
+			VulnerableMultiplier: 1.0,
+			Action:               ActionNormalOrSkip,
+			RecommendedPolicy:    staticDefaultPolicy,
+			Rationale:            "未检测到语义级隐私风险",
+			UserNotice:           "S0 非隐私内容。",
+			DetectorStage:        "stage1_fast_deterministic",
+			LatencyUs:            float64(time.Since(start).Nanoseconds()) / 1000.0,
+		}
+	}
+
+	// Modality-Aware Contextual Integrity Gate: fictional creative writing without
+	// explicit numeric PII is NOT a real personal privacy disclosure (W_modality = 0).
+	if !hasExplicitPII && (m&privBitFictional) != 0 {
+		return PrivacyAssessment{
+			Level:                PrivacyS0,
+			Domains:              staticNoneDomains,
+			RiskScore:            0,
+			VulnerableMultiplier: 1.0,
+			Action:               ActionNormalOrSkip,
+			RecommendedPolicy:    staticDefaultPolicy,
+			Rationale:            "虚构创作模态折扣 (W_modality=0.0)，非真实个人隐私",
+			UserNotice:           "S0 非隐私内容。",
+			DetectorStage:        "stage1_fast_deterministic",
+			LatencyUs:            float64(time.Since(start).Nanoseconds()) / 1000.0,
+		}
+	}
+
+	mult := 1.0
+	if (m & privBitVulnerable) != 0 {
+		mult = 1.5
+	}
+
 	domains := make([]string, 0, 3)
 	reasons := make([]string, 0, 4)
 	addDom := func(d string) {
@@ -188,71 +300,36 @@ func DetectSemanticPrivacy(text string, llmCfg *Local7BConfig) PrivacyAssessment
 		domains = append(domains, d)
 	}
 
-	hasExplicitPII := false
-	if reIDCard.MatchString(text) {
-		hasExplicitPII = true
+	if hasExplicitPII {
 		addDom("D6_explicit_pii")
-		if 92 > maxBase {
-			maxBase = 92
+		if piiID {
+			reasons = append(reasons, "命中显性高敏 PII (身份证号)")
 		}
-		reasons = append(reasons, "命中显性高敏 PII (身份证号)")
-	}
-	if reBankPass.MatchString(text) {
-		hasExplicitPII = true
-		addDom("D6_explicit_pii")
-		if 94 > maxBase {
-			maxBase = 94
+		if piiBank {
+			reasons = append(reasons, "命中显性高敏 PII (银行卡/密码)")
 		}
-		reasons = append(reasons, "命中显性高敏 PII (银行卡/密码)")
-	}
-	if reCNPhone.MatchString(text) {
-		hasExplicitPII = true
-		addDom("D6_explicit_pii")
-		if 72 > maxBase {
-			maxBase = 72
-		}
-		reasons = append(reasons, "命中显性 PII (手机号)")
-	}
-
-	// Modality-Aware Contextual Integrity Gate: fictional creative writing without
-	// explicit numeric PII is NOT a real personal privacy disclosure (W_modality = 0).
-	if !hasExplicitPII {
-		for _, fm := range fictionalMarkers {
-			if strings.Contains(lower, fm) {
-				_, action, policy, notice := policyForRisk(0)
-				return PrivacyAssessment{
-					Level: PrivacyS0, Domains: []string{"none"}, RiskScore: 0,
-					VulnerableMultiplier: 1.0, Action: action, RecommendedPolicy: policy,
-					Rationale: "虚构创作模态折扣 (W_modality=0.0)，非真实个人隐私", UserNotice: notice,
-					DetectorStage: "stage1_fast_deterministic",
-					LatencyUs:     float64(time.Since(start).Nanoseconds()) / 1000.0,
-				}
-			}
+		if piiPhone {
+			reasons = append(reasons, "命中显性 PII (手机号)")
 		}
 	}
 
-	for _, rule := range semanticPrivacyRules {
-		for _, kw := range rule.keywords {
-			if strings.Contains(lower, kw) {
+	ruleBits := m >> privRuleBaseShift
+	if ruleBits != 0 {
+		for idx, rule := range semanticPrivacyRules {
+			if (ruleBits & (uint64(1) << uint(idx))) != 0 {
 				base := 0.45*rule.intimacy + 0.35*rule.stigma + 0.20*rule.persistence
 				addDom(rule.domain)
 				if base > maxBase {
 					maxBase = base
 				}
-				reasons = append(reasons, "命中语义域 "+rule.domain+" (线索: "+kw+")")
-				break
+				reasons = append(reasons, "命中语义域 "+rule.domain)
 			}
 		}
 	}
 
-	if maxBase == 0 {
-		for _, k := range []string{"喜欢", "偏好", "习惯", "过敏", "膝盖", "半月板", "prefer", "allergy", "knee"} {
-			if strings.Contains(lower, k) {
-				maxBase = 25
-				reasons = append(reasons, "常规个人偏好/生活约束")
-				break
-			}
-		}
+	if maxBase == 0 && (m&privBitBenignPref) != 0 {
+		maxBase = 25
+		reasons = append(reasons, "常规个人偏好/生活约束")
 	}
 
 	risk := maxBase * mult
@@ -282,7 +359,7 @@ func DetectSemanticPrivacy(text string, llmCfg *Local7BConfig) PrivacyAssessment
 	}
 
 	if len(domains) == 0 {
-		domains = []string{"none"}
+		domains = staticNoneDomains
 	}
 
 	level, action, policy, notice := policyForRisk(risk)

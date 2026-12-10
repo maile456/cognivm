@@ -9,8 +9,31 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
+
+type recallViewKey struct {
+	entity   string
+	modality Modality
+	mask     uint64
+	expCtx   string
+}
+
+type cachedRecallView struct {
+	l1Page         *CompiledKVPage
+	l2Pages        []CompiledKVPage
+	renderedPrefix string
+	suppressed     int
+	kvHits         int
+}
+
+type recallViewCache struct {
+	version     uint64
+	hasFacts    bool
+	minExpiryMs int64
+	views       map[recallViewKey]cachedRecallView
+}
 
 var (
 	reIP    = regexp.MustCompile(`\b(?:\d{1,3}\.){3}\d{1,3}(?::\d{1,5})?\b`)
@@ -38,6 +61,35 @@ type TenantVM struct {
 
 	evictionCount  int
 	kvCompilations int
+	cacheVersion   uint64
+	viewCache      atomic.Pointer[recallViewCache]
+	local7b        *Local7BConfig
+	wal            *WALStore
+}
+
+func (vm *TenantVM) invalidateViewCacheLocked() {
+	vm.cacheVersion++
+	vm.viewCache.Store(nil)
+}
+
+func (vm *TenantVM) computeCacheMetaLocked() (hasFacts bool, minExpiryMs int64) {
+	for _, f := range vm.exactFacts {
+		if !f.Retracted {
+			hasFacts = true
+			break
+		}
+	}
+	for _, e := range vm.l1Entries {
+		if exp := e.EffectiveScope.ExpiresAtMs; exp > 0 && (minExpiryMs == 0 || exp < minExpiryMs) {
+			minExpiryMs = exp
+		}
+	}
+	for _, e := range vm.l2Entries {
+		if exp := e.EffectiveScope.ExpiresAtMs; exp > 0 && (minExpiryMs == 0 || exp < minExpiryMs) {
+			minExpiryMs = exp
+		}
+	}
+	return
 }
 
 func NewTenantVM(tenantID, baseModel string, l1Budget int) *TenantVM {
@@ -111,7 +163,7 @@ func (vm *TenantVM) Ingest(req IngestRequest) IngestResponse {
 	}
 
 	// 3. On-Device Semantic Privacy Gate (SPCS v1.0)
-	assessment := DetectSemanticPrivacy(req.Content, nil)
+	assessment := DetectSemanticPrivacy(req.Content, vm.local7b)
 	if assessment.Level == PrivacyS4 {
 		// Fail-Closed: S4 critical semantic privacy (e.g. minor unplanned pregnancy/abortion)
 		// is NEVER written to Cold Ledger, L1, L2, Tentative, or Symbolic Store!
@@ -185,6 +237,10 @@ func (vm *TenantVM) Ingest(req IngestRequest) IngestResponse {
 	} else {
 		vm.tentative[entry.EntryID] = entry
 	}
+	vm.invalidateViewCacheLocked()
+	if vm.wal != nil {
+		vm.wal.Append(vm.tenantID, "ingest", req)
+	}
 
 	return IngestResponse{
 		RoutedTo:         routed,
@@ -244,6 +300,12 @@ func (vm *TenantVM) RecordExactFact(key, value, entityID, category string) Exact
 		UpdatedAtMs:   time.Now().UnixMilli(),
 	}
 	vm.exactFacts[f.FactID] = f
+	vm.invalidateViewCacheLocked()
+	if vm.wal != nil {
+		vm.wal.Append(vm.tenantID, "record_fact", map[string]string{
+			"key": key, "value": value, "entity_id": entityID, "category": category,
+		})
+	}
 	return *f
 }
 
@@ -334,10 +396,14 @@ func (vm *TenantVM) compilePageLocked(pageID string, tier MemoryTier, entries []
 	return page
 }
 
-// Recall executes the Hot-Path virtual memory lookup with RLock fast-path!
+// Recall executes the Hot-Path virtual memory lookup with a Lock-Free RCU fast-path!
 func (vm *TenantVM) Recall(req RecallRequest) RecallBundle {
 	start := time.Now()
 
+	expCtx := req.ExposureContext
+	if expCtx == "" {
+		expCtx = ExposurePrivateSolo
+	}
 	entity, modality := AnalyzeQueryScope(req.Query)
 	if req.EntityOverride != "" {
 		entity = req.EntityOverride
@@ -347,8 +413,31 @@ func (vm *TenantVM) Recall(req RecallRequest) RecallBundle {
 	}
 	queryMask, tags := ExtractImpacts(req.Query)
 
+	// Ultra-fast Lock-Free RCU Hot Path (0 mutex, 0 heap allocations!)
+	if vc := vm.viewCache.Load(); vc != nil && !vc.hasFacts {
+		if vc.minExpiryMs == 0 || time.Now().UnixMilli() < vc.minExpiryMs {
+			if view, ok := vc.views[recallViewKey{entity: entity, modality: modality, mask: queryMask, expCtx: expCtx}]; ok {
+				return RecallBundle{
+					Query:                    req.Query,
+					DetectedEntity:           entity,
+					DetectedModality:         modality,
+					ExposureContext:          expCtx,
+					SuppressedByPrivacyCount: view.suppressed,
+					DetectedImpactTags:       tags,
+					L1CorePage:               view.l1Page,
+					L2PagedBlocks:            view.l2Pages,
+					RenderedPrefix:           view.renderedPrefix,
+					KVCacheHits:              view.kvHits,
+					KVCacheMisses:            0,
+					HotPathLatencyUs:         float64(time.Since(start).Nanoseconds()) / 1000.0,
+				}
+			}
+		}
+	}
+
 	// Fast-Path Read Lock: check if all needed KV pages are already clean & cached.
 	vm.mu.RLock()
+	snapVer := vm.cacheVersion
 	needCompile := false
 	var l1Page *CompiledKVPage
 	kvHits := 0
@@ -457,46 +546,45 @@ func (vm *TenantVM) Recall(req RecallRequest) RecallBundle {
 		vm.mu.Unlock()
 	}
 
-	rendered := renderDeduplicatedPrefix(l1Page, l2Pages, exactFacts)
+	// Structured EntryID-based Exposure & TTL Gate:
+	// Enforces BOTH TTL expiration (even in private_solo!) and Anti-Social-Death Exposure Policy
+	// without substring collisions or leaking empty L2 page headers.
+	vm.mu.RLock()
+	rendered, suppressed := vm.renderFilteredPrefixLocked(l1Page, l2Pages, exactFacts, expCtx, time.Now().UnixMilli())
+	vm.mu.RUnlock()
 
-	// Anti-Social-Death Exposure Context Gate: filter any entry whose EffectiveScope
-	// forbids the current exposure context (e.g. public_screen or proactive_push) or expired TTL.
-	expCtx := req.ExposureContext
-	if expCtx == "" {
-		expCtx = ExposurePrivateSolo
-	}
-	suppressed := 0
-	if expCtx != ExposurePrivateSolo {
-		vm.mu.RLock()
-		nowMs := time.Now().UnixMilli()
-		allowedLines := make([]string, 0)
-		allActive := make(map[string]*CognitiveEntry, len(vm.l1Entries)+len(vm.l2Entries))
-		for k, v := range vm.l1Entries {
-			allActive[k] = v
-		}
-		for k, v := range vm.l2Entries {
-			allActive[k] = v
-		}
-		for _, ln := range strings.Split(rendered, "\n") {
-			if !strings.HasPrefix(ln, "- [") {
-				allowedLines = append(allowedLines, ln)
-				continue
-			}
-			blocked := false
-			for _, e := range allActive {
-				if strings.Contains(ln, e.Content) && !e.EffectiveScope.Allows(expCtx, "", nowMs) {
-					blocked = true
-					suppressed++
-					break
+	// Publish pre-rendered view into Lock-Free RCU cache (Copy-On-Write) for future nanosecond reads.
+	vm.mu.Lock()
+	if vm.cacheVersion == snapVer {
+		hasFacts, minExp := vm.computeCacheMetaLocked()
+		if !hasFacts {
+			oldVC := vm.viewCache.Load()
+			newViews := make(map[recallViewKey]cachedRecallView, 4)
+			if oldVC != nil && oldVC.version == snapVer && len(oldVC.views) < 64 {
+				for k, v := range oldVC.views {
+					newViews[k] = v
 				}
 			}
-			if !blocked {
-				allowedLines = append(allowedLines, ln)
+			cachedHits := len(l2Pages)
+			if l1Page != nil {
+				cachedHits++
 			}
+			newViews[recallViewKey{entity: entity, modality: modality, mask: queryMask, expCtx: expCtx}] = cachedRecallView{
+				l1Page:         l1Page,
+				l2Pages:        l2Pages,
+				renderedPrefix: rendered,
+				suppressed:     suppressed,
+				kvHits:         cachedHits,
+			}
+			vm.viewCache.Store(&recallViewCache{
+				version:     snapVer,
+				hasFacts:    false,
+				minExpiryMs: minExp,
+				views:       newViews,
+			})
 		}
-		vm.mu.RUnlock()
-		rendered = strings.TrimSpace(strings.Join(allowedLines, "\n"))
 	}
+	vm.mu.Unlock()
 
 	elapsedUs := float64(time.Since(start).Nanoseconds()) / 1000.0
 
@@ -544,46 +632,76 @@ func (vm *TenantVM) queryFactsLocked(query, entityID string) []ExactFact {
 	return out
 }
 
-func renderDeduplicatedPrefix(l1 *CompiledKVPage, l2 []CompiledKVPage, facts []ExactFact) string {
+func (vm *TenantVM) renderFilteredPrefixLocked(
+	l1 *CompiledKVPage,
+	l2 []CompiledKVPage,
+	facts []ExactFact,
+	expCtx string,
+	nowMs int64,
+) (string, int) {
 	sections := make([]string, 0, 1+len(l2)+1)
 	seen := make(map[string]struct{}, 16)
+	suppressed := 0
 
-	appendDedup := func(block string) {
-		if block == "" {
+	appendPage := func(page *CompiledKVPage) {
+		if page == nil || page.RenderedText == "" {
 			return
 		}
-		lines := strings.Split(strings.TrimSpace(block), "\n")
+		lines := strings.Split(strings.TrimSpace(page.RenderedText), "\n")
 		if len(lines) < 2 {
 			return
 		}
 		kept := make([]string, 0, len(lines))
 		kept = append(kept, lines[0])
-		for _, ln := range lines[1:] {
+		for idx, ln := range lines[1:] {
+			// Exact EntryID-based policy & TTL check (zero substring collision!)
+			if idx < len(page.EntryIDs) {
+				eid := page.EntryIDs[idx]
+				entry := vm.l1Entries[eid]
+				if entry == nil {
+					entry = vm.l2Entries[eid]
+				}
+				if entry != nil && !entry.EffectiveScope.Allows(expCtx, "", nowMs) {
+					suppressed++
+					continue
+				}
+			}
 			if _, exists := seen[ln]; !exists {
 				seen[ln] = struct{}{}
 				kept = append(kept, ln)
 			}
 		}
+		// Never emit an empty section header if all entries in this page were suppressed!
 		if len(kept) > 1 {
 			sections = append(sections, strings.Join(kept, "\n"))
 		}
 	}
 
-	if l1 != nil {
-		appendDedup(l1.RenderedText)
-	}
+	appendPage(l1)
 	for i := range l2 {
-		appendDedup(l2[i].RenderedText)
+		appendPage(&l2[i])
 	}
+
 	if len(facts) > 0 {
 		var sb strings.Builder
-		sb.WriteString("[EXACT SYMBOLIC FACTS]")
+		keptFacts := 0
 		for _, f := range facts {
+			// Suppress sensitive exact facts (e.g. license_plate, ip_address) in public/proactive screens
+			if expCtx != ExposurePrivateSolo && (f.Category == "license_plate" || f.Category == "ip_address" || f.Category == "credential") {
+				suppressed++
+				continue
+			}
+			if keptFacts == 0 {
+				sb.WriteString("[EXACT SYMBOLIC FACTS]")
+			}
 			sb.WriteString(fmt.Sprintf("\n- (%s | %s) %s: %s", f.EntityID, f.Category, f.Key, f.Value))
+			keptFacts++
 		}
-		sections = append(sections, sb.String())
+		if keptFacts > 0 {
+			sections = append(sections, sb.String())
+		}
 	}
-	return strings.Join(sections, "\n\n")
+	return strings.Join(sections, "\n\n"), suppressed
 }
 
 // ProposeUnlearning scans all readable layers for direct and indirect ripple candidates.
@@ -657,6 +775,29 @@ func (vm *TenantVM) ProposeUnlearning(topic string, relatedTerms []string) []Unl
 	scanEntries(vm.l2Entries)
 	scanEntries(vm.tentative)
 
+	// Scan Exact Symbolic Facts (both direct topic/event match and indirect ripples)
+	for _, f := range vm.exactFacts {
+		if f.Retracted {
+			continue
+		}
+		kvL := strings.ToLower(f.Key + " " + f.Value + " " + f.EntityID)
+		_, fromDirectEv := directEvents[f.SourceEventID]
+		if fromDirectEv || (topicL != "" && strings.Contains(kvL, topicL)) {
+			cands = append(cands, UnlearningCandidate{
+				ItemType: "exact_fact", ItemID: f.FactID, Snippet: f.Key + ": " + f.Value, Relation: "direct_match", Confidence: 1.0,
+			})
+			continue
+		}
+		for _, rt := range ripples {
+			if strings.Contains(kvL, rt) {
+				cands = append(cands, UnlearningCandidate{
+					ItemType: "exact_fact", ItemID: f.FactID, Snippet: f.Key + ": " + f.Value, Relation: "indirect_ripple", Confidence: 0.85,
+				})
+				break
+			}
+		}
+	}
+
 	return cands
 }
 
@@ -699,7 +840,30 @@ func (vm *TenantVM) ExecuteUnlearning(topic string, approved []UnlearningCandida
 		}
 	}
 
+	// Purge any matching raw PII mappings from local PIIVault so forgotten identities
+	// leave zero residual traces in memory.
+	if vm.piiVault != nil {
+		purgeTerms := make([]string, 0, 1+len(approved))
+		if topic != "" {
+			purgeTerms = append(purgeTerms, topic)
+		}
+		for _, c := range approved {
+			if c.Snippet != "" {
+				for _, tok := range strings.Fields(c.Snippet) {
+					if strings.Contains(tok, "@") || len(tok) >= 11 {
+						purgeTerms = append(purgeTerms, tok)
+					}
+				}
+			}
+		}
+		vm.piiVault.PurgeMatching(purgeTerms)
+	}
+
 	recompiled = vm.recompileDirtyLocked()
+	vm.invalidateViewCacheLocked()
+	if vm.wal != nil && topic != "" {
+		vm.wal.Append(vm.tenantID, "unlearn", map[string]any{"topic": topic})
+	}
 	return UnlearningReport{
 		QueryTopic:        topic,
 		ShreddedEventIDs:  shredded,
@@ -754,6 +918,7 @@ func (vm *TenantVM) MigrateBaseModel(newVersion string) int {
 	for _, p := range vm.kvPages {
 		p.Dirty = true
 	}
+	vm.invalidateViewCacheLocked()
 	return len(vm.recompileDirtyLocked())
 }
 
@@ -799,6 +964,8 @@ type MultiTenantEngine struct {
 	shards           [numShards]tenantShard
 	defaultBaseModel string
 	defaultL1Budget  int
+	local7b          *Local7BConfig
+	wal              *WALStore
 }
 
 func NewMultiTenantEngine(defaultBaseModel string, defaultL1Budget int) *MultiTenantEngine {
@@ -810,6 +977,20 @@ func NewMultiTenantEngine(defaultBaseModel string, defaultL1Budget int) *MultiTe
 		e.shards[i].tenants = make(map[string]*TenantVM, 16)
 	}
 	return e
+}
+
+// SetLocal7B attaches an optional on-device 7B LLM privacy classifier to all tenants.
+func (e *MultiTenantEngine) SetLocal7B(cfg *Local7BConfig) {
+	e.local7b = cfg
+	for i := 0; i < numShards; i++ {
+		e.shards[i].mu.RLock()
+		for _, vm := range e.shards[i].tenants {
+			vm.mu.Lock()
+			vm.local7b = cfg
+			vm.mu.Unlock()
+		}
+		e.shards[i].mu.RUnlock()
+	}
 }
 
 func shardIndex(tenantID string) uint32 {
@@ -833,6 +1014,8 @@ func (e *MultiTenantEngine) GetOrCreate(tenantID string) *TenantVM {
 		return vm
 	}
 	vm = NewTenantVM(tenantID, e.defaultBaseModel, e.defaultL1Budget)
+	vm.local7b = e.local7b
+	vm.wal = e.wal
 	s.tenants[tenantID] = vm
 	return vm
 }

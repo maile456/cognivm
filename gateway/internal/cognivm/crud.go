@@ -197,12 +197,32 @@ func (vm *TenantVM) UpdateEntry(entryID string, req UpdateEntryRequest) (*Cognit
 	}
 
 	if strings.TrimSpace(req.Content) != "" {
-		entry.Content = strings.TrimSpace(req.Content)
+		newContent := strings.TrimSpace(req.Content)
+		// Re-run SPCS v1.0 Privacy Gate so editing cannot smuggle S4 critical privacy into storage!
+		assessment := DetectSemanticPrivacy(newContent, vm.local7b)
+		if assessment.Level == PrivacyS4 {
+			return nil, false
+		}
+		entry.Content = newContent
 		entry.TokenCount = EstimateTokens(entry.Content)
 		entry.ImpactMask, entry.ImpactTags = ExtractImpacts(entry.Content)
+		entry.PrivacyLevel = assessment.Level
+		entry.PrivacyDomains = assessment.Domains
+		entry.PrivacyRationale = assessment.Rationale
+		if req.EffectiveScope == nil && (assessment.Level == PrivacyS3 || assessment.Level == PrivacyS2) {
+			entry.EffectiveScope = assessment.RecommendedPolicy
+		}
 	}
 	if strings.TrimSpace(req.EntityID) != "" {
 		entry.Scope.EntityID = strings.TrimSpace(req.EntityID)
+	}
+	// Safety invariant: non-self entities MUST NEVER remain in L1 Core!
+	if entry.Scope.EntityID != "user:self" {
+		if _, inL1 := vm.l1Entries[entryID]; inL1 {
+			delete(vm.l1Entries, entryID)
+			vm.l2Entries[entryID] = entry
+			vm.markPageDirtyLocked("l1_core::user:self")
+		}
 	}
 	if req.Priority > 0 {
 		entry.Priority = req.Priority
@@ -250,34 +270,46 @@ func (vm *TenantVM) UpdateEntry(entryID string, req UpdateEntryRequest) (*Cognit
 	}
 
 	vm.recompileDirtyLocked()
+	vm.invalidateViewCacheLocked()
 	cp := *entry
 	return &cp, true
 }
 
-// DeleteEntry removes a single cognitive entry from L1, L2, or Tentative and rebuilds dirty KV pages.
+// DeleteEntry removes a single cognitive entry from L1, L2, or Tentative,
+// crypto-shreds its backing Cold Ledger events, and rebuilds dirty KV pages.
 func (vm *TenantVM) DeleteEntry(entryID string) bool {
 	vm.mu.Lock()
 	defer vm.mu.Unlock()
 
+	var target *CognitiveEntry
 	removed := false
-	if _, ok := vm.l1Entries[entryID]; ok {
+	if e, ok := vm.l1Entries[entryID]; ok {
+		target = e
 		delete(vm.l1Entries, entryID)
 		vm.markPageDirtyLocked("l1_core::user:self")
 		removed = true
 	}
 	if e, ok := vm.l2Entries[entryID]; ok {
+		target = e
 		delete(vm.l2Entries, entryID)
 		for _, tag := range e.ImpactTags {
 			vm.markPageDirtyLocked(l2PageID(e.Scope.EntityID, tag))
 		}
 		removed = true
 	}
-	if _, ok := vm.tentative[entryID]; ok {
+	if e, ok := vm.tentative[entryID]; ok {
+		target = e
 		delete(vm.tentative, entryID)
 		removed = true
 	}
 	if removed {
+		if target != nil {
+			for _, eid := range target.SourceEventIDs {
+				vm.ledger.CryptoShred(eid)
+			}
+		}
 		vm.recompileDirtyLocked()
+		vm.invalidateViewCacheLocked()
 	}
 	return removed
 }
@@ -314,6 +346,7 @@ func (vm *TenantVM) ConfirmHypothesis(entryID string, approve bool, promoteToL1 
 		}
 	}
 	vm.recompileDirtyLocked()
+	vm.invalidateViewCacheLocked()
 	cp := *e
 	return &cp, true
 }
@@ -363,6 +396,7 @@ func (vm *TenantVM) DeleteFact(factID string) bool {
 		return false
 	}
 	f.Retracted = true
+	vm.invalidateViewCacheLocked()
 	return true
 }
 

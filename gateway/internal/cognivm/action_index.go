@@ -1,7 +1,5 @@
 package cognivm
 
-import "strings"
-
 // 64-bit Bitmask Action-Impact Domains for nanosecond Hot-Path filtering.
 const (
 	ImpactGeneral            uint64 = 1 << 0
@@ -117,51 +115,125 @@ var delegationPrepositions = []string{
 	"帮我给", "替我", "给我", "给爱吃", "for my", "for a", "替", "帮",
 }
 
-// ExtractImpacts returns both the 64-bit ImpactMask and human-readable tag slice.
-func ExtractImpacts(text string) (uint64, []string) {
-	lower := strings.ToLower(text)
-	var mask uint64
-	tags := make([]string, 0, 4)
-	for _, rule := range impactRules {
-		for _, kw := range rule.keywords {
-			if strings.Contains(lower, kw) {
-				mask |= rule.bit
-				tags = append(tags, rule.name)
-				break
+// Precompiled flat byte-level DFAs and static tag lookup table for zero-alloc Hot Path.
+var (
+	impactDFA  *byteDFA
+	scopeDFA   *byteDFA
+	maskToTags [256][]string
+)
+
+const (
+	scopeBitFictional    uint64 = 1 << 0
+	scopeBitHypothetical uint64 = 1 << 1
+	scopeBitDelegation   uint64 = 1 << 2
+	// Bits 3..14 correspond to thirdPartyRules[0..11]
+	scopeThirdPartyBaseShift = 3
+)
+
+func init() {
+	// 1. Build Impact DFA
+	var impPats []struct {
+		pat string
+		bit uint64
+	}
+	for _, r := range impactRules {
+		for _, kw := range r.keywords {
+			impPats = append(impPats, struct {
+				pat string
+				bit uint64
+			}{pat: kw, bit: r.bit})
+		}
+	}
+	impactDFA = newByteDFA(impPats)
+
+	// Precompute all 256 combinations of impact tag slices (0 allocs at runtime!)
+	maskToTags[0] = []string{"general"}
+	for m := 1; m < 256; m++ {
+		var t []string
+		for _, r := range impactRules {
+			if (uint64(m) & r.bit) != 0 {
+				t = append(t, r.name)
 			}
 		}
-	}
-	if mask == 0 {
-		mask = ImpactGeneral
-		tags = append(tags, "general")
-	}
-	return mask, tags
-}
-
-// AnalyzeQueryScope detects hard Entity & Modality boundaries on the Hot Path.
-func AnalyzeQueryScope(query string) (string, Modality) {
-	lower := strings.ToLower(query)
-	for _, m := range fictionalMarkers {
-		if strings.Contains(lower, m) {
-			return "entity:fictional", ModalityFictional
+		if len(t) == 0 {
+			t = []string{"general"}
 		}
+		maskToTags[m] = t
+	}
+
+	// 2. Build Scope DFA
+	var scPats []struct {
+		pat string
+		bit uint64
+	}
+	for _, m := range fictionalMarkers {
+		scPats = append(scPats, struct {
+			pat string
+			bit uint64
+		}{pat: m, bit: scopeBitFictional})
 	}
 	for _, m := range hypotheticalMarkers {
-		if strings.Contains(lower, m) {
-			return "user:self", ModalityHypothetical
-		}
+		scPats = append(scPats, struct {
+			pat string
+			bit uint64
+		}{pat: m, bit: scopeBitHypothetical})
 	}
-	hasDelegation := false
 	for _, p := range delegationPrepositions {
-		if strings.Contains(lower, p) {
-			hasDelegation = true
-			break
-		}
+		scPats = append(scPats, struct {
+			pat string
+			bit uint64
+		}{pat: p, bit: scopeBitDelegation})
 	}
-	for _, r := range thirdPartyRules {
-		if strings.Contains(lower, r.marker) &&
-			(hasDelegation || strings.Contains(lower, "给"+r.marker) || strings.Contains(lower, "for my "+r.marker)) {
-			return r.entityID, ModalityThirdParty
+	for idx, r := range thirdPartyRules {
+		bit := uint64(1) << (scopeThirdPartyBaseShift + uint(idx))
+		scPats = append(scPats, struct {
+			pat string
+			bit uint64
+		}{pat: r.marker, bit: bit})
+		// Also include explicit "给"+marker / "for my "+marker so single-pass handles them cleanly
+		scPats = append(scPats, struct {
+			pat string
+			bit uint64
+		}{pat: "给" + r.marker, bit: bit | scopeBitDelegation})
+		scPats = append(scPats, struct {
+			pat string
+			bit uint64
+		}{pat: "for my " + r.marker, bit: bit | scopeBitDelegation})
+	}
+	scopeDFA = newByteDFA(scPats)
+}
+
+// ExtractImpacts returns both the 64-bit ImpactMask and human-readable tag slice
+// using a single O(N) zero-allocation byte-level Aho-Corasick DFA pass.
+func ExtractImpacts(text string) (uint64, []string) {
+	mask := impactDFA.MatchMask(text)
+	if mask == 0 {
+		return ImpactGeneral, maskToTags[0]
+	}
+	return mask, maskToTags[mask&0xFF]
+}
+
+// AnalyzeQueryScope detects hard Entity & Modality boundaries on the Hot Path
+// in a single O(N) zero-allocation byte-level DFA pass.
+func AnalyzeQueryScope(query string) (string, Modality) {
+	m := scopeDFA.MatchMask(query)
+	if m == 0 {
+		return "user:self", ModalityReal
+	}
+	if (m & scopeBitFictional) != 0 {
+		return "entity:fictional", ModalityFictional
+	}
+	if (m & scopeBitHypothetical) != 0 {
+		return "user:self", ModalityHypothetical
+	}
+	if (m & scopeBitDelegation) != 0 {
+		tpBits := m >> scopeThirdPartyBaseShift
+		if tpBits != 0 {
+			for idx, r := range thirdPartyRules {
+				if (tpBits & (uint64(1) << uint(idx))) != 0 {
+					return r.entityID, ModalityThirdParty
+				}
+			}
 		}
 	}
 	return "user:self", ModalityReal

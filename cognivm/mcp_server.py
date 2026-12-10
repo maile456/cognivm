@@ -33,6 +33,12 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
             "properties": {
                 "query": {"type": "string", "description": "User query or current task description."},
                 "entity_override": {"type": "string", "description": "Optional explicit entity ID."},
+                "exposure_context": {
+                    "type": "string",
+                    "enum": ["private_solo", "public_screen", "proactive_push"],
+                    "default": "private_solo",
+                    "description": "Anti-Social-Death exposure context gate.",
+                },
             },
             "required": ["query"],
         },
@@ -91,6 +97,11 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
                     "type": "array",
                     "items": {"type": "string"},
                     "description": "Optional indirect ripple keywords to prune together.",
+                },
+                "dry_run": {
+                    "type": "boolean",
+                    "default": False,
+                    "description": "If true, preview affected candidates without shredding.",
                 },
             },
             "required": ["topic"],
@@ -208,24 +219,46 @@ class CogniVMMCPServer:
                         "user_notice": a.user_notice,
                     }
             elif name == "memory_record_fact":
-                fact = self.vm.record_exact_fact(
-                    str(args["key"]),
-                    str(args["value"]),
-                    entity_id=str(args.get("entity_id", "user:self")),
-                    category=str(args.get("category", "general")),
-                )
-                payload = {"fact_id": fact.fact_id, "key": fact.key, "value": fact.value}
+                key_str = str(args["key"])
+                val_str = str(args["value"])
+                a = self.detector.detect(f"{key_str}: {val_str}")
+                if a.level == PrivacyLevel.S4_CRITICAL_FORBIDDEN:
+                    payload = {
+                        "stored": False,
+                        "routed_to": "blocked_s4_privacy",
+                        "privacy_level": a.level.value,
+                        "user_notice": a.user_notice,
+                    }
+                else:
+                    fact = self.vm.record_exact_fact(
+                        key_str,
+                        val_str,
+                        entity_id=str(args.get("entity_id", "user:self")),
+                        category=str(args.get("category", "general")),
+                    )
+                    payload = {"stored": True, "fact_id": fact.fact_id, "key": fact.key, "value": fact.value}
             elif name == "memory_unlearn":
                 topic = str(args["topic"])
                 related = args.get("related_terms") or []
                 cands = self.vm.propose_unlearning(topic, related_terms=related)
-                rep = self.vm.execute_unlearning(topic, cands)
-                payload = {
-                    "shredded_events": len(rep.shredded_event_ids),
-                    "removed_entries": len(rep.removed_entry_ids),
-                    "recompiled_pages": len(rep.recompiled_page_ids),
-                    "elapsed_ms": round(rep.elapsed_ms, 3),
-                }
+                if bool(args.get("dry_run", False)):
+                    payload = {
+                        "dry_run": True,
+                        "candidate_count": len(cands),
+                        "candidates": [
+                            {"item_type": c.item_type, "item_id": c.item_id, "relation": c.relation}
+                            for c in cands
+                        ],
+                    }
+                else:
+                    rep = self.vm.execute_unlearning(topic, cands)
+                    payload = {
+                        "dry_run": False,
+                        "shredded_events": len(rep.shredded_event_ids),
+                        "removed_entries": len(rep.removed_entry_ids),
+                        "recompiled_pages": len(rep.recompiled_page_ids),
+                        "elapsed_ms": round(rep.elapsed_ms, 3),
+                    }
             elif name == "memory_stats":
                 payload = self.vm.stats()
             else:

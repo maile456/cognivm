@@ -186,35 +186,39 @@ Point any OpenAI-compatible client's `Base URL` to `http://localhost:8080/v1`:
 
 ```bash
 cd gateway
-go run ./cmd/cognivm-gateway -addr :8080 -upstream-url https://api.openai.com/v1
-# Optional: attach local Ollama 7B for Stage-2 semantic privacy detection
-# go run ./cmd/cognivm-gateway -addr :8080 -upstream-url https://api.openai.com/v1 -local-7b-url http://127.0.0.1:11434/v1
+go run ./cmd/cognivm-gateway \
+  -addr :8080 \
+  -upstream-url https://api.openai.com/v1 \
+  -local-llm-url http://127.0.0.1:11434/v1 \
+  -local-llm-model qwen2.5:7b \
+  -data-dir ./cognivm_data
 ```
 
 Every `POST /v1/chat/completions` request deterministically passes through:
-1. **SPCS v1.0 Semantic Privacy Gate** (S4 critical privacy like minor reproductive health is `NEVER_STORE`)
-2. **Bidirectional Local PII Vault Tokenization** (`lin@example.com → <EMAIL_1>`, `13800138000 → <PHONE_1>` before leaving your device, seamlessly restored locally on cloud reply)
-3. **Anti-Social-Death Exposure Gate** (`private_solo` / `public_screen` / `proactive_push`) + SSE streaming with `X-CogniVM-Privacy-Level` and `X-CogniVM-PII-Masked-Count` audit headers.
+1. **SPCS v1.0 Semantic Privacy Gate** (S4 critical privacy is `NEVER_STORE`, never written to memory or WAL)
+2. **Hybrid Local-Cloud Physical Routing** — S3/S4 turns are physically hijacked to `-local-llm-url` so **zero bytes** of high-sensitivity text leave your device (`X-CogniVM-Routing-Target: local_private_llm`)
+3. **Bidirectional Local PII Vault Tokenization** — masks explicit PII across string messages, multimodal arrays, and `tool_calls` before cloud forwarding, with **chunk-boundary-safe SSE stream detokenization** on reply
+4. **Anti-Social-Death Exposure & TTL Gate** + **Append-Only WAL Persistence** (`-data-dir`) + SSRF protection & optional `-api-key` auth.
 
 ---
 
-## Go Multi-Tenant Gateway (1.2M+ QPS)
+## Go Multi-Tenant Gateway (8.2M+ QPS · Zero-Alloc Hot Path)
 
 For high-concurrency production workloads serving tens of thousands of simultaneous users/agents, CogniVM ships a **zero-dependency Go 1.25 multi-tenant gateway** (`gateway/`):
 
-* **256-Shard Lock-Striped Tenant Registry** — FNV-1a sharding + per-tenant `sync.RWMutex` fast-path reads eliminate global lock contention across CPU cores.
-* **Hardware-Accelerated AES-256-GCM Crypto-Shredding** — Native AES-NI per-event encryption with nanosecond key destruction.
-* **64-Bit Bitmask Action-Impact Routing** — Single-instruction bitwise `AND` filtering on the Hot Path.
+* **Zero-Alloc Byte-Level Aho-Corasick DFA** — Flat `[256]int32` state transition tables with inline ASCII case-folding evaluate 170+ impact/privacy rules in a single O(N) pass (`119 ns/op · 0 B/op`).
+* **Lock-Free RCU Pre-Rendered View Cache** — `atomic.Pointer` copy-on-write snapshots deliver **`59.2 ns/op` (`0 B/op · 0 allocs/op`)** concurrent hot-path recalls (**156.9× faster** than baseline).
+* **256-Shard Lock-Striped Registry + Append-Only WAL** — FNV-1a sharding + durable JSONL WAL persistence (`-data-dir`) + hardware-accelerated AES-256-GCM Crypto-Shredding.
 
 ### Measured 16-Core Multi-Tenant Stress Benchmark (`go run ./cmd/bench`)
 
 | Metric | Measured Result |
 | :--- | :--- |
 | **Active Concurrent Tenants** | **`10,000`** isolated Tenant VMs |
-| **Encrypted Seeding Throughput** | `20,000` AES-256-GCM events + KV warm in **`273 ms`** (~73K writes/s) |
-| **Memory Footprint** | **`132.2 MiB`** total heap (**`13.5 KiB / tenant`**) |
-| **Concurrent Hot-Path Throughput** | **`1,205,892 QPS`** (`200,000` recalls in `166 ms` across 32 goroutines) |
-| **Hot-Path Latency (P99)** | **`0.54 ms`** (`543.6 μs`) · Race-detector clean (`go test -race ./...`) |
+| **Encrypted Seeding Throughput** | `20,000` AES-256-GCM events + KV warm in **`220 ms`** (~91K writes/s) |
+| **Memory Footprint** | **`201.3 MiB`** total heap (**`20.6 KiB / tenant`**) |
+| **Concurrent Hot-Path Throughput** | **`8,222,704 QPS`** (`200,000` recalls in `24 ms` across 32 goroutines) |
+| **Concurrent Recall Micro-Bench** | **`59.22 ns/op · 0 B/op · 0 allocs/op`** (156.9× speedup) |
 
 ### Run the Go Gateway
 
