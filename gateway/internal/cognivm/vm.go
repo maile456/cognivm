@@ -55,9 +55,10 @@ type TenantVM struct {
 	l1Entries  map[string]*CognitiveEntry
 	l2Entries  map[string]*CognitiveEntry
 	tentative  map[string]*CognitiveEntry
-	exactFacts map[string]*ExactFact
-	scratchpad map[string][]*ScratchpadEntry
-	kvPages    map[string]*CompiledKVPage
+	exactFacts        map[string]*ExactFact
+	scratchpad        map[string][]*ScratchpadEntry
+	kvPages           map[string]*CompiledKVPage
+	supersededHistory []SupersedeRecord
 
 	evictionCount  int
 	kvCompilations int
@@ -211,7 +212,7 @@ func (vm *TenantVM) Ingest(req IngestRequest) IngestResponse {
 		routed = "explicit_opt_in_s3"
 	}
 	if status == StatusConfirmed {
-		vm.supersedeConflictingLocked(req.Content, req.EntityID)
+		vm.supersedeConflictingLocked(entry.EntryID, req.Content, req.EntityID)
 		if req.HardConstraint && req.EntityID == "user:self" && assessment.Level != PrivacyS2 {
 			if entry.Priority < 2.0 {
 				entry.Priority = 2.0
@@ -289,7 +290,7 @@ func bigramOverlapCount(a, b map[string]struct{}) int {
 	return hits
 }
 
-func (vm *TenantVM) supersedeConflictingLocked(newContent, entityID string) int {
+func (vm *TenantVM) supersedeConflictingLocked(newEntryID, newContent, entityID string) int {
 	low := strings.ToLower(newContent)
 	updateMarkers := []string{
 		"改为", "换成", "迁移到", "弃用", "不再", "改口", "搬到", "定居",
@@ -322,9 +323,20 @@ func (vm *TenantVM) supersedeConflictingLocked(newContent, entityID string) int 
 		return shared >= 4 || float64(shared)/float64(minLen) >= 0.22
 	}
 
+	now := time.Now().UnixMilli()
 	removed := 0
 	for id, e := range vm.l1Entries {
 		if e.Scope.EntityID == entityID && isSuperseding(e.Content) {
+			vm.supersededHistory = append(vm.supersededHistory, SupersedeRecord{
+				RecordID:    NewID("sup"),
+				TimestampMs: now,
+				EntityID:    entityID,
+				OldEntry:    *e,
+				OldTier:     TierL1Core,
+				NewEntryID:  newEntryID,
+				NewContent:  strings.TrimSpace(newContent),
+				Reason:      "写时冲突覆盖 (L1)",
+			})
 			delete(vm.l1Entries, id)
 			vm.markPageDirtyLocked("l1_core::user:self")
 			removed++
@@ -332,12 +344,25 @@ func (vm *TenantVM) supersedeConflictingLocked(newContent, entityID string) int 
 	}
 	for id, e := range vm.l2Entries {
 		if e.Scope.EntityID == entityID && isSuperseding(e.Content) {
+			vm.supersededHistory = append(vm.supersededHistory, SupersedeRecord{
+				RecordID:    NewID("sup"),
+				TimestampMs: now,
+				EntityID:    entityID,
+				OldEntry:    *e,
+				OldTier:     TierL2Paged,
+				NewEntryID:  newEntryID,
+				NewContent:  strings.TrimSpace(newContent),
+				Reason:      "写时冲突覆盖 (L2)",
+			})
 			delete(vm.l2Entries, id)
 			for _, tag := range e.ImpactTags {
 				vm.markPageDirtyLocked(l2PageID(e.Scope.EntityID, tag))
 			}
 			removed++
 		}
+	}
+	if len(vm.supersededHistory) > 100 {
+		vm.supersededHistory = vm.supersededHistory[len(vm.supersededHistory)-100:]
 	}
 	return removed
 }

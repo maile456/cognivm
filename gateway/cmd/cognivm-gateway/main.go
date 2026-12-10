@@ -296,6 +296,54 @@ func main() {
 		writeJSON(w, http.StatusOK, map[string]bool{"deleted": ok})
 	})
 
+	// Enhanced Memory Features: Import/Export, Graph, Consolidation, Timeline Rollback, Live Chat Playground
+	mux.HandleFunc("POST /v1/tenants/{tenant}/import", func(w http.ResponseWriter, r *http.Request) {
+		var req cognivm.ImportRequest
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+			return
+		}
+		vm := engine.GetOrCreate(r.PathValue("tenant"))
+		writeJSON(w, http.StatusOK, vm.ImportMemories(req))
+	})
+
+	mux.HandleFunc("GET /v1/tenants/{tenant}/export", func(w http.ResponseWriter, r *http.Request) {
+		vm := engine.GetOrCreate(r.PathValue("tenant"))
+		format := r.URL.Query().Get("format")
+		expCtx := r.URL.Query().Get("exposure")
+		writeJSON(w, http.StatusOK, vm.ExportMemories(format, expCtx))
+	})
+
+	mux.HandleFunc("GET /v1/tenants/{tenant}/graph", func(w http.ResponseWriter, r *http.Request) {
+		vm := engine.GetOrCreate(r.PathValue("tenant"))
+		writeJSON(w, http.StatusOK, vm.BuildGraph())
+	})
+
+	mux.HandleFunc("POST /v1/tenants/{tenant}/consolidate", func(w http.ResponseWriter, r *http.Request) {
+		vm := engine.GetOrCreate(r.PathValue("tenant"))
+		writeJSON(w, http.StatusOK, vm.Consolidate())
+	})
+
+	mux.HandleFunc("POST /v1/tenants/{tenant}/timeline/{id}/rollback", func(w http.ResponseWriter, r *http.Request) {
+		vm := engine.GetOrCreate(r.PathValue("tenant"))
+		rec, ok := vm.RollbackTimeline(r.PathValue("id"))
+		if !ok {
+			writeJSON(w, http.StatusNotFound, map[string]string{"error": "timeline record not found"})
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"ok": true, "record": rec})
+	})
+
+	mux.HandleFunc("POST /v1/tenants/{tenant}/playground/chat", func(w http.ResponseWriter, r *http.Request) {
+		var req cognivm.PlaygroundChatRequest
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+			return
+		}
+		vm := engine.GetOrCreate(r.PathValue("tenant"))
+		writeJSON(w, http.StatusOK, vm.PlaygroundChat(req, proxyCfg, engine.Shield()))
+	})
+
 	// Zero-Ripple Unlearning & Base Model Migration
 	mux.HandleFunc("POST /v1/tenants/{tenant}/unlearn/propose", func(w http.ResponseWriter, r *http.Request) {
 		var req struct {

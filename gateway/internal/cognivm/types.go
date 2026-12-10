@@ -102,6 +102,24 @@ type ScratchpadEntry struct {
 	Endorsed   bool     `json:"endorsed"`
 }
 
+type EntryRevision struct {
+	Content   string `json:"content"`
+	EditedAt  int64  `json:"edited_at_ms"`
+	Reason    string `json:"reason"`
+}
+
+type SupersedeRecord struct {
+	RecordID       string         `json:"record_id"`
+	TimestampMs    int64          `json:"timestamp_ms"`
+	EntityID       string         `json:"entity_id"`
+	OldEntry       CognitiveEntry `json:"old_entry"`
+	OldTier        MemoryTier     `json:"old_tier"`
+	NewEntryID     string         `json:"new_entry_id"`
+	NewContent     string         `json:"new_content"`
+	Reason         string         `json:"reason"`
+	RolledBack     bool           `json:"rolled_back"`
+}
+
 type CognitiveEntry struct {
 	EntryID            string               `json:"entry_id"`
 	Content            string               `json:"content"`
@@ -115,6 +133,8 @@ type CognitiveEntry struct {
 	EffectiveScope     EffectiveScopePolicy `json:"effective_scope"`
 	SourceEventIDs     []string             `json:"source_event_ids"`
 	ReinforcementCount int                  `json:"reinforcement_count"`
+	AccessCount        int                  `json:"access_count"`
+	Revisions          []EntryRevision      `json:"revisions,omitempty"`
 	Priority           float64              `json:"priority"`
 	TokenCount         int                  `json:"token_count"`
 	LastAccessedMs     int64                `json:"last_accessed_ms"`

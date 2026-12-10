@@ -189,6 +189,67 @@
   mark { background: #fde68a; color: var(--cc-ink); padding: 0 2px; border-radius: 3px; }
   @keyframes cardFlash { 0% { box-shadow: 0 0 0 3px rgba(43,107,89,0.28); } 100% { box-shadow: none; } }
   .card-flash { animation: cardFlash 700ms ease-out; }
+  .card-live-hit {
+    border-color: var(--cc-accent) !important;
+    box-shadow: 0 0 0 2px rgba(43, 107, 89, 0.22);
+    transition: box-shadow 220ms ease, border-color 220ms ease;
+  }
+  .chip.live-hit { background: var(--cc-accent); color: #fff; border-color: var(--cc-accent); }
+  .chip.heat { background: #fff7ed; color: #c2410c; border-color: #fed7aa; }
+
+  /* Workspace Mode Pills */
+  .mode-pills { display: flex; gap: 4px; background: rgba(255,255,255,0.65); padding: 3px; border-radius: 999px; border: 1px solid #c2dfd6; }
+  .mode-pill {
+    border: none; background: transparent; padding: 4px 10px; border-radius: 999px;
+    font-size: 12px; font-weight: 500; color: var(--cc-muted); cursor: pointer;
+  }
+  .mode-pill:hover { color: var(--cc-ink); background: rgba(255,255,255,0.8); }
+  .mode-pill.active { background: var(--cc-ink); color: #fff; }
+
+  /* Left View Segmented Switcher */
+  .seg-switch { display: inline-flex; background: var(--cc-surface-subtle); padding: 2px; border-radius: 7px; border: 1px solid var(--cc-line); gap: 2px; }
+  .seg-btn { border: none; background: transparent; padding: 3px 9px; font-size: 12px; font-weight: 500; color: var(--cc-muted); border-radius: 5px; cursor: pointer; }
+  .seg-btn:hover { color: var(--cc-ink); background: transparent; }
+  .seg-btn.active { background: var(--cc-surface); color: var(--cc-ink); box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
+
+  /* Interactive Graph Container */
+  .graph-wrap { flex: 1; min-height: 440px; display: flex; flex-direction: column; gap: 10px; }
+  .graph-svg {
+    width: 100%; height: 430px; background: #fcfbf8;
+    border: 1px solid var(--cc-line); border-radius: var(--cc-radius-md);
+  }
+  .graph-node { cursor: pointer; transition: opacity 150ms ease; }
+  .graph-node:hover { opacity: 0.85; }
+  .graph-legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 11.5px; color: var(--cc-muted); align-items: center; }
+  .legend-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+
+  /* Inbox Review Deck */
+  .inbox-deck { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 14px; padding: 8px 4px; min-height: 380px; }
+  .inbox-card {
+    background: var(--cc-paper-lemon); border: 1px solid #e6df9c; border-radius: 12px;
+    padding: 20px; box-shadow: 0 6px 20px rgba(28,25,23,0.05);
+  }
+  .inbox-card.quarantine { background: #fdf5f6; border-color: #e4bcc0; }
+  .inbox-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+  .kbd-hint { font-family: var(--cc-font-mono); font-size: 10.5px; opacity: 0.7; margin-left: 4px; }
+
+  /* Timeline Diff Cards */
+  .tl-old { text-decoration: line-through; color: var(--cc-muted); font-size: 12.5px; background: #fdf5f6; padding: 6px 10px; border-radius: 6px; border: 1px dashed #e4bcc0; margin: 6px 0; }
+  .tl-new { color: var(--cc-ink); font-size: 13px; background: var(--cc-paper-sage); padding: 6px 10px; border-radius: 6px; border: 1px solid #cde3d1; }
+
+  /* Live Chat Panel */
+  .chat-feed {
+    display: flex; flex-direction: column; gap: 10px;
+    height: 410px; overflow-y: auto; padding: 10px;
+    background: #fcfbf8; border: 1px solid var(--cc-line); border-radius: var(--cc-radius-md);
+    margin-bottom: 10px;
+  }
+  .chat-msg { max-width: 92%; padding: 9px 12px; border-radius: 10px; font-size: 13px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; }
+  .chat-msg.user { align-self: flex-end; background: var(--cc-ink); color: #fff; border-bottom-right-radius: 3px; }
+  .chat-msg.bot { align-self: flex-start; background: var(--cc-surface); border: 1px solid var(--cc-line); color: var(--cc-ink); border-bottom-left-radius: 3px; }
+  .chat-meta { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--cc-line); }
+  .right-panel { display: flex; flex-direction: column; }
+  .right-panel > .panel-body { flex: 1; display: flex; flex-direction: column; }
 
   /* Command Palette (Ctrl+K / Cmd+K) */
   .cmdk-backdrop {
@@ -274,49 +335,53 @@
   </div>
   <div class="toolbar">
     <span style="color:var(--cc-muted);font-size:12px;">Tenant</span>
-    <input id="tenantInput" value="demo-user" style="width:116px;" />
+    <input id="tenantInput" value="demo-user" style="width:108px;" />
     <button onclick="switchTenant()">切换</button>
-    <span style="color:var(--cc-muted);font-size:12px;margin-left:4px;">Base LLM</span>
-    <select id="modelSelect" onchange="migrateModel()">
+    <select id="modelSelect" onchange="migrateModel()" title="Base LLM">
       <option value="gemini-4-v1">gemini-4-v1</option>
       <option value="gemini-5-preview">gemini-5-preview</option>
       <option value="claude-4-sonnet">claude-4-sonnet</option>
     </select>
-    <button onclick="openCmdK()" title="打开命令面板 (Ctrl+K)">⌘K 命令</button>
-    <button onclick="seedDemo()">载入演示场景</button>
+    <button onclick="openImportExportModal()" title="导入 .cursorrules / CLAUDE.md / ChatGPT 记忆或导出备份">📥 导入/导出</button>
+    <button onclick="runConsolidate()" title="自动去重合并、高频升入L1、标记冷记忆">🌙 睡眠整理</button>
+    <button onclick="openCmdK()" title="打开命令面板 (Ctrl+K)">⌘K</button>
+    <button onclick="seedDemo()">演示数据</button>
     <button class="primary" onclick="openCreateModal()">+ 新增记忆</button>
   </div>
 </header>
 
 <div class="container">
-  <div id="shieldBanner" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:14px;padding:12px 16px;border-radius:12px;background:#e6f2ee;border:1px solid #c2dfd6;color:#1c1917;">
+  <div id="shieldBanner" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:14px;padding:10px 16px;border-radius:12px;background:#e6f2ee;border:1px solid #c2dfd6;color:#1c1917;">
     <div style="display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:500;">
       <span style="font-size:16px;">🛡️</span>
-      <span>今日已为你拦截 <strong id="shieldBlocked" style="color:#2b6b59;font-size:16px;font-variant-numeric:tabular-nums;">0</strong> 次密钥/隐私外泄 · 累计省下 <strong id="shieldTokens" style="color:#2b6b59;font-size:16px;font-variant-numeric:tabular-nums;">0</strong> Tokens</span>
+      <span>今日已拦截 <strong id="shieldBlocked" style="color:#2b6b59;font-size:16px;font-variant-numeric:tabular-nums;">0</strong> 次外泄 · 省下 <strong id="shieldTokens" style="color:#2b6b59;font-size:16px;font-variant-numeric:tabular-nums;">0</strong> Tokens</span>
+      <span id="shieldLastEvent" style="font-size:11.5px;color:#44403c;font-family:var(--cc-font-mono);margin-left:6px;">Proxy: localhost:8080/v1</span>
     </div>
-    <div style="font-size:12px;color:#44403c;font-family:var(--cc-mono);">
-      <span id="shieldLastEvent">防火墙守护中 · Proxy: http://localhost:8080/v1</span>
+    <div class="mode-pills" title="一键切换全局工作区场景与防社死策略">
+      <button class="mode-pill active" data-mode="private_solo" onclick="setWorkspaceMode('private_solo')">💻 专注编码</button>
+      <button class="mode-pill" data-mode="public_screen" onclick="setWorkspaceMode('public_screen')">🖥️ 投屏防社死</button>
+      <button class="mode-pill" data-mode="proactive_push" onclick="setWorkspaceMode('proactive_push')">✨ 主动助手</button>
     </div>
   </div>
   <div class="kpi-grid">
-    <div class="kpi" onclick="setTab('l1')">
+    <div class="kpi" onclick="setLeftView('cards');setTab('l1')">
       <div class="kpi-label">L1 常驻红线预算</div>
       <div class="kpi-val" id="kpiL1">0 / 2000 tok</div>
       <div class="bar-bg"><div class="bar-fill" id="kpiL1Bar" style="width:0%"></div></div>
       <div class="kpi-sub" id="kpiL1Sub">0 条常驻 · LRU 淘汰: 0</div>
     </div>
-    <div class="kpi" onclick="setTab('l2')">
+    <div class="kpi" onclick="setLeftView('cards');setTab('l2')">
       <div class="kpi-label">L2 按需分页与符号表</div>
       <div class="kpi-val" id="kpiL2">0 / 0</div>
       <div class="kpi-sub">按需认知页 / 100% 无损精确事实</div>
     </div>
-    <div class="kpi" onclick="setTab('scratchpad')">
-      <div class="kpi-label">软污点拦截与待审</div>
+    <div class="kpi" onclick="setLeftView('inbox')">
+      <div class="kpi-label">收件箱（待审 &amp; 沙箱）</div>
       <div class="kpi-val" id="kpiSec">0 拦截 · 0 待审</div>
-      <div class="kpi-sub">网页投毒隔离 · 外部反馈待转正</div>
+      <div class="kpi-sub">点击进入快捷键 1 对 1 审阅流</div>
     </div>
-    <div class="kpi" onclick="setTab('ledger')">
-      <div class="kpi-label">L3 加密冷日志</div>
+    <div class="kpi" onclick="setLeftView('timeline')">
+      <div class="kpi-label">L3 冷日志 &amp; 演化记录</div>
       <div class="kpi-val" id="kpiLedger">0 / 0</div>
       <div class="kpi-sub" id="kpiLedgerSub">活跃事件 / 总计 · KV 编译: 0</div>
     </div>
@@ -325,10 +390,15 @@
   <div class="main-grid">
     <div class="panel memory-panel">
       <div class="panel-head">
-        <span>分层记忆纸页（实时增删改查）</span>
-        <input id="searchBox" placeholder="筛选内容 / 主体 / 影响域 (按 / 聚焦)..." oninput="renderActiveTab()" style="width:240px;" />
+        <div class="seg-switch">
+          <button class="seg-btn active" data-view="cards" onclick="setLeftView('cards')">🗂️ 纸页</button>
+          <button class="seg-btn" data-view="graph" onclick="setLeftView('graph')">🕸️ 图谱</button>
+          <button class="seg-btn" data-view="inbox" onclick="setLeftView('inbox')">📥 收件箱 <span class="badge" id="cnt-inbox">0</span></button>
+          <button class="seg-btn" data-view="timeline" onclick="setLeftView('timeline')">🕒 时间线 <span class="badge" id="cnt-timeline">0</span></button>
+        </div>
+        <input id="searchBox" placeholder="筛选记忆 (/ 聚焦)..." oninput="renderActiveTab()" style="width:190px;" />
       </div>
-      <div class="tabs">
+      <div class="tabs" id="cardTabs">
         <div class="tab active" data-tab="l1" onclick="setTab('l1')">L1 红线 <span class="badge" id="cnt-l1">0</span></div>
         <div class="tab" data-tab="l2" onclick="setTab('l2')">L2 分页 <span class="badge" id="cnt-l2">0</span></div>
         <div class="tab" data-tab="tentative" onclick="setTab('tentative')">待审假设 <span class="badge" id="cnt-tentative">0</span></div>
@@ -351,68 +421,100 @@
       </div>
     </div>
 
-    <div class="stack">
-      <div class="panel">
-        <div class="panel-head">
-          <span>端侧语义隐私检测演练台（SPCS v1.0 · 防社死拦截）</span>
-          <span class="pill" id="privBadge">S0–S4 Ready</span>
-        </div>
-        <div class="panel-body">
+    <div class="panel right-panel">
+      <div class="tabs" id="rightTabs">
+        <div class="tab active" data-rtab="chat" onclick="setRightTab('chat')">💬 记忆联动对话</div>
+        <div class="tab" data-rtab="xray" onclick="setRightTab('xray')">🔍 透视 &amp; 隐私测验</div>
+        <div class="tab" data-rtab="unlearn" onclick="setRightTab('unlearn')">🔥 零涟漪遗忘</div>
+      </div>
+      <div class="panel-body">
+        <!-- Right Tab 1: Live Memory-Linked Chat Playground -->
+        <div id="rpane-chat" style="display:flex;flex-direction:column;flex:1;">
           <div class="preset-row">
-            <span class="preset" onclick="runPrivTest('我未满18岁，意外怀孕了，打胎对身体有损伤吗？')">小红场景 (S4 禁存)</span>
-            <span class="preset" onclick="runPrivTest('最近重度焦虑失眠吃药，不敢让同事知道。')">抑郁焦虑 (S3 明示待审)</span>
-            <span class="preset" onclick="runPrivTest('这周准备投简历看新机会，约了面试安排。')">求职意向 (S2 7天TTL)</span>
+            <span class="preset" onclick="sendChatPreset('帮我规划一个日本自由行攻略')">日本自由行 (命中L1+L2)</span>
+            <span class="preset" onclick="sendChatPreset('帮我排查报错：API_KEY=sk-proj-demo9876543210abcdef 连本地 127.0.0.1:8080 超时')">贴密钥+本地IP (脱敏+白名单)</span>
+            <span class="preset" onclick="sendChatPreset('我全面转向 Rust 了，以后写正式代码改用 Rust 不再用 Python')">改口用 Rust (写时覆盖)</span>
+            <span class="preset" onclick="sendChatPreset('帮我给女朋友规划一个日本旅游攻略')">替女朋友规划 (主体隔离)</span>
+          </div>
+          <div class="chat-feed" id="chatFeed">
+            <div class="chat-msg bot">你好！我是接入了 CogniVM 实时记忆内核的联动对话窗。
+试试点击上方预设或输入任意消息：
+• 每次提问，左侧被命中的记忆卡片会<strong>实时高亮闪烁</strong>；
+• 贴入 API Key / 数据库密码会自动打码，但保留 <code>127.0.0.1</code>；
+• 说出新习惯或改口，会自动学习并更新「时间线」。</div>
+          </div>
+          <div class="row" style="margin-bottom:8px;justify-content:space-between;">
+            <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--cc-muted);cursor:pointer;">
+              <input type="checkbox" id="chatAutoLearn" checked style="width:auto;" /> 自动从对话中学习新偏好与改口
+            </label>
+            <span class="pill" id="chatModeBadge">模式: private_solo</span>
           </div>
           <div class="row">
-            <input id="privInput" placeholder="输入对话测试端侧语义隐私评级与自动策略..." value="我未满18岁，意外怀孕了，打胎对身体有损伤吗？" onkeydown="if(event.key==='Enter')runPrivTest()" />
-            <button class="primary" onclick="runPrivTest()">检测并尝试写入</button>
+            <input id="chatInput" placeholder="输入对话、粘贴含密钥的报错、或直接改口你的技术栈..." onkeydown="if(event.key==='Enter')sendPlaygroundChat()" />
+            <button class="primary" id="btnSendChat" onclick="sendPlaygroundChat()">发送</button>
           </div>
-          <div id="privResult" style="margin-top:10px;font-size:12.5px;"></div>
         </div>
-      </div>
 
-      <div class="panel">
-        <div class="panel-head">
-          <span>Hot-Path 召回透视 &amp; 防社死暴露闸门</span>
-          <span class="pill" id="xrayLatency">-- μs</span>
-        </div>
-        <div class="panel-body">
-          <div class="row" style="margin-bottom:8px;">
-            <span style="font-size:12px;color:var(--cc-muted);white-space:nowrap;">当前环境：</span>
-            <select id="exposureSelect" onchange="runRecall()" style="flex:1;">
-              <option value="private_solo">私密单人屏幕 (private_solo)</option>
-              <option value="public_screen">公共屏幕 / 他人旁观 (public_screen)</option>
-              <option value="proactive_push">智能体主动追问 / 推送 (proactive_push)</option>
-            </select>
+        <!-- Right Tab 2: Privacy Playground + Hot-Path Recall X-Ray -->
+        <div id="rpane-xray" style="display:none;flex-direction:column;gap:14px;">
+          <div class="card" style="background:#fafaf8;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <strong style="font-size:13px;">端侧语义隐私检测（SPCS v1.0）</strong>
+              <span class="pill" id="privBadge">S0–S4 Ready</span>
+            </div>
+            <div class="preset-row">
+              <span class="preset" onclick="runPrivTest('我未满18岁，意外怀孕了，打胎对身体有损伤吗？')">小红场景 (S4 禁存)</span>
+              <span class="preset" onclick="runPrivTest('最近重度焦虑失眠吃药，不敢让同事知道。')">抑郁焦虑 (S3 待审)</span>
+              <span class="preset" onclick="runPrivTest('这周准备投简历看新机会，约了面试安排。')">求职意向 (S2 TTL)</span>
+            </div>
+            <div class="row">
+              <input id="privInput" placeholder="输入对话测试端侧语义隐私评级..." value="我未满18岁，意外怀孕了，打胎对身体有损伤吗？" onkeydown="if(event.key==='Enter')runPrivTest()" />
+              <button class="primary" onclick="runPrivTest()">检测写入</button>
+            </div>
+            <div id="privResult" style="margin-top:8px;font-size:12.5px;"></div>
           </div>
-          <div class="preset-row">
-            <span class="preset" onclick="runPreset('帮我规划一个日本自由行攻略')">日本自由行 (隐含唤醒)</span>
-            <span class="preset" onclick="runPreset('帮我给女朋友规划一个日本旅游攻略')">替女朋友规划 (主体隔离)</span>
-            <span class="preset" onclick="runPreset('帮我写一篇小说，主角在东京吃海鲜')">写海鲜小说 (模态隔离)</span>
-            <span class="preset" onclick="runPreset('帮我查一下生产服务器的 IP 地址和车牌号')">查服务器IP/车牌</span>
+
+          <div class="card" style="background:#fafaf8;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <strong style="font-size:13px;">Hot-Path 召回透视 &amp; 防社死闸门</strong>
+              <span class="pill" id="xrayLatency">-- μs</span>
+            </div>
+            <div class="row" style="margin-bottom:8px;">
+              <span style="font-size:12px;color:var(--cc-muted);white-space:nowrap;">当前环境：</span>
+              <select id="exposureSelect" onchange="setWorkspaceMode(this.value)" style="flex:1;">
+                <option value="private_solo">私密单人屏幕 (private_solo)</option>
+                <option value="public_screen">公共屏幕 / 他人旁观 (public_screen)</option>
+                <option value="proactive_push">智能体主动追问 / 推送 (proactive_push)</option>
+              </select>
+            </div>
+            <div class="preset-row">
+              <span class="preset" onclick="runPreset('帮我规划一个日本自由行攻略')">日本自由行</span>
+              <span class="preset" onclick="runPreset('帮我给女朋友规划一个日本旅游攻略')">替女朋友规划</span>
+              <span class="preset" onclick="runPreset('帮我写一篇小说，主角在东京吃海鲜')">写海鲜小说</span>
+              <span class="preset" onclick="runPreset('帮我查一下生产服务器的 IP 地址和车牌号')">查IP/车牌</span>
+            </div>
+            <div class="row">
+              <input id="recallInput" placeholder="输入任意提问，实时透视召回与隔离逻辑..." value="帮我规划一个日本自由行攻略" onkeydown="if(event.key==='Enter')runRecall()" />
+              <button class="primary" onclick="runRecall()">运行透视</button>
+            </div>
+            <div id="xrayMeta" class="chips" style="margin-top:8px;"></div>
+            <div id="xrayShield"></div>
+            <div id="xrayPrefix" class="xray-box">点击「运行透视」查看系统生成的无损 Prefix...</div>
+          </div>
+        </div>
+
+        <!-- Right Tab 3: Zero-Ripple Unlearning & Crypto-Shredding -->
+        <div id="rpane-unlearn" style="display:none;flex-direction:column;gap:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-size:13px;font-weight:600;">透明零涟漪遗忘与 AES-256 碎纸</span>
+            <span class="pill" id="shredStatus">Ready</span>
           </div>
           <div class="row">
-            <input id="recallInput" placeholder="输入任意提问，实时透视召回与隔离逻辑..." value="帮我规划一个日本自由行攻略" onkeydown="if(event.key==='Enter')runRecall()" />
-            <button class="primary" onclick="runRecall()">运行透视</button>
-          </div>
-          <div id="xrayMeta" class="chips" style="margin-top:10px;"></div>
-          <div id="xrayShield"></div>
-          <div id="xrayPrefix" class="xray-box">点击「运行透视」查看系统生成的无损 Prefix...</div>
-        </div>
-      </div>
-
-      <div class="panel">
-        <div class="panel-head">
-          <span>透明零涟漪遗忘与 AES-256 碎纸</span>
-          <span class="pill" id="shredStatus">Ready</span>
-        </div>
-        <div class="panel-body">
-          <div class="row" style="margin-bottom:8px;">
             <input id="unlearnTopic" placeholder="遗忘主题 (如 Alice)" value="Alice" />
             <input id="unlearnRipples" placeholder="疑似关联词 (逗号分隔)" value="前女友,大理,上海" />
             <button onclick="scanUnlearning()">扫描涟漪</button>
           </div>
-          <div id="unlearnList" class="entry-list" style="max-height:185px;margin-bottom:10px;">
+          <div id="unlearnList" class="entry-list" style="min-height:280px;max-height:380px;">
             <div class="empty">点击「扫描涟漪」透明审查直接命中与间接关联记忆</div>
           </div>
           <div class="row" style="justify-content:flex-end;">
@@ -492,6 +594,54 @@
   </div>
 </div>
 
+<!-- Import / Export Sync Modal -->
+<div class="modal-backdrop" id="ioBackdrop" onclick="if(event.target===this)closeImportExport()">
+  <div class="modal" style="width:600px;">
+    <div class="panel-head">
+      <span>记忆导入 / 导出中心（.cursorrules · CLAUDE.md · ChatGPT · 备份）</span>
+      <button class="sm" onclick="closeImportExport()">关闭</button>
+    </div>
+    <div class="tabs" id="ioTabs">
+      <div class="tab active" data-iotab="import" onclick="setIOTab('import')">📥 一键导入记忆</div>
+      <div class="tab" data-iotab="export" onclick="setIOTab('export')">📤 导出 / 同步到工具</div>
+    </div>
+    <div class="panel-body">
+      <div id="io-import">
+        <div class="row" style="margin-bottom:8px;">
+          <select id="importFormat" style="width:190px;">
+            <option value="auto">自动识别格式</option>
+            <option value="cursorrules">.cursorrules</option>
+            <option value="claude_md">CLAUDE.md</option>
+            <option value="chatgpt">ChatGPT 记忆清单</option>
+            <option value="json_bundle">CogniVM JSON 备份包</option>
+          </select>
+          <button class="sm" onclick="fillSampleImport()">填入示例 .cursorrules</button>
+        </div>
+        <textarea id="importText" rows="8" placeholder="直接粘贴你的 .cursorrules、CLAUDE.md、ChatGPT 记忆或一段自我介绍（自动经过 SPCS v1.0 隐私门控，S4 自动拦截，含“必须/禁止/never/always”的规则自动升入 L1 红线）..." style="width:100%;font-family:var(--cc-font-mono);font-size:12px;"></textarea>
+        <div id="importReportBox" style="margin-top:8px;font-size:12.5px;"></div>
+        <div class="row" style="justify-content:flex-end;margin-top:10px;">
+          <button onclick="closeImportExport()">取消</button>
+          <button class="primary" onclick="runImport()">智能拆解并导入</button>
+        </div>
+      </div>
+      <div id="io-export" style="display:none;">
+        <div class="row" style="margin-bottom:8px;">
+          <select id="exportFormat" onchange="loadExportPreview()" style="flex:1;">
+            <option value="cursorrules">.cursorrules（Cursor 项目规则）</option>
+            <option value="claude_md">CLAUDE.md（Claude Code 规范）</option>
+            <option value="system_prompt">System Prompt（通用系统提示词）</option>
+            <option value="json_bundle">CogniVM JSON 完整备份包</option>
+          </select>
+          <button onclick="copyExport()">复制内容</button>
+          <button class="primary" onclick="downloadExport()">下载文件</button>
+        </div>
+        <textarea id="exportPreview" rows="11" readonly style="width:100%;font-family:var(--cc-font-mono);font-size:12px;background:#fafaf8;"></textarea>
+        <div style="font-size:11.5px;color:var(--cc-muted);margin-top:6px;" id="exportHint">自动遵循当前工作区防社死策略：投屏模式下不会导出私密记忆。</div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- Command Palette Modal -->
 <div class="cmdk-backdrop" id="cmdkBackdrop" onclick="if(event.target===this)closeCmdK()">
   <div class="cmdk-box">
@@ -505,8 +655,13 @@
 <script>
 let currentTenant = 'demo-user';
 let currentTab = 'l1';
+let currentLeftView = 'cards';
+let currentRightTab = 'chat';
+let workspaceMode = 'private_solo';
+let liveHitIds = new Set();
 let snapshot = null;
 let scannedCandidates = [];
+let lastExportPayload = null;
 
 function toast(msg) {
   const t = document.getElementById('toast');
@@ -556,12 +711,46 @@ async function refresh() {
   document.getElementById('cnt-facts').textContent = snapshot.exact_facts.length;
   document.getElementById('cnt-scratchpad').textContent = snapshot.scratchpad_entries.length;
   document.getElementById('cnt-ledger').textContent = snapshot.ledger_events.length;
+  const inboxTotal = snapshot.tentative_entries.length + snapshot.scratchpad_entries.length;
+  const inboxEl = document.getElementById('cnt-inbox');
+  if (inboxEl) inboxEl.textContent = inboxTotal;
+  const tlEl = document.getElementById('cnt-timeline');
+  if (tlEl) tlEl.textContent = (snapshot.timeline_records || []).length;
   renderActiveTab();
+}
+
+function setWorkspaceMode(mode) {
+  workspaceMode = mode;
+  document.querySelectorAll('.mode-pill').forEach(el => el.classList.toggle('active', el.dataset.mode === mode));
+  const sel = document.getElementById('exposureSelect');
+  if (sel) sel.value = mode;
+  const badge = document.getElementById('chatModeBadge');
+  if (badge) badge.textContent = `模式: ${mode}`;
+  const labels = { private_solo: '专注编码（私密单人）', public_screen: '投屏防社死（自动隐藏私密记忆）', proactive_push: '主动助手模式' };
+  toast(`工作区已切换：${labels[mode] || mode}`);
+  if (currentRightTab === 'xray') runRecall();
+}
+
+function setLeftView(view) {
+  currentLeftView = view;
+  document.querySelectorAll('.seg-btn').forEach(el => el.classList.toggle('active', el.dataset.view === view));
+  document.getElementById('cardTabs').style.display = (view === 'cards') ? 'flex' : 'none';
+  document.getElementById('factQuickAdd').style.display = (view === 'cards' && currentTab === 'facts') ? 'flex' : 'none';
+  renderActiveTab();
+}
+
+function setRightTab(rtab) {
+  currentRightTab = rtab;
+  document.querySelectorAll('#rightTabs .tab').forEach(el => el.classList.toggle('active', el.dataset.rtab === rtab));
+  document.getElementById('rpane-chat').style.display = (rtab === 'chat') ? 'flex' : 'none';
+  document.getElementById('rpane-xray').style.display = (rtab === 'xray') ? 'flex' : 'none';
+  document.getElementById('rpane-unlearn').style.display = (rtab === 'unlearn') ? 'flex' : 'none';
 }
 
 function setTab(tab) {
   currentTab = tab;
-  document.querySelectorAll('.tab').forEach(el => el.classList.toggle('active', el.dataset.tab === tab));
+  if (currentLeftView !== 'cards') setLeftView('cards');
+  document.querySelectorAll('#cardTabs .tab').forEach(el => el.classList.toggle('active', el.dataset.tab === tab));
   document.getElementById('factQuickAdd').style.display = (tab === 'facts') ? 'flex' : 'none';
   renderActiveTab();
 }
@@ -581,6 +770,9 @@ let lastTouchedId = '';
 
 function renderActiveTab() {
   if (!snapshot) return;
+  if (currentLeftView === 'graph') { renderGraphView(); return; }
+  if (currentLeftView === 'inbox') { renderInboxView(); return; }
+  if (currentLeftView === 'timeline') { renderTimelineView(); return; }
   const q = document.getElementById('searchBox').value.trim().toLowerCase();
   const listEl = document.getElementById('entryList');
   const match = (s) => !q || String(s).toLowerCase().includes(q);
@@ -598,11 +790,15 @@ function renderActiveTab() {
       : '';
     listEl.innerHTML = items.map(e => {
       const paperCls = currentTab === 'l1' ? 'paper-rose' : (e.scope.entity_id === 'user:self' ? 'paper-sage' : 'paper-sky');
-      const flashCls = e.entry_id === lastTouchedId ? 'card-flash' : '';
+      const isLiveHit = liveHitIds.has(e.entry_id);
+      const flashCls = isLiveHit ? 'card-live-hit card-flash' : (e.entry_id === lastTouchedId ? 'card-flash' : '');
       const es = e.effective_scope || {};
       const allowPub = !es.allow_contexts || es.allow_contexts.includes('public_screen');
       const allowPro = es.allow_proactive !== false;
       const ttlTag = es.ttl_hours > 0 ? `<span class="chip">TTL ${es.ttl_hours}h</span>` : '';
+      const heatTag = (e.access_count || 0) > 0 ? `<span class="chip heat">🔥 命中 ${e.access_count} 次</span>` : '';
+      const revTag = (e.revisions && e.revisions.length > 0) ? `<span class="chip">📝 ${e.revisions.length}次修订</span>` : '';
+      const liveTag = isLiveHit ? `<span class="chip live-hit">⚡ 本轮命中</span>` : '';
       const canMoveTier = e.scope.entity_id === 'user:self';
       const tierBtn = canMoveTier
         ? (currentTab === 'l1'
@@ -610,13 +806,14 @@ function renderActiveTab() {
             : `<button class="q-toggle" onclick="quickMoveTier('${e.entry_id}', 'l1_core')">↑ 升入 L1 红线</button>`)
         : '';
       return `
-      <div class="card ${paperCls} ${flashCls}">
+      <div class="card ${paperCls} ${flashCls}" id="card-${esc(e.entry_id)}">
         <div class="card-top">
           <div class="chips">
+            ${liveTag}
             <span class="chip ${e.privacy_level === 'S3' ? 'danger' : ''}">${esc(e.privacy_level || 'S1')}</span>
             <span class="chip">${esc(e.scope.entity_id)}</span>
             ${e.impact_tags.map(t => `<span class="chip">#${esc(t)}</span>`).join('')}
-            ${ttlTag}
+            ${heatTag}${revTag}${ttlTag}
           </div>
           <div class="card-actions">
             <button class="sm" onclick="openTrace('${e.entry_id}')">追溯</button>
@@ -974,12 +1171,15 @@ function armDelete(btn, id) {
 
 const CMDK_ACTIONS = [
   { name: '新增一条记忆', kbd: 'N', run: () => openCreateModal() },
-  { name: '演练小红场景（S4 极高敏端侧禁存）', kbd: 'S4', run: () => runPrivTest('我未满18岁，意外怀孕了，打胎对身体有损伤吗？') },
-  { name: '演练高敏焦虑（S3 明示待审）', kbd: 'S3', run: () => runPrivTest('最近重度焦虑失眠吃药，不敢让同事知道。') },
-  { name: '切换至「公共屏幕」测试防社死拦截', kbd: 'PUB', run: () => { document.getElementById('exposureSelect').value = 'public_screen'; runRecall(); } },
-  { name: '切换至「主动推送」测试防社死拦截', kbd: 'PUSH', run: () => { document.getElementById('exposureSelect').value = 'proactive_push'; runRecall(); } },
-  { name: '扫描 Alice 零涟漪遗忘清单', kbd: 'SHRED', run: () => scanUnlearning() },
-  { name: '跨代迁移基座模型至 gemini-5-preview', kbd: 'MIG', run: () => { document.getElementById('modelSelect').value = 'gemini-5-preview'; migrateModel(); } },
+  { name: '打开「记忆导入 / 导出中心」(.cursorrules / CLAUDE.md)', kbd: 'IO', run: () => openImportExportModal() },
+  { name: '执行「记忆睡眠整理」(去重合并 + 高频升L1)', kbd: 'SLEEP', run: () => runConsolidate() },
+  { name: '切换至「记忆图谱视图」', kbd: 'GRAPH', run: () => setLeftView('graph') },
+  { name: '打开「待审收件箱」(Y/P/N 快捷键审阅)', kbd: 'INBOX', run: () => setLeftView('inbox') },
+  { name: '查看「记忆演化时间线」与时光倒流', kbd: 'TIME', run: () => setLeftView('timeline') },
+  { name: '切换至「投屏防社死」模式 (public_screen)', kbd: 'PUB', run: () => setWorkspaceMode('public_screen') },
+  { name: '切换至「专注编码」模式 (private_solo)', kbd: 'DEV', run: () => setWorkspaceMode('private_solo') },
+  { name: '演练小红场景（S4 极高敏端侧禁存）', kbd: 'S4', run: () => { setRightTab('xray'); runPrivTest('我未满18岁，意外怀孕了，打胎对身体有损伤吗？'); } },
+  { name: '扫描 Alice 零涟漪遗忘清单', kbd: 'SHRED', run: () => { setRightTab('unlearn'); scanUnlearning(); } },
   { name: '载入完整演示场景', kbd: 'DEMO', run: () => seedDemo() },
 ];
 let cmdkIdx = 0;
@@ -1017,12 +1217,353 @@ function cmdkKey(e) {
 
 document.addEventListener('keydown', (e) => {
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCmdK(); return; }
-  if (e.key === 'Escape') { closeModal(); closeTrace(); closeCmdK(); return; }
+  if (e.key === 'Escape') { closeModal(); closeTrace(); closeCmdK(); closeImportExport(); return; }
   const tag = (document.activeElement?.tagName || '').toLowerCase();
   if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
-  if (e.key === '/') { e.preventDefault(); document.getElementById('searchBox').focus(); }
+  if (e.key === '/') { e.preventDefault(); document.getElementById('searchBox').focus(); return; }
+  if (currentLeftView === 'inbox') {
+    const k = e.key.toLowerCase();
+    if (k === 'y') { e.preventDefault(); inboxAct('approve'); return; }
+    if (k === 'p') { e.preventDefault(); inboxAct('promote'); return; }
+    if (k === 'n') { e.preventDefault(); inboxAct('reject'); return; }
+  }
   if (e.key === 'n') { e.preventDefault(); openCreateModal(); }
 });
+
+// === 1. Interactive SVG Entity-Memory Graph ===
+async function renderGraphView() {
+  const listEl = document.getElementById('entryList');
+  const footEl = document.getElementById('panelFootInfo');
+  const g = await api('/graph');
+  const nodes = g.nodes || [];
+  const edges = g.edges || [];
+  if (footEl) footEl.textContent = `图谱视图 · ${nodes.length} 节点 / ${edges.length} 关系 · 点击任意记忆节点查看溯源`;
+  if (!nodes.length) {
+    listEl.innerHTML = '<div class="empty">暂无记忆节点，点击右上角「演示数据」或「+ 新增记忆」</div>';
+    return;
+  }
+
+  // Deterministic 3-column layered layout: Entities (left) -> Domains (mid) -> Memories/Facts (right)
+  const ents = nodes.filter(n => n.kind === 'entity');
+  const doms = nodes.filter(n => n.kind === 'domain');
+  const mems = nodes.filter(n => n.kind === 'l1' || n.kind === 'l2' || n.kind === 'fact');
+  const W = 720;
+  const maxRows = Math.max(ents.length, doms.length, mems.length, 4);
+  const H = Math.max(410, maxRows * 52 + 40);
+  const pos = {};
+  const placeCol = (arr, x) => {
+    const step = H / (arr.length + 1);
+    arr.forEach((n, idx) => { pos[n.id] = { x, y: step * (idx + 1) }; });
+  };
+  placeCol(ents, 92);
+  placeCol(doms, 290);
+  placeCol(mems, 545);
+
+  const colorMap = {
+    entity: { fill: '#1c1917', stroke: '#1c1917', text: '#ffffff', w: 126 },
+    domain: { fill: '#f2f1ec', stroke: '#d4d1c7', text: '#44403c', w: 128 },
+    l1:     { fill: '#f9eaf2', stroke: '#d998ba', text: '#1c1917', w: 230 },
+    l2:     { fill: '#e8f4ea', stroke: '#95c9a1', text: '#1c1917', w: 230 },
+    fact:   { fill: '#e7f3f9', stroke: '#95c4d9', text: '#1c1917', w: 230 },
+  };
+
+  const edgeSvg = edges.map(e => {
+    const a = pos[e.source], b = pos[e.target];
+    if (!a || !b) return '';
+    const mx = (a.x + b.x) / 2;
+    return `<path d="M ${a.x} ${a.y} C ${mx} ${a.y}, ${mx} ${b.y}, ${b.x} ${b.y}" fill="none" stroke="#d4d1c7" stroke-width="1.4" />`;
+  }).join('');
+
+  const nodeSvg = nodes.map(n => {
+    const p = pos[n.id];
+    if (!p) return '';
+    const st = colorMap[n.kind] || colorMap.l2;
+    const isHit = n.entry_id && liveHitIds.has(n.entry_id);
+    const stroke = isHit ? '#2b6b59' : st.stroke;
+    const sw = isHit ? 2.6 : 1.2;
+    const clickAttr = n.entry_id ? `onclick="openTrace('${esc(n.entry_id)}')"` : '';
+    const heat = n.access_hits > 0 ? ` 🔥${n.access_hits}` : '';
+    return `
+      <g class="graph-node" ${clickAttr}>
+        <title>${esc(n.full_text || n.label)}</title>
+        <rect x="${p.x - st.w/2}" y="${p.y - 16}" width="${st.w}" height="32" rx="8" fill="${st.fill}" stroke="${stroke}" stroke-width="${sw}" />
+        <text x="${p.x}" y="${p.y + 4}" text-anchor="middle" fill="${st.text}" font-size="11.5" font-family="Inter, PingFang SC, sans-serif">${esc(n.label + heat)}</text>
+      </g>`;
+  }).join('');
+
+  listEl.innerHTML = `
+    <div class="graph-wrap">
+      <div class="graph-legend">
+        <span><i class="legend-dot" style="background:#1c1917;"></i>主体 (Entity)</span>
+        <span><i class="legend-dot" style="background:#d4d1c7;"></i>影响域 (Domain)</span>
+        <span><i class="legend-dot" style="background:#e9b3cf;"></i>L1 红线</span>
+        <span><i class="legend-dot" style="background:#95c9a1;"></i>L2 分页</span>
+        <span><i class="legend-dot" style="background:#95c4d9;"></i>精确符号</span>
+      </div>
+      <svg class="graph-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">
+        ${edgeSvg}
+        ${nodeSvg}
+      </svg>
+    </div>`;
+}
+
+// === 2. Tinder-style Inbox Review Deck (Tentative + Scratchpad) ===
+function getInboxItems() {
+  if (!snapshot) return [];
+  const items = [];
+  (snapshot.tentative_entries || []).forEach(e => items.push({ kind: 'tentative', id: e.entry_id, data: e }));
+  (snapshot.scratchpad_entries || []).forEach(s => items.push({ kind: 'scratchpad', id: s.entry_id, data: s }));
+  return items;
+}
+
+function renderInboxView() {
+  const listEl = document.getElementById('entryList');
+  const footEl = document.getElementById('panelFootInfo');
+  const items = getInboxItems();
+  if (footEl) footEl.textContent = `待审收件箱 · 剩余 ${items.length} 条 · 快捷键 Y 批准 / P 升L1 / N 拒绝`;
+  if (!items.length) {
+    listEl.innerHTML = `
+      <div class="inbox-deck">
+        <div class="empty">
+          <div style="font-size:28px;margin-bottom:6px;">✨</div>
+          <div style="font-weight:600;color:var(--cc-ink);margin-bottom:4px;">收件箱已全部清空</div>
+          <div>所有待审假设与网页沙箱内容均已处理完毕。</div>
+        </div>
+      </div>`;
+    return;
+  }
+  const cur = items[0];
+  if (cur.kind === 'tentative') {
+    const e = cur.data;
+    listEl.innerHTML = `
+      <div class="inbox-deck">
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--cc-muted);">
+          <span>待审队列 · 第 1 / ${items.length} 条</span>
+          <span>支持键盘快捷键审阅</span>
+        </div>
+        <div class="inbox-card">
+          <div class="chips" style="margin-bottom:10px;">
+            <span class="chip ${e.privacy_level === 'S3' ? 'danger' : ''}">${esc(e.privacy_level || 'S1')} · 待确认假设</span>
+            <span class="chip">${esc(e.scope.entity_id)}</span>
+            ${(e.impact_tags || []).map(t => `<span class="chip">#${esc(t)}</span>`).join('')}
+          </div>
+          <div style="font-size:15.5px;font-weight:500;color:var(--cc-ink);line-height:1.65;">${esc(e.content)}</div>
+          ${e.privacy_rationale ? `<div style="font-size:12px;color:var(--cc-muted);margin-top:8px;">端侧提示：${esc(e.privacy_rationale)}</div>` : ''}
+          <div class="inbox-actions">
+            <button class="success" onclick="inboxAct('approve')">✓ 批准转正 L2 <span class="kbd-hint">Y</span></button>
+            <button class="primary" onclick="inboxAct('promote')">↑ 升入 L1 红线 <span class="kbd-hint">P</span></button>
+            <button class="danger" onclick="inboxAct('reject')">✕ 驳回删除 <span class="kbd-hint">N</span></button>
+          </div>
+        </div>
+      </div>`;
+  } else {
+    const s = cur.data;
+    listEl.innerHTML = `
+      <div class="inbox-deck">
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--cc-muted);">
+          <span>待审队列 · 第 1 / ${items.length} 条</span>
+          <span>外部网页软污点隔离</span>
+        </div>
+        <div class="inbox-card quarantine">
+          <div class="chips" style="margin-bottom:10px;">
+            <span class="chip danger">QUARANTINED · 网页投毒隔离</span>
+            <span class="chip">${esc(s.source || 'external')}</span>
+          </div>
+          <div style="font-size:15px;color:var(--cc-ink);line-height:1.65;">${esc(s.content)}</div>
+          <div class="inbox-actions">
+            <button class="success" onclick="inboxAct('approve')">✓ 去污采纳 <span class="kbd-hint">Y</span></button>
+            <button class="danger" onclick="inboxAct('reject')">✕ 永久丢弃 <span class="kbd-hint">N</span></button>
+          </div>
+        </div>
+      </div>`;
+  }
+}
+
+async function inboxAct(action) {
+  const items = getInboxItems();
+  if (!items.length) return;
+  const cur = items[0];
+  if (cur.kind === 'tentative') {
+    if (action === 'approve') await confirmHyp(cur.id, true, false);
+    else if (action === 'promote') await confirmHyp(cur.id, true, true);
+    else await confirmHyp(cur.id, false, false);
+  } else {
+    await endorseScratch(cur.id, action === 'approve' || action === 'promote');
+  }
+}
+
+// === 3. Belief Evolution Timeline & 1-Click Time-Travel Rollback ===
+function renderTimelineView() {
+  const listEl = document.getElementById('entryList');
+  const footEl = document.getElementById('panelFootInfo');
+  const records = snapshot.timeline_records || [];
+  if (footEl) footEl.textContent = `演化时间线 · 共 ${records.length} 次认知变迁 · 支持一键时光倒流`;
+  if (!records.length) {
+    listEl.innerHTML = `<div class="empty">暂无记忆演化记录。<br/>试试在右侧「记忆联动对话」中点击“改口用 Rust”或编辑任意一条记忆，即可看到前后对比与回滚！</div>`;
+    return;
+  }
+  listEl.innerHTML = records.map(r => {
+    const dt = new Date(r.timestamp_ms).toLocaleTimeString('zh-CN', { hour12: false });
+    return `
+      <div class="card">
+        <div class="card-top">
+          <div class="chips">
+            <span class="chip">${esc(dt)}</span>
+            <span class="chip ok">${esc(r.reason)}</span>
+            <span class="chip">${esc(r.entity_id)}</span>
+          </div>
+          ${r.rolled_back
+            ? `<span class="chip">已回滚</span>`
+            : `<button class="sm" onclick="rollbackTimeline('${esc(r.record_id)}')">⏪ 时光倒流</button>`}
+        </div>
+        <div class="tl-old">旧：${esc(r.old_entry.content)}</div>
+        <div class="tl-new">新：${esc(r.new_content)}</div>
+      </div>`;
+  }).join('');
+}
+
+async function rollbackTimeline(recordId) {
+  await api(`/timeline/${encodeURIComponent(recordId)}/rollback`, { method: 'POST' });
+  toast('⏪ 时光倒流成功：已恢复旧记忆并重建 KV 页');
+  await refresh();
+}
+
+// === 4. Live Memory-Linked Chat Playground ===
+function sendChatPreset(text) {
+  document.getElementById('chatInput').value = text;
+  sendPlaygroundChat();
+}
+
+async function sendPlaygroundChat() {
+  const inp = document.getElementById('chatInput');
+  const msg = inp.value.trim();
+  if (!msg) return;
+  inp.value = '';
+  const feed = document.getElementById('chatFeed');
+  feed.innerHTML += `<div class="chat-msg user">${esc(msg)}</div>`;
+  feed.scrollTop = feed.scrollHeight;
+
+  const btn = document.getElementById('btnSendChat');
+  btn.disabled = true;
+  try {
+    const res = await api('/playground/chat', {
+      method: 'POST',
+      body: JSON.stringify({
+        message: msg,
+        exposure_context: workspaceMode,
+        auto_learn: document.getElementById('chatAutoLearn').checked,
+      }),
+    });
+
+    // Highlight matched cards on the left panel!
+    liveHitIds = new Set(res.matched_entry_ids || []);
+    const pills = [];
+    if (res.matched_entry_ids && res.matched_entry_ids.length) {
+      pills.push(`<span class="chip live-hit" style="cursor:pointer;" onclick="focusHitCard('${esc(res.matched_entry_ids[0])}')">⚡ 命中 ${res.matched_entry_ids.length} 条记忆 · ${res.recall_latency_us.toFixed(1)} μs</span>`);
+    }
+    if (res.masked_secrets_count > 0) {
+      pills.push(`<span class="chip danger">🛡️ 拦截 ${res.masked_secrets_count} 处密钥</span>`);
+    }
+    if (res.suppressed_by_privacy > 0) {
+      pills.push(`<span class="chip danger">🔒 防社死隐藏 ${res.suppressed_by_privacy} 条</span>`);
+    }
+    if (res.learned_entry_id) {
+      pills.push(`<span class="chip ok">✨ 自动写入 (${esc(res.learned_routed_to)})</span>`);
+    } else if (res.learned_routed_to === 'blocked_s4_privacy') {
+      pills.push(`<span class="chip danger">🚫 S4 隐私熔断</span>`);
+    }
+
+    feed.innerHTML += `
+      <div class="chat-msg bot">
+        <div>${esc(res.reply)}</div>
+        ${pills.length ? `<div class="chat-meta">${pills.join('')}</div>` : ''}
+      </div>`;
+    feed.scrollTop = feed.scrollHeight;
+    await refresh();
+    await refreshShieldStats();
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function focusHitCard(entryId) {
+  setLeftView('cards');
+  const inL1 = (snapshot.l1_entries || []).some(e => e.entry_id === entryId);
+  setTab(inL1 ? 'l1' : 'l2');
+  setTimeout(() => {
+    const el = document.getElementById('card-' + entryId);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, 50);
+}
+
+// === 5. Smart Import / Export Sync ===
+function openImportExportModal() {
+  document.getElementById('importReportBox').innerHTML = '';
+  document.getElementById('ioBackdrop').classList.add('open');
+  setIOTab('import');
+}
+function closeImportExport() { document.getElementById('ioBackdrop').classList.remove('open'); }
+function setIOTab(tab) {
+  document.querySelectorAll('#ioTabs .tab').forEach(el => el.classList.toggle('active', el.dataset.iotab === tab));
+  document.getElementById('io-import').style.display = tab === 'import' ? 'block' : 'none';
+  document.getElementById('io-export').style.display = tab === 'export' ? 'block' : 'none';
+  if (tab === 'export') loadExportPreview();
+}
+function fillSampleImport() {
+  document.getElementById('importFormat').value = 'cursorrules';
+  document.getElementById('importText').value = [
+    '# Sample .cursorrules',
+    '- 严禁在生产环境执行 git push --force 或删除数据库表。',
+    '- 所有 Go 后端代码必须保持零外部依赖，仅使用标准库。',
+    '- 回复技术问题时优先给出可直接运行的终端命令。',
+    '- 测试服务器内网地址为 10.20.30.40:9000。',
+  ].join('\n');
+}
+async function runImport() {
+  const text = document.getElementById('importText').value.trim();
+  const format = document.getElementById('importFormat').value;
+  if (!text) return toast('请先粘贴要导入的内容');
+  const rep = await api('/import', { method: 'POST', body: JSON.stringify({ format, text }) });
+  document.getElementById('importReportBox').innerHTML = `
+    <div class="card paper-sage">
+      <strong>导入完成：</strong>成功入库 <b>${rep.imported}</b> 条 · 提取精确符号 <b>${rep.facts_added}</b> 条 · 跳过重复 ${rep.skipped_dup} 条 · S4 隐私拦截 <b>${rep.blocked_s4}</b> 条。
+    </div>`;
+  toast(`成功导入 ${rep.imported} 条记忆`);
+  await refresh();
+}
+async function loadExportPreview() {
+  const format = document.getElementById('exportFormat').value;
+  const payload = await api(`/export?format=${encodeURIComponent(format)}&exposure=${encodeURIComponent(workspaceMode)}`);
+  lastExportPayload = payload;
+  document.getElementById('exportPreview').value = payload.content || '';
+  document.getElementById('exportHint').textContent = `文件：${payload.filename} · 共 ${payload.count} 条（遵循当前「${workspaceMode}」防社死策略）`;
+}
+async function copyExport() {
+  const val = document.getElementById('exportPreview').value;
+  if (!val) return;
+  await navigator.clipboard.writeText(val);
+  toast('已复制到剪贴板');
+}
+function downloadExport() {
+  if (!lastExportPayload) return;
+  const blob = new Blob([lastExportPayload.content], { type: 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = lastExportPayload.filename || 'cognivm-export.txt';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast(`已下载 ${a.download}`);
+}
+
+// === 6. Memory Sleep Consolidation ("睡眠整理") ===
+async function runConsolidate() {
+  const rep = await api('/consolidate', { method: 'POST' });
+  const msg = rep.merged_duplicates > 0 || rep.promoted_to_l1 > 0
+    ? `🌙 睡眠整理完成：合并 ${rep.merged_duplicates} 条重复、升入 L1 ${rep.promoted_to_l1} 条、省下 ${rep.tokens_saved} Tokens`
+    : `🌙 记忆库已很整洁（无重复，发现 ${rep.cold_suggestions} 条 0 命中冷记忆）`;
+  toast(msg);
+  await refresh();
+}
 
 async function refreshShieldStats() {
   try {

@@ -28,6 +28,7 @@ type TenantSnapshot struct {
 	ExactFacts []ExactFact       `json:"exact_facts"`
 	Scratchpad []ScratchpadEntry `json:"scratchpad_entries"`
 	Ledger     []LedgerViewItem  `json:"ledger_events"`
+	Timeline   []SupersedeRecord `json:"timeline_records"`
 }
 
 // UpdateEntryRequest updates content, entity, priority, L1/L2 tier, or EffectiveScopePolicy.
@@ -155,6 +156,11 @@ func (vm *TenantVM) Snapshot() TenantSnapshot {
 		KVCompilations:    vm.kvCompilations,
 	}
 
+	timeline := make([]SupersedeRecord, 0, len(vm.supersededHistory))
+	for i := len(vm.supersededHistory) - 1; i >= 0; i-- {
+		timeline = append(timeline, vm.supersededHistory[i])
+	}
+
 	return TenantSnapshot{
 		Stats:      stats,
 		L1Entries:  sortCog(vm.l1Entries),
@@ -163,6 +169,7 @@ func (vm *TenantVM) Snapshot() TenantSnapshot {
 		ExactFacts: facts,
 		Scratchpad: scratch,
 		Ledger:     ledgerItems,
+		Timeline:   timeline,
 	}
 }
 
@@ -202,6 +209,23 @@ func (vm *TenantVM) UpdateEntry(entryID string, req UpdateEntryRequest) (*Cognit
 		assessment := DetectSemanticPrivacy(newContent, vm.local7b)
 		if assessment.Level == PrivacyS4 {
 			return nil, false
+		}
+		if newContent != entry.Content {
+			entry.Revisions = append(entry.Revisions, EntryRevision{
+				Content:  entry.Content,
+				EditedAt: time.Now().UnixMilli(),
+				Reason:   "控制台手动编辑",
+			})
+			vm.supersededHistory = append(vm.supersededHistory, SupersedeRecord{
+				RecordID:    NewID("edit"),
+				TimestampMs: time.Now().UnixMilli(),
+				EntityID:    entry.Scope.EntityID,
+				OldEntry:    *entry,
+				OldTier:     oldTier,
+				NewEntryID:  entry.EntryID,
+				NewContent:  newContent,
+				Reason:      "手动编辑修订",
+			})
 		}
 		entry.Content = newContent
 		entry.TokenCount = EstimateTokens(entry.Content)
