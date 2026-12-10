@@ -9,5 +9,6 @@ build/
 venv/
 *.db
 *.sqlite3
+*.exe
 .DS_Store
 Thumbs.db
