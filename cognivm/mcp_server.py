@@ -1,0 +1,293 @@
+"""Zero-Dependency Standard MCP Server (JSON-RPC 2.0 over stdio) for CogniVM.
+
+Plug directly into Cursor, Claude Desktop, Claude Code, Gemini CLI, Windsurf,
+VS Code Copilot, Cline, or Antigravity with zero external dependencies:
+
+    python -m cognivm.mcp_server --db ~/.cognivm/memory.db
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+from typing import Any, Dict, List, Optional
+
+from .engine import CogniVM
+from .privacy import OnDevicePrivacyDetector, PrivacyLevel
+from .types import TrustTier
+
+PROTOCOL_VERSION = "2024-11-05"
+SERVER_INFO = {"name": "cognivm", "version": "0.5.0"}
+
+TOOLS_SCHEMA: List[Dict[str, Any]] = [
+    {
+        "name": "memory_recall",
+        "description": (
+            "Recall privacy-governed user memory (L1 Core hard constraints, L2 Action-Impact "
+            "pages, and lossless Exact Symbolic Facts) with hard Entity/Modality isolation."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "query": {"type": "string", "description": "User query or current task description."},
+                "entity_override": {"type": "string", "description": "Optional explicit entity ID."},
+            },
+            "required": ["query"],
+        },
+    },
+    {
+        "name": "memory_ingest",
+        "description": (
+            "Store a user preference or constraint after passing the SPCS v1.0 On-Device "
+            "Semantic Privacy Gate. S4 critical privacy (e.g. minor reproductive health, "
+            "self-harm, passwords) is automatically hard-blocked (NEVER_STORE)."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "content": {"type": "string", "description": "Memory content to evaluate and store."},
+                "entity_id": {"type": "string", "default": "user:self"},
+                "hard_constraint": {"type": "boolean", "default": False},
+                "immediate_confirm": {"type": "boolean", "default": True},
+            },
+            "required": ["content"],
+        },
+    },
+    {
+        "name": "memory_privacy_check",
+        "description": "Evaluate text against the SPCS v1.0 Semantic Privacy Standard (S0-S4) without storing.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "text": {"type": "string", "description": "Utterance to classify."},
+            },
+            "required": ["text"],
+        },
+    },
+    {
+        "name": "memory_record_fact",
+        "description": "Record a 100% lossless high-entropy exact symbolic fact (IP, port, plate, date, amount).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "key": {"type": "string"},
+                "value": {"type": "string"},
+                "category": {"type": "string", "default": "general"},
+                "entity_id": {"type": "string", "default": "user:self"},
+            },
+            "required": ["key", "value"],
+        },
+    },
+    {
+        "name": "memory_unlearn",
+        "description": "Execute transparent Zero-Ripple Unlearning with AES-256 Crypto-Shredding.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "topic": {"type": "string", "description": "Primary topic/person to forget."},
+                "related_terms": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "description": "Optional indirect ripple keywords to prune together.",
+                },
+            },
+            "required": ["topic"],
+        },
+    },
+    {
+        "name": "memory_stats",
+        "description": "Inspect live CogniVM virtual memory tiers, L1 token budget, and ledger counts.",
+        "inputSchema": {"type": "object", "properties": {}},
+    },
+]
+
+
+class CogniVMMCPServer:
+    """Pure-stdlib JSON-RPC 2.0 MCP Server wrapping CogniVM + SPCS v1.0."""
+
+    def __init__(
+        self,
+        *,
+        db_path: str = ":memory:",
+        local_7b_url: Optional[str] = None,
+        local_7b_model: str = "qwen2.5:7b",
+    ) -> None:
+        if db_path != ":memory:":
+            expanded = os.path.expanduser(db_path)
+            parent = os.path.dirname(expanded)
+            if parent:
+                os.makedirs(parent, exist_ok=True)
+            db_path = expanded
+        self.vm = CogniVM(db_path=db_path)
+        self.detector = OnDevicePrivacyDetector(
+            local_llm_base_url=local_7b_url,
+            local_llm_model=local_7b_model,
+        )
+
+    def handle_request(self, req: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+        method = req.get("method", "")
+        req_id = req.get("id")
+        params = req.get("params") or {}
+
+        # Notifications have no id and expect no response
+        if req_id is None and method.startswith("notifications/"):
+            return None
+
+        if method == "initialize":
+            return self._ok(
+                req_id,
+                {
+                    "protocolVersion": PROTOCOL_VERSION,
+                    "capabilities": {"tools": {}},
+                    "serverInfo": SERVER_INFO,
+                },
+            )
+        if method == "ping":
+            return self._ok(req_id, {})
+        if method == "tools/list":
+            return self._ok(req_id, {"tools": TOOLS_SCHEMA})
+        if method == "tools/call":
+            return self._handle_tool_call(req_id, params)
+
+        return self._err(req_id, -32601, f"Method not found: {method}")
+
+    def _handle_tool_call(self, req_id: Any, params: Dict[str, Any]) -> Dict[str, Any]:
+        name = params.get("name", "")
+        args = params.get("arguments") or {}
+
+        try:
+            if name == "memory_recall":
+                b = self.vm.recall(
+                    str(args["query"]),
+                    entity_override=args.get("entity_override"),
+                )
+                payload = {
+                    "detected_entity": b.detected_entity,
+                    "detected_modality": b.detected_modality.value,
+                    "detected_impact_tags": b.detected_impact_tags,
+                    "hot_path_latency_ms": round(b.hot_path_latency_ms, 3),
+                    "rendered_prefix": b.render_system_prefix(),
+                }
+            elif name == "memory_privacy_check":
+                a = self.detector.detect(str(args["text"]))
+                payload = {
+                    "level": a.level.value,
+                    "domains": [d.value for d in a.domains],
+                    "risk_score": a.risk_score,
+                    "vulnerable_multiplier": a.vulnerable_multiplier,
+                    "action": a.action.value,
+                    "rationale": a.rationale,
+                    "user_notice": a.user_notice,
+                }
+            elif name == "memory_ingest":
+                content = str(args["content"])
+                a = self.detector.detect(content)
+                if a.level == PrivacyLevel.S4_CRITICAL_FORBIDDEN:
+                    payload = {
+                        "routed_to": "blocked_s4_privacy",
+                        "stored": False,
+                        "privacy_level": a.level.value,
+                        "risk_score": a.risk_score,
+                        "user_notice": a.user_notice,
+                    }
+                else:
+                    confirm = bool(args.get("immediate_confirm", True)) and a.level != PrivacyLevel.S3_HIGH
+                    res = self.vm.ingest(
+                        content,
+                        entity_id=str(args.get("entity_id", "user:self")),
+                        hard_constraint=bool(args.get("hard_constraint", False)) and a.level in (PrivacyLevel.S0_PUBLIC, PrivacyLevel.S1_LOW),
+                        immediate_confirm=confirm,
+                    )
+                    payload = {
+                        "routed_to": res["routed_to"],
+                        "stored": True,
+                        "privacy_level": a.level.value,
+                        "risk_score": a.risk_score,
+                        "user_notice": a.user_notice,
+                    }
+            elif name == "memory_record_fact":
+                fact = self.vm.record_exact_fact(
+                    str(args["key"]),
+                    str(args["value"]),
+                    entity_id=str(args.get("entity_id", "user:self")),
+                    category=str(args.get("category", "general")),
+                )
+                payload = {"fact_id": fact.fact_id, "key": fact.key, "value": fact.value}
+            elif name == "memory_unlearn":
+                topic = str(args["topic"])
+                related = args.get("related_terms") or []
+                cands = self.vm.propose_unlearning(topic, related_terms=related)
+                rep = self.vm.execute_unlearning(topic, cands)
+                payload = {
+                    "shredded_events": len(rep.shredded_event_ids),
+                    "removed_entries": len(rep.removed_entry_ids),
+                    "recompiled_pages": len(rep.recompiled_page_ids),
+                    "elapsed_ms": round(rep.elapsed_ms, 3),
+                }
+            elif name == "memory_stats":
+                payload = self.vm.stats()
+            else:
+                return self._err(req_id, -32602, f"Unknown tool: {name}")
+
+            return self._ok(
+                req_id,
+                {
+                    "content": [
+                        {"type": "text", "text": json.dumps(payload, ensure_ascii=False, indent=2)}
+                    ]
+                },
+            )
+        except Exception as exc:
+            return self._ok(
+                req_id,
+                {"isError": True, "content": [{"type": "text", "text": f"Error: {exc}"}]},
+            )
+
+    @staticmethod
+    def _ok(req_id: Any, result: Dict[str, Any]) -> Dict[str, Any]:
+        return {"jsonrpc": "2.0", "id": req_id, "result": result}
+
+    @staticmethod
+    def _err(req_id: Any, code: int, message: str) -> Dict[str, Any]:
+        return {"jsonrpc": "2.0", "id": req_id, "error": {"code": code, "message": message}}
+
+    def serve_stdio(self) -> None:
+        for raw_line in sys.stdin:
+            line = raw_line.strip()
+            if not line:
+                continue
+            try:
+                req = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            resp = self.handle_request(req)
+            if resp is not None:
+                sys.stdout.write(json.dumps(resp, ensure_ascii=False) + "\n")
+                sys.stdout.flush()
+
+    def close(self) -> None:
+        self.vm.close()
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="CogniVM Zero-Dependency MCP Server (stdio)")
+    parser.add_argument("--db", default=":memory:", help="SQLite Cold Ledger path (default: in-memory)")
+    parser.add_argument("--local-7b-url", default=None, help="Optional local 7B OpenAI-compatible base URL")
+    parser.add_argument("--local-7b-model", default="qwen2.5:7b", help="Local 7B model name")
+    args = parser.parse_args()
+
+    srv = CogniVMMCPServer(
+        db_path=args.db,
+        local_7b_url=args.local_7b_url,
+        local_7b_model=args.local_7b_model,
+    )
+    try:
+        srv.serve_stdio()
+    finally:
+        srv.close()
+
+
+if __name__ == "__main__":
+    main()

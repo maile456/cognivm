@@ -163,6 +163,38 @@ python -m benchmarks.eval_suite
 
 ---
 
+## IDE & App Integration (MCP Server + OpenAI-Compatible Proxy)
+
+CogniVM supports **dual-mode integration** so you get both universal IDE interoperability AND non-bypassable infrastructure-level privacy enforcement:
+
+### Mode 1: Standard MCP Server (Cursor · Claude Desktop · Gemini CLI · VS Code · Antigravity)
+Zero-dependency JSON-RPC 2.0 `stdio` server exposing `memory_recall`, `memory_ingest` (with SPCS v1.0 S4 block), `memory_privacy_check`, `memory_record_fact`, `memory_unlearn`, and `memory_stats`:
+
+```json
+{
+  "mcpServers": {
+    "cognivm": {
+      "command": "python",
+      "args": ["-m", "cognivm.mcp_server", "--db", "~/.cognivm/memory.db"]
+    }
+  }
+}
+```
+
+### Mode 2: Non-Bypassable OpenAI-Compatible Privacy Proxy (Cherry Studio · ChatBox · LobeChat · Any SDK)
+Point any OpenAI-compatible client's `Base URL` to `http://localhost:8080/v1`:
+
+```bash
+cd gateway
+go run ./cmd/cognivm-gateway -addr :8080 -upstream-url https://api.openai.com/v1
+# Optional: attach local Ollama 7B for Stage-2 semantic privacy detection
+# go run ./cmd/cognivm-gateway -addr :8080 -upstream-url https://api.openai.com/v1 -local-7b-url http://127.0.0.1:11434/v1
+```
+
+Every `POST /v1/chat/completions` request deterministically passes through **SPCS v1.0 Privacy Gate** + **Anti-Social-Death Exposure Gate** before forwarding (supports SSE streaming & returns `X-CogniVM-Privacy-Level` / `X-CogniVM-Routed-To` audit headers).
+
+---
+
 ## Go Multi-Tenant Gateway (1.2M+ QPS)
 
 For high-concurrency production workloads serving tens of thousands of simultaneous users/agents, CogniVM ships a **zero-dependency Go 1.25 multi-tenant gateway** (`gateway/`):

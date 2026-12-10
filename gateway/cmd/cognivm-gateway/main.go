@@ -31,6 +31,7 @@ func main() {
 	l1Budget := flag.Int("l1-budget", 2000, "Default L1 Core Resident token budget")
 	local7bURL := flag.String("local-7b-url", "", "Optional on-device 7B OpenAI-compatible URL (e.g. http://127.0.0.1:11434/v1)")
 	local7bModel := flag.String("local-7b-model", "qwen2.5:7b", "On-device 7B model name")
+	upstreamURL := flag.String("upstream-url", "", "Optional upstream OpenAI-compatible LLM base URL for transparent proxy mode")
 	flag.Parse()
 
 	var llmCfg *cognivm.Local7BConfig
@@ -80,6 +81,12 @@ func main() {
 		vm.SeedDemo()
 		writeJSON(w, http.StatusOK, vm.Snapshot())
 	})
+
+	// Non-Bypassable OpenAI-Compatible Transparent Privacy Proxy
+	mux.HandleFunc("POST /v1/chat/completions", cognivm.NewOpenAIProxyHandler(engine, cognivm.OpenAIProxyConfig{
+		UpstreamURL: *upstreamURL,
+		Local7B:     llmCfg,
+	}))
 
 	// On-Device Semantic Privacy Detection API (SPCS v1.0)
 	mux.HandleFunc("POST /v1/tenants/{tenant}/privacy/detect", func(w http.ResponseWriter, r *http.Request) {
