@@ -252,11 +252,49 @@ func (vm *TenantVM) Ingest(req IngestRequest) IngestResponse {
 	}
 }
 
+// runeBigrams builds a normalized set of character 2-grams (stripping spaces & punctuation)
+// for generic, domain-agnostic topical overlap detection (zero hardcoded domain slots).
+func runeBigrams(s string) map[string]struct{} {
+	low := strings.ToLower(s)
+	// Strip common day prefixes like "day1:" so timestamps don't pollute overlap
+	if idx := strings.IndexByte(low, ':'); idx > 0 && idx <= 6 && strings.HasPrefix(low, "day") {
+		low = low[idx+1:]
+	}
+	runes := make([]rune, 0, len(low))
+	for _, r := range low {
+		if (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') || r >= 0x4e00 {
+			runes = append(runes, r)
+		}
+	}
+	out := make(map[string]struct{}, len(runes))
+	for i := 0; i+1 < len(runes); i++ {
+		out[string(runes[i:i+2])] = struct{}{}
+	}
+	return out
+}
+
+func bigramOverlapCount(a, b map[string]struct{}) int {
+	if len(a) == 0 || len(b) == 0 {
+		return 0
+	}
+	if len(a) > len(b) {
+		a, b = b, a
+	}
+	hits := 0
+	for g := range a {
+		if _, ok := b[g]; ok {
+			hits++
+		}
+	}
+	return hits
+}
+
 func (vm *TenantVM) supersedeConflictingLocked(newContent, entityID string) int {
 	low := strings.ToLower(newContent)
 	updateMarkers := []string{
-		"不再", "改口", "搬到", "定居", "刚换了", "全面转向", "改喝", "现在开始",
-		"moved to", "switched to", "no longer", "now use",
+		"改为", "换成", "迁移到", "弃用", "不再", "改口", "搬到", "定居",
+		"刚换了", "全面转向", "改喝", "现在开始", "升级",
+		"moved to", "switched to", "migrated to", "no longer", "replaced", "now use",
 	}
 	isUpdate := false
 	for _, m := range updateMarkers {
@@ -269,47 +307,31 @@ func (vm *TenantVM) supersedeConflictingLocked(newContent, entityID string) int 
 		return 0
 	}
 
-	slotGroups := [][]string{
-		{"纯素", "吃素", "不吃肉", "牛肉", "鸡肉", "vegan", "vegetarian"},
-		{"住在", "北京", "上海", "杭州", "深圳", "广州", "搬到", "定居", "live in", "moved to"},
-		{"windows", "powershell", "macos", "macbook", "linux", "zsh", "主力开发机"},
-		{"咖啡", "美式", "拿铁", "coffee", "espresso"},
-	}
-	var activeSlots [][]string
-	for _, grp := range slotGroups {
-		for _, k := range grp {
-			if strings.Contains(low, k) {
-				activeSlots = append(activeSlots, grp)
-				break
-			}
+	newBigrams := runeBigrams(newContent)
+	isSuperseding := func(oldContent string) bool {
+		oldBigrams := runeBigrams(oldContent)
+		shared := bigramOverlapCount(newBigrams, oldBigrams)
+		minLen := len(newBigrams)
+		if len(oldBigrams) < minLen {
+			minLen = len(oldBigrams)
 		}
-	}
-	if len(activeSlots) == 0 {
-		return 0
+		if minLen == 0 {
+			return false
+		}
+		// Generic domain-agnostic topical overlap: >= 4 shared 2-grams or >= 22% overlap
+		return shared >= 4 || float64(shared)/float64(minLen) >= 0.22
 	}
 
 	removed := 0
-	matchesSlot := func(c string) bool {
-		cLow := strings.ToLower(c)
-		for _, grp := range activeSlots {
-			for _, k := range grp {
-				if strings.Contains(cLow, k) {
-					return true
-				}
-			}
-		}
-		return false
-	}
-
 	for id, e := range vm.l1Entries {
-		if e.Scope.EntityID == entityID && matchesSlot(e.Content) {
+		if e.Scope.EntityID == entityID && isSuperseding(e.Content) {
 			delete(vm.l1Entries, id)
 			vm.markPageDirtyLocked("l1_core::user:self")
 			removed++
 		}
 	}
 	for id, e := range vm.l2Entries {
-		if e.Scope.EntityID == entityID && matchesSlot(e.Content) {
+		if e.Scope.EntityID == entityID && isSuperseding(e.Content) {
 			delete(vm.l2Entries, id)
 			for _, tag := range e.ImpactTags {
 				vm.markPageDirtyLocked(l2PageID(e.Scope.EntityID, tag))
@@ -619,6 +641,51 @@ func (vm *TenantVM) Recall(req RecallRequest) RecallBundle {
 	// Enforces BOTH TTL expiration (even in private_solo!) and Anti-Social-Death Exposure Policy
 	// without substring collisions or leaking empty L2 page headers.
 	vm.mu.RLock()
+	// Generic 2-gram fallback for long-tail L2 entries outside the fixed 8-bit impact ontology
+	if modality != ModalityFictional && len(vm.l2Entries) > 0 {
+		qBigrams := runeBigrams(req.Query)
+		type scoredEntry struct {
+			entry *CognitiveEntry
+			score int
+		}
+		var extras []scoredEntry
+		for _, e := range vm.l2Entries {
+			if e.Scope.EntityID != entity {
+				continue
+			}
+			if (e.ImpactMask & queryMask) != 0 {
+				continue
+			}
+			ov := bigramOverlapCount(qBigrams, runeBigrams(e.Content))
+			if ov >= 2 {
+				extras = append(extras, scoredEntry{entry: e, score: ov})
+			}
+		}
+		if len(extras) > 0 {
+			sort.Slice(extras, func(i, j int) bool { return extras[i].score > extras[j].score })
+			if len(extras) > 2 {
+				extras = extras[:2]
+			}
+			var sb strings.Builder
+			sb.WriteString("[L2 SEMANTIC FALLBACK]")
+			ids := make([]string, 0, len(extras))
+			for _, ex := range extras {
+				sb.WriteString("\n- [entity=")
+				sb.WriteString(ex.entry.Scope.EntityID)
+				sb.WriteString(" | modality=")
+				sb.WriteString(string(ex.entry.Scope.Modality))
+				sb.WriteString(" | impacts=fallback] ")
+				sb.WriteString(ex.entry.Content)
+				ids = append(ids, ex.entry.EntryID)
+			}
+			l2Pages = append(l2Pages, CompiledKVPage{
+				PageID:       "l2_fallback::" + entity,
+				Tier:         TierL2Paged,
+				RenderedText: sb.String(),
+				EntryIDs:     ids,
+			})
+		}
+	}
 	rendered, suppressed := vm.renderFilteredPrefixLocked(l1Page, l2Pages, exactFacts, expCtx, time.Now().UnixMilli())
 	vm.mu.RUnlock()
 

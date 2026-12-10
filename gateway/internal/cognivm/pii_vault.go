@@ -3,33 +3,68 @@ package cognivm
 import (
 	"fmt"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
 )
 
 var (
-	// Developer high-risk secrets (highest priority — masked BEFORE generic PII)
+	// 1. High-risk structured developer secrets (generic syntax-aware rules, zero test-specific hardcoding)
 	rePrivateKey = regexp.MustCompile(`-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----`)
 	reDBURI      = regexp.MustCompile(`(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis|amqp)://[^\s"'` + "`" + `<>]+`)
+	reWebhookURL = regexp.MustCompile(`https?://[^\s"'<>]+/(?:api/webhooks|webhooks?|services|open-apis/bot/v\d+/hook|robot/send)[^\s"'<>]*`)
+	reAuthHeader = regexp.MustCompile(`(?i)((?:Authorization\s*:\s*(?:Bearer|Basic|Token)\s+|(?:X-API-Key|X-Auth-Token|Api-Key)\s*:\s*|Cookie\s*:\s*[a-zA-Z0-9_\-]+=))([^\s"'\\;]{8,})`)
+	reKVSecret   = regexp.MustCompile(`(?i)((?:[a-z0-9_]*?(?:password|passwd|pwd|requirepass|secret|token|api[_-]?key|access[_-]?key|private[_-]?key|signing[_-]?key))["']?\s*[:=]\s*["']?)([^\s"'` + "`" + `,;}\]]{8,})`)
 	reAPIKey     = regexp.MustCompile(`\b(?:sk-[a-zA-Z0-9_\-]{16,}|gh[pousr]_[a-zA-Z0-9]{20,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_\-]{30,})\b`)
 	reJWT        = regexp.MustCompile(`\beyJ[a-zA-Z0-9_\-]{10,}\.eyJ[a-zA-Z0-9_\-]{10,}\.[a-zA-Z0-9_\-]{10,}\b`)
 
-	// Explicit personal PII
+	// 2. Explicit personal PII
 	reEmail    = regexp.MustCompile(`[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}`)
 	reVaultID  = regexp.MustCompile(`\b\d{17}[\dXx]\b`)
 	reVaultTel = regexp.MustCompile(`\b1[3-9]\d{9}\b`)
 	reVaultIP  = regexp.MustCompile(`\b(?:\d{1,3}\.){3}\d{1,3}(?::\d{1,5})?\b`)
 )
 
-// isDevSafeIP returns true for harmless local/loopback/wildcard IPs used in code & debugging,
-// ensuring CogniVM NEVER breaks developer workflows when pasting logs or code snippets.
-func isDevSafeIP(ip string) bool {
-	host := ip
-	if idx := strings.IndexByte(ip, ':'); idx >= 0 {
-		host = ip[:idx]
+// isValidNonDevIP validates that an IPv4 string has octets in 0..255, is NOT a harmless
+// loopback/wildcard address (127.x, 0.0.0.0, 255.255.255.255), and is NOT preceded by a
+// software version prefix (e.g. "v1.2.3.4", "version 2.4.1.0", "release 3.14.15.92").
+func isValidNonDevIP(text string, startIdx int, match string) bool {
+	host := match
+	if idx := strings.IndexByte(match, ':'); idx >= 0 {
+		host = match[:idx]
 	}
-	return host == "127.0.0.1" || host == "0.0.0.0" || host == "255.255.255.255" || strings.HasPrefix(host, "127.")
+	if host == "127.0.0.1" || host == "0.0.0.0" || host == "255.255.255.255" || strings.HasPrefix(host, "127.") {
+		return false
+	}
+	parts := strings.Split(host, ".")
+	if len(parts) != 4 {
+		return false
+	}
+	for _, p := range parts {
+		n, err := strconv.Atoi(p)
+		if err != nil || n < 0 || n > 255 {
+			return false
+		}
+	}
+	// Context check: reject version strings immediately preceding the dotted quad
+	if startIdx > 0 {
+		prev := text[startIdx-1]
+		if prev == 'v' || prev == 'V' {
+			return false
+		}
+		lookStart := startIdx - 12
+		if lookStart < 0 {
+			lookStart = 0
+		}
+		prefix := strings.ToLower(strings.TrimSpace(text[lookStart:startIdx]))
+		for _, verWord := range []string{"version", "release", "ver", "sdk", "driver", "tag", "build"} {
+			if strings.HasSuffix(prefix, verWord) || strings.HasSuffix(prefix, verWord+":") || strings.HasSuffix(prefix, verWord+"=") {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 // isDevSafeEmail returns true for RFC 2606 / placeholder test emails commonly found in code.
@@ -42,10 +77,14 @@ func isDevSafeEmail(email string) bool {
 		strings.HasSuffix(low, "@test.local")
 }
 
+// isPlaceholderToken prevents double-masking already-tokenized <TAG_N> placeholders.
+func isPlaceholderToken(s string) bool {
+	return len(s) >= 4 && s[0] == '<' && s[len(s)-1] == '>'
+}
+
 // PIIVault maintains a local, per-tenant reversible mapping between raw secrets/PII
-// and typed placeholders (e.g. "sk-live-..." <-> "<API_KEY_1>", "lin@corp.com" <-> "<EMAIL_1>").
+// and typed placeholders (e.g. "sk-live-..." <-> "<API_KEY_1>", "lin@acme.io" <-> "<EMAIL_1>").
 // Raw secrets & PII never leave the local device when forwarding prompts to cloud LLMs.
-// Uses single-pass byte pre-filtering for Tokenize and a lock-free atomic strings.Replacer for Detokenize.
 type PIIVault struct {
 	mu           sync.RWMutex
 	valToToken   map[string]string
@@ -59,7 +98,7 @@ func NewPIIVault() *PIIVault {
 	return &PIIVault{
 		valToToken:   make(map[string]string, 16),
 		tokenToVal:   make(map[string]string, 16),
-		typeCounters: make(map[string]int, 8),
+		typeCounters: make(map[string]int, 10),
 	}
 }
 
@@ -92,14 +131,44 @@ func (v *PIIVault) intern(piiType, rawVal string) string {
 	return tok
 }
 
-// Tokenize replaces developer secrets (API keys, DB URIs, JWTs, private keys) and explicit PII
-// (emails, phones, ID cards, non-loopback IPs) with typed placeholders while preserving
-// harmless dev placeholders (127.0.0.1, 0.0.0.0, @example.com) to avoid breaking code debugging.
+func replaceSubmatchGroup2(re *regexp.Regexp, text string, label string, v *PIIVault) (string, int) {
+	locs := re.FindAllStringSubmatchIndex(text, -1)
+	if len(locs) == 0 {
+		return text, 0
+	}
+	var sb strings.Builder
+	sb.Grow(len(text))
+	last := 0
+	n := 0
+	for _, loc := range locs {
+		// Group 2 is the secret value
+		vStart, vEnd := loc[4], loc[5]
+		val := text[vStart:vEnd]
+		if isPlaceholderToken(val) {
+			continue
+		}
+		sb.WriteString(text[last:vStart])
+		sb.WriteString(v.intern(label, val))
+		last = vEnd
+		n++
+	}
+	if n == 0 {
+		return text, 0
+	}
+	sb.WriteString(text[last:])
+	return sb.String(), n
+}
+
+// Tokenize replaces developer secrets (API keys, DB URIs, webhooks, HTTP auth headers,
+// config passwords/secrets, JWTs, private keys) and explicit PII (emails, phones, ID cards,
+// non-loopback valid IPv4s) with typed placeholders while preserving harmless dev values.
 func (v *PIIVault) Tokenize(text string) (string, int) {
 	if text == "" {
 		return text, 0
 	}
 	hasAt, hasDot, maxDigitRun := scanFastFeatures(text)
+	hasColon := strings.IndexByte(text, ':') >= 0
+	hasEq := strings.IndexByte(text, '=') >= 0
 	hasPEM := strings.Contains(text, "PRIVATE KEY-----")
 	hasURI := strings.Contains(text, "://")
 	hasKeyHint := strings.Contains(text, "sk-") || strings.Contains(text, "ghp_") ||
@@ -111,7 +180,7 @@ func (v *PIIVault) Tokenize(text string) (string, int) {
 	needTel := maxDigitRun >= 11
 	needIP := hasDot && maxDigitRun >= 1
 
-	if !hasPEM && !hasURI && !hasKeyHint && !hasJWT && !needEmail && !needID && !needTel && !needIP {
+	if !hasPEM && !hasURI && !hasColon && !hasEq && !hasKeyHint && !hasJWT && !needEmail && !needID && !needTel && !needIP {
 		return text, 0
 	}
 
@@ -128,6 +197,20 @@ func (v *PIIVault) Tokenize(text string) (string, int) {
 			count++
 			return v.intern("DB_URI", match)
 		})
+		out = reWebhookURL.ReplaceAllStringFunc(out, func(match string) string {
+			count++
+			return v.intern("WEBHOOK", match)
+		})
+	}
+	if hasColon {
+		var n int
+		out, n = replaceSubmatchGroup2(reAuthHeader, out, "AUTH_TOKEN", v)
+		count += n
+	}
+	if hasColon || hasEq {
+		var n int
+		out, n = replaceSubmatchGroup2(reKVSecret, out, "SECRET", v)
+		count += n
 	}
 	if hasKeyHint {
 		out = reAPIKey.ReplaceAllStringFunc(out, func(match string) string {
@@ -163,13 +246,28 @@ func (v *PIIVault) Tokenize(text string) (string, int) {
 		})
 	}
 	if needIP {
-		out = reVaultIP.ReplaceAllStringFunc(out, func(match string) string {
-			if isDevSafeIP(match) {
-				return match
+		locs := reVaultIP.FindAllStringIndex(out, -1)
+		if len(locs) > 0 {
+			var sb strings.Builder
+			sb.Grow(len(out))
+			last := 0
+			ipMasked := 0
+			for _, loc := range locs {
+				m := out[loc[0]:loc[1]]
+				if !isValidNonDevIP(out, loc[0], m) {
+					continue
+				}
+				sb.WriteString(out[last:loc[0]])
+				sb.WriteString(v.intern("IP", m))
+				last = loc[1]
+				ipMasked++
 			}
-			count++
-			return v.intern("IP", match)
-		})
+			if ipMasked > 0 {
+				sb.WriteString(out[last:])
+				out = sb.String()
+				count += ipMasked
+			}
+		}
 	}
 	return out, count
 }
