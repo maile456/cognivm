@@ -70,11 +70,10 @@
     display: inline-flex; align-items: center; gap: 10px;
     text-decoration: none; color: #fff; font-weight: 700; font-size: 16px; letter-spacing: -0.02em;
   }
-  .brand-mark {
-    width: 26px; height: 26px; border-radius: 7px;
-    background: #ffffff; color: #000000;
-    display: inline-flex; align-items: center; justify-content: center;
-    font-weight: 800; font-size: 14px;
+  .brand-logo {
+    width: 28px; height: 28px; border-radius: 7px;
+    background: #ffffff; object-fit: cover;
+    border: 1px solid rgba(255, 255, 255, 0.16);
   }
   .nav-right { display: flex; align-items: center; gap: 24px; }
   .nav-links { display: flex; align-items: center; gap: 22px; }
@@ -383,7 +382,7 @@
 <header>
   <div class="nav-inner">
     <a class="brand" href="#">
-      <span class="brand-mark">C</span>
+      <img class="brand-logo" src="assets/cognivm_logo.png" alt="CogniVM" />
       <span>CogniVM</span>
     </a>
     <div class="nav-right">
@@ -823,7 +822,7 @@ go run ./cmd/cognivm-gateway -addr :8080</pre>
     <div class="foot-grid">
       <div>
         <a class="brand" href="#" style="margin-bottom:12px;">
-          <span class="brand-mark">C</span>
+          <img class="brand-logo" src="assets/cognivm_logo.png" alt="CogniVM" />
           <span>CogniVM</span>
         </a>
         <p style="margin:10px 0 0;max-width:280px;line-height:1.6;">

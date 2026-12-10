@@ -51,10 +51,10 @@
     display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
   }
   .brand { display: flex; align-items: center; gap: 10px; }
-  .brand-mark {
-    width: 28px; height: 28px; border-radius: 6px; background: var(--cc-ink); color: #fff;
-    display: inline-flex; align-items: center; justify-content: center;
-    font-family: var(--cc-font-serif); font-size: 16px;
+  .brand-logo {
+    width: 32px; height: 32px; border-radius: 7px;
+    background: #ffffff; object-fit: cover;
+    border: 1px solid var(--cc-line);
   }
   .brand-title { font-weight: 600; font-size: 15px; color: var(--cc-ink); }
   .brand-sub { font-size: 11.5px; color: var(--cc-muted); font-family: var(--cc-font-mono); }
@@ -206,7 +206,7 @@
 <body>
 <header>
   <div class="brand">
-    <span class="brand-mark">C</span>
+    <img class="brand-logo" src="/assets/cognivm_logo.png" alt="CogniVM" />
     <div>
       <div class="brand-title">CogniVM OS Inspector</div>
       <div class="brand-sub">Clearfolio Workspace · 256-Shard Go Gateway · AES-256-GCM</div>
