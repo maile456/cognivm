@@ -38,7 +38,8 @@ IMPACT_ONTOLOGY: Dict[str, Tuple[str, ...]] = {
     ),
     "budget": (
         "预算", "便宜", "性价比", "省钱", "昂贵", "花销", "报价", "费用",
-        "budget", "cheap", "cost", "price", "expensive", "affordable", "travel", "旅游", "买",
+        "budget", "cheap", "cost", "price", "expensive", "affordable",
+        "travel", "旅游", "自由行", "攻略", "itinerary", "vacation", "买",
     ),
     "coding_style": (
         "python", "rust", "go", "typescript", "代码", "编程", "架构", "重构", "函数",

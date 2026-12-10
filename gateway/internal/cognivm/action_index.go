@@ -46,7 +46,8 @@ var impactRules = []impactRule{
 		name: "budget",
 		keywords: []string{
 			"预算", "便宜", "性价比", "省钱", "昂贵", "花销", "报价", "费用",
-			"budget", "cheap", "cost", "price", "expensive", "affordable", "travel", "旅游",
+			"budget", "cheap", "cost", "price", "expensive", "affordable",
+			"travel", "旅游", "自由行", "攻略", "itinerary", "vacation",
 		},
 	},
 	{

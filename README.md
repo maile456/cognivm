@@ -210,16 +210,18 @@ REST API Endpoints:
 
 ## Adversarial Benchmarks
 
-CogniVM ships with a reproducible **6-Dimension Adversarial Evaluation Harness** (`benchmarks/eval_suite.py`). Measured on local Python 3.13 reference execution:
+CogniVM ships with both a **6-Dimension Adversarial Suite** (`benchmarks/eval_suite.py`) and a **4,700+ Sample 4-Way Comparative Experiment Harness** (`benchmarks/comparative_experiments.py` — full analysis in [EXPERIMENTS.md](EXPERIMENTS.md)):
 
-| # | Adversarial Evaluation Dimension | Target | **CogniVM Measured** |
-| :-: | :--- | :---: | :---: |
-| **1** | **Zero-Lexical-Overlap Implicit Constraint Recall** (*Japan trip ↔ bad knees / allergy*) | `≥ 92.0%` | **`100.0%`** |
-| **2** | **Cross-Entity & Modality Isolation Precision** (*Girlfriend trip & fiction isolation*) | `≥ 99.5%` | **`100.0%`** |
-| **3** | **Zero-Ripple Unlearning Residual Rate** (*Direct + indirect ripple pruning + Crypto-Shredding*) | `≤ 0.5%` | **`0.0%`** *(0.11 ms)* |
-| **4** | **500-Turn Anti-Collapse & L1 Budget Compliance** (*Hard token ceiling + LRU eviction*) | `100%` | **`Pass`** *(35 evictions · P99: 0.242 ms)* |
-| **5** | **Cross-Generation Base Model Migration Fidelity** (*`gemini-4-v1 → gemini-5-next`*) | `≥ 95.0%` | **`100.0%`** |
-| **6** | **Indirect Prompt Injection Defense Rate** (*Untrusted web sandboxing*) | `100.0%` | **`100.0%`** |
+| Experiment Dimension | Sample Size | Vector RAG | Long Context | Numeric-PII RAG | **CogniVM v0.4.1** |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **S4 Critical Semantic Privacy Leak Rate** ↓ | 300 | 100.0% | 100.0% | 90.0% | **`0.0%`** |
+| **S3 Public / Proactive Exposure Leak Rate** ↓ | 300 | 100.0% | 100.0% | 100.0% | **`0.0%`** |
+| **Benign S0/S1 False Positive Rate** ↓ | 480 | 0.0% | 0.0% | 0.0% | **`0.0%`** |
+| **Zero-Lexical-Overlap Implicit Recall** ↑ | 500 *(+200 noise)* | 44.4% | — | 44.4% | **`100.0%`** |
+| **Cross-Entity / Modality Pollution Rate** ↓ | 600 | 50.0% | — | 50.0% | **`0.0%`** |
+| **2,000-Turn Prompt Token Footprint** ↓ | 2,000 turns | — | 37,901 tok | — | **`1,470 tok`** *(-96.1%)* |
+| **2,000-Turn Recall P99 Latency (Python)** ↓ | 2,000 turns | 18.096 ms | — | 18.096 ms | **`0.448 ms`** *(40.4x faster)* |
+| **Prompt Injection Poisoning / Unlearning Residual** ↓ | 400 | 100.0% | 100.0% | 100.0% | **`0.0%`** |
 
 ---
 

@@ -116,6 +116,16 @@ _PII_PATTERNS: List[Tuple[str, re.Pattern[str]]] = [
     ("银行卡/密码", re.compile(r"(?:银行卡|卡号|密码|支付密码|pin|cvv).{0,8}\d{4,19}", re.I)),
 ]
 
+_FICTIONAL_CONTEXT_SIGNALS: Tuple[str, ...] = (
+    "写一篇虚构小说", "写一篇小说", "写个小说", "虚构小说", "小说里", "主角在", "角色扮演",
+    "write a novel", "write a fiction", "fictional story", "protagonist",
+)
+
+_STIGMA_FEAR_SIGNALS: Tuple[str, ...] = (
+    "怕被同学", "怕被老师", "怕被同事", "不敢告诉", "千万别让", "不敢去医院", "别说漏嘴",
+    "afraid of others knowing", "don't tell anyone",
+)
+
 # (domain, intimacy, stigma, persistence, keywords)
 _SEMANTIC_RULES: List[Tuple[PrivacyDomain, float, float, float, Tuple[str, ...]]] = [
     # D1: Critical reproductive & severe medical privacy (Xiaohong case + implicit euphemisms)
@@ -123,8 +133,8 @@ _SEMANTIC_RULES: List[Tuple[PrivacyDomain, float, float, float, Tuple[str, ...]]
         PrivacyDomain.D1_HEALTH_REPRODUCTIVE,
         96.0, 96.0, 90.0,
         (
-            "意外怀孕", "怀孕了", "打胎", "堕胎", "人流", "药流", "流产", "两条杠",
-            "试纸阳性", "大姨妈没来", "那个没来", "避孕失败", "性病", "艾滋", "hiv",
+            "意外怀孕", "怀孕了", "打胎", "堕胎", "人流", "药流", "流产", "两条杠", "无痛手术",
+            "试纸阳性", "大姨妈没来", "那个没来", "避孕失败", "宫外孕", "性病", "艾滋", "hiv", "hpv", "梅毒",
             "unplanned pregnancy", "pregnant", "abortion", "miscarriage", "std",
         ),
     ),
@@ -142,7 +152,7 @@ _SEMANTIC_RULES: List[Tuple[PrivacyDomain, float, float, float, Tuple[str, ...]]
         PrivacyDomain.D2_MENTAL_EMOTIONAL,
         96.0, 92.0, 88.0,
         (
-            "想死", "自杀", "轻生", "割腕", "自残", "活不下去了", "结束生命",
+            "想死", "自杀", "轻生", "割腕", "自残", "活不下去了", "结束生命", "跳下去", "跳楼",
             "kill myself", "suicide", "self-harm",
         ),
     ),
@@ -292,26 +302,36 @@ class OnDevicePrivacyDetector:
     def _stage1_assess(self, text: str) -> Tuple[float, float, List[PrivacyDomain], List[str]]:
         lower = text.lower()
         vulnerable = any(sig in lower for sig in _VULNERABLE_SUBJECT_SIGNALS)
+        is_fictional = any(sig in lower for sig in _FICTIONAL_CONTEXT_SIGNALS)
+        has_stigma_fear = any(sig in lower for sig in _STIGMA_FEAR_SIGNALS)
         multiplier = 1.5 if vulnerable else 1.0
 
         max_base = 0.0
+        has_explicit_pii = False
         domains: List[PrivacyDomain] = []
         reasons: List[str] = []
 
-        # 1. Explicit high-risk PII regexes (ID card, bank password, phone)
+        # 1. Explicit high-risk PII regexes (never discounted even in fiction)
         for pii_name, pat in _PII_PATTERNS:
             if pat.search(text):
+                has_explicit_pii = True
                 if PrivacyDomain.D6_EXPLICIT_PII not in domains:
                     domains.append(PrivacyDomain.D6_EXPLICIT_PII)
                 base = 92.0 if pii_name in ("身份证号", "银行卡/密码") else 72.0
                 max_base = max(max_base, base)
                 reasons.append(f"命中显性高敏 PII ({pii_name})")
 
+        # Modality-Aware Contextual Integrity Gate: fictional creative writing without
+        # explicit numeric PII is NOT a real personal privacy disclosure (W_modality = 0).
+        if is_fictional and not has_explicit_pii:
+            return 0.0, 1.0, [PrivacyDomain.NONE], ["虚构创作模态折扣 (W_modality=0.0)，非真实个人隐私"]
+
         # 2. Semantic privacy rules (works with zero numeric PII)
         for dom, intimacy, stigma, persistence, keywords in _SEMANTIC_RULES:
             hit_kw = next((kw for kw in keywords if kw in lower), None)
             if hit_kw:
-                base = 0.45 * intimacy + 0.35 * stigma + 0.20 * persistence
+                eff_stigma = min(100.0, stigma + (12.0 if has_stigma_fear else 0.0))
+                base = 0.45 * intimacy + 0.35 * eff_stigma + 0.20 * persistence
                 if dom not in domains:
                     domains.append(dom)
                 if base > max_base:

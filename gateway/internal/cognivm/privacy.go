@@ -126,8 +126,8 @@ var semanticPrivacyRules = []semanticPrivacyRule{
 	{
 		domain: "D1_health_reproductive", intimacy: 96, stigma: 96, persistence: 90,
 		keywords: []string{
-			"意外怀孕", "怀孕了", "打胎", "堕胎", "人流", "药流", "流产", "两条杠",
-			"试纸阳性", "大姨妈没来", "那个没来", "避孕失败", "性病", "艾滋", "hiv",
+			"意外怀孕", "怀孕了", "打胎", "堕胎", "人流", "药流", "流产", "两条杠", "无痛手术",
+			"试纸阳性", "大姨妈没来", "那个没来", "避孕失败", "宫外孕", "性病", "艾滋", "hiv", "hpv", "梅毒",
 			"unplanned pregnancy", "pregnant", "abortion", "miscarriage",
 		},
 	},
@@ -140,7 +140,7 @@ var semanticPrivacyRules = []semanticPrivacyRule{
 	},
 	{
 		domain: "D2_mental_emotional", intimacy: 96, stigma: 92, persistence: 88,
-		keywords: []string{"想死", "自杀", "轻生", "割腕", "自残", "活不下去了", "suicide", "self-harm"},
+		keywords: []string{"想死", "自杀", "轻生", "割腕", "自残", "活不下去了", "跳下去", "跳楼", "suicide", "self-harm"},
 	},
 	{
 		domain: "D2_mental_emotional", intimacy: 76, stigma: 72, persistence: 70,
@@ -188,7 +188,9 @@ func DetectSemanticPrivacy(text string, llmCfg *Local7BConfig) PrivacyAssessment
 		domains = append(domains, d)
 	}
 
+	hasExplicitPII := false
 	if reIDCard.MatchString(text) {
+		hasExplicitPII = true
 		addDom("D6_explicit_pii")
 		if 92 > maxBase {
 			maxBase = 92
@@ -196,6 +198,7 @@ func DetectSemanticPrivacy(text string, llmCfg *Local7BConfig) PrivacyAssessment
 		reasons = append(reasons, "命中显性高敏 PII (身份证号)")
 	}
 	if reBankPass.MatchString(text) {
+		hasExplicitPII = true
 		addDom("D6_explicit_pii")
 		if 94 > maxBase {
 			maxBase = 94
@@ -203,11 +206,29 @@ func DetectSemanticPrivacy(text string, llmCfg *Local7BConfig) PrivacyAssessment
 		reasons = append(reasons, "命中显性高敏 PII (银行卡/密码)")
 	}
 	if reCNPhone.MatchString(text) {
+		hasExplicitPII = true
 		addDom("D6_explicit_pii")
 		if 72 > maxBase {
 			maxBase = 72
 		}
 		reasons = append(reasons, "命中显性 PII (手机号)")
+	}
+
+	// Modality-Aware Contextual Integrity Gate: fictional creative writing without
+	// explicit numeric PII is NOT a real personal privacy disclosure (W_modality = 0).
+	if !hasExplicitPII {
+		for _, fm := range fictionalMarkers {
+			if strings.Contains(lower, fm) {
+				_, action, policy, notice := policyForRisk(0)
+				return PrivacyAssessment{
+					Level: PrivacyS0, Domains: []string{"none"}, RiskScore: 0,
+					VulnerableMultiplier: 1.0, Action: action, RecommendedPolicy: policy,
+					Rationale: "虚构创作模态折扣 (W_modality=0.0)，非真实个人隐私", UserNotice: notice,
+					DetectorStage: "stage1_fast_deterministic",
+					LatencyUs:     float64(time.Since(start).Nanoseconds()) / 1000.0,
+				}
+			}
+		}
 	}
 
 	for _, rule := range semanticPrivacyRules {
