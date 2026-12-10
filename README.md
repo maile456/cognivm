@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="assets/cognivm_logo.png" alt="CogniVM Emblem" width="88" style="border-radius: 20px;" />
+
 # CogniVM
 
 ### Cognitive Virtual Memory Operating System for Large Language Models
@@ -9,19 +11,23 @@
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![Go 1.25+](https://img.shields.io/badge/Go%20Gateway-1.25%2B-00ADD8?style=for-the-badge&logo=go&logoColor=white)](gateway/)
 [![Throughput](https://img.shields.io/badge/Throughput-1.2M%2B%20QPS-F59E0B?style=for-the-badge)](#-go-multi-tenant-gateway-12m-qps)
+[![OS Inspector](https://img.shields.io/badge/UI-OS%20Inspector%20v0.3-38BDF8?style=for-the-badge)](#-go-multi-tenant-gateway-12m-qps)
 [![License: MIT](https://img.shields.io/badge/License-MIT-10B981?style=for-the-badge)](LICENSE)
 [![Zero Dependencies](https://img.shields.io/badge/Dependencies-Zero%20External-6366F1?style=for-the-badge)](pyproject.toml)
-[![Tests](https://img.shields.io/badge/Tests-Python%20%2B%20Go%20Race%20Pass-22C55E?style=for-the-badge)](tests/test_cognivm.py)
 
 <p align="center">
   <a href="#-why-cognivm">Why CogniVM</a> •
   <a href="#-architecture">Architecture</a> •
   <a href="#-comparison">Comparison</a> •
   <a href="#-quickstart">Quickstart</a> •
-  <a href="#-go-multi-tenant-gateway-12m-qps">Go Gateway (1.2M+ QPS)</a> •
+  <a href="#-go-multi-tenant-gateway-12m-qps">Go Gateway &amp; Inspector</a> •
   <a href="#-adversarial-benchmarks">Benchmarks</a> •
   <a href="#-roadmap">Roadmap</a>
 </p>
+
+<br />
+
+<img src="assets/cognivm_banner.png" alt="CogniVM Three-Tier Virtual Memory Architecture" width="88%" style="border-radius: 14px;" />
 
 </div>
 
@@ -185,9 +191,11 @@ go test -v -race ./...
 # 2. Reproduce the 1.2M+ QPS multi-tenant stress benchmark
 go run ./cmd/bench
 
-# 3. Start the HTTP/JSON Memory Gateway on :8080
+# 3. Start the HTTP/JSON Memory Gateway + Embedded OS Inspector UI on http://localhost:8080
 go run ./cmd/cognivm-gateway -addr :8080
 ```
+
+> **Embedded OS Inspector UI (`http://localhost:8080`)**: Zero-npm single-binary Web Dashboard embedded via `//go:embed`. Supports live CRUD across L1/L2/Tentative/Exact Facts/Scratchpad/Cold Ledger, real-time **Hot-Path Recall X-Ray** (entity & modality isolation visualization), and two-phase **Zero-Ripple Crypto-Shredding**.
 
 REST API Endpoints:
 - `POST /v1/tenants/{tenant}/ingest` — Ingest through Soft-Taint Gate + AES-256-GCM Ledger
@@ -248,9 +256,9 @@ cognivm/
 
 - [x] **v0.1 (Core OS Kernel)** — Dual-track Cold Ledger + Crypto-Shredding, Exact Symbolic Store, Soft-Taint Scratchpad, Action-Constraint Paging, Grounded Consolidation, Zero-Ripple Unlearning, and 6-Dimension Adversarial Benchmark.
 - [x] **v0.2 (Go High-Concurrency Gateway)** — 256-shard lock-striped multi-tenant Go gateway delivering **1.2M+ QPS** with AES-256-GCM Crypto-Shredding and 64-bit Bitmask Action-Impact routing.
-- [ ] **v0.3 (Inference Engine Adapters)** — Native Prefix KV-Cache page prefill & RadixAttention integration adapters for **vLLM** and **SGLang**.
-- [ ] **v0.4 (Pluggable LLM Analyzers)** — Drop-in async LLM extractors (Gemini / OpenAI / Anthropic / local Ollama) for open-vocabulary Action-Impact tagging and ripple discovery.
-- [ ] **v0.5 (Distributed Multi-Session CRDT)** — Lamport-clocked conflict-free delta sync across concurrent desktop, mobile, and multi-agent sessions.
+- [x] **v0.3 (Embedded OS Inspector UI)** — Zero-npm glassmorphic Web Dashboard embedded via `//go:embed`, featuring full CRUD across all 4 memory tiers, live **Hot-Path Recall X-Ray** with SVG latency sparkline, Soft-Taint quarantine controls, and two-phase **Zero-Ripple Crypto-Shredder**.
+- [ ] **v0.4 (Inference Engine Adapters)** — Native Prefix KV-Cache page prefill & RadixAttention integration adapters for **vLLM** and **SGLang**.
+- [ ] **v0.5 (Pluggable LLM Analyzers & WAL)** — Drop-in async LLM extractors + PebbleDB WAL persistence for crash-proof multi-node deployment.
 
 ---
 

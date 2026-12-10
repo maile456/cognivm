@@ -100,6 +100,38 @@ func TestMultiTenantConcurrentSafety(t *testing.T) {
 	}
 }
 
+func TestInspectorCRUDAndSnapshot(t *testing.T) {
+	vm := NewTenantVM("crud-user", "gemini-4-v1", 2000)
+	vm.SeedDemo()
+	snap := vm.Snapshot()
+	if len(snap.L1Entries) == 0 || len(snap.L2Entries) == 0 || len(snap.Tentative) == 0 || len(snap.Scratchpad) == 0 {
+		t.Fatalf("expected seeded demo snapshot to populate all tiers")
+	}
+
+	// Update L2 entry and promote to L1
+	targetID := snap.L2Entries[0].EntryID
+	updated, ok := vm.UpdateEntry(targetID, UpdateEntryRequest{
+		Content:    "更新后的高优先级约束：严禁吃生海鲜。",
+		EntityID:   "user:self",
+		Priority:   4.0,
+		TargetTier: TierL1Core,
+	})
+	if !ok || updated.Priority != 4.0 {
+		t.Fatalf("failed to update entry")
+	}
+
+	// Confirm tentative hypothesis
+	hypID := snap.Tentative[0].EntryID
+	if _, ok := vm.ConfirmHypothesis(hypID, true, false); !ok {
+		t.Fatalf("failed to confirm tentative hypothesis")
+	}
+
+	// Delete entry
+	if !vm.DeleteEntry(targetID) {
+		t.Fatalf("failed to delete entry")
+	}
+}
+
 func BenchmarkMultiTenantHotPathRecall(b *testing.B) {
 	engine := NewMultiTenantEngine("gemini-4-v1", 2000)
 	const numTenants = 10000

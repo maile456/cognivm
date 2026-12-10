@@ -2,8 +2,10 @@ package main
 
 import (
 	"context"
+	"embed"
 	"encoding/json"
 	"flag"
+	"io/fs"
 	"log"
 	"net/http"
 	"os"
@@ -13,6 +15,9 @@ import (
 
 	"github.com/maile456/cognivm/gateway/internal/cognivm"
 )
+
+//go:embed ui
+var uiFS embed.FS
 
 func writeJSON(w http.ResponseWriter, code int, v any) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
@@ -29,6 +34,27 @@ func main() {
 	engine := cognivm.NewMultiTenantEngine(*baseModel, *l1Budget)
 	mux := http.NewServeMux()
 
+	// Embedded CogniVM OS Inspector Dashboard & Static Visual Assets
+	subUI, err := fs.Sub(uiFS, "ui")
+	if err != nil {
+		log.Fatalf("embed ui error: %v", err)
+	}
+	fileServer := http.FileServer(http.FS(subUI))
+	mux.Handle("GET /assets/", fileServer)
+	mux.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/" {
+			http.NotFound(w, r)
+			return
+		}
+		data, err := uiFS.ReadFile("ui/index.html")
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, _ = w.Write(data)
+	})
+
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]any{
 			"status":       "ok",
@@ -36,6 +62,19 @@ func main() {
 		})
 	})
 
+	// Full Inspector Snapshot & Demo Seeder
+	mux.HandleFunc("GET /v1/tenants/{tenant}/snapshot", func(w http.ResponseWriter, r *http.Request) {
+		vm := engine.GetOrCreate(r.PathValue("tenant"))
+		writeJSON(w, http.StatusOK, vm.Snapshot())
+	})
+
+	mux.HandleFunc("POST /v1/tenants/{tenant}/seed-demo", func(w http.ResponseWriter, r *http.Request) {
+		vm := engine.GetOrCreate(r.PathValue("tenant"))
+		vm.SeedDemo()
+		writeJSON(w, http.StatusOK, vm.Snapshot())
+	})
+
+	// Core Write / Read
 	mux.HandleFunc("POST /v1/tenants/{tenant}/ingest", func(w http.ResponseWriter, r *http.Request) {
 		var req cognivm.IngestRequest
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
@@ -56,6 +95,65 @@ func main() {
 		writeJSON(w, http.StatusOK, vm.Recall(req))
 	})
 
+	// Visual CRUD: Update & Delete Cognitive Entries
+	mux.HandleFunc("PUT /v1/tenants/{tenant}/entries/{id}", func(w http.ResponseWriter, r *http.Request) {
+		var req cognivm.UpdateEntryRequest
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+			return
+		}
+		vm := engine.GetOrCreate(r.PathValue("tenant"))
+		updated, ok := vm.UpdateEntry(r.PathValue("id"), req)
+		if !ok {
+			writeJSON(w, http.StatusNotFound, map[string]string{"error": "entry not found"})
+			return
+		}
+		writeJSON(w, http.StatusOK, updated)
+	})
+
+	mux.HandleFunc("DELETE /v1/tenants/{tenant}/entries/{id}", func(w http.ResponseWriter, r *http.Request) {
+		vm := engine.GetOrCreate(r.PathValue("tenant"))
+		ok := vm.DeleteEntry(r.PathValue("id"))
+		writeJSON(w, http.StatusOK, map[string]bool{"deleted": ok})
+	})
+
+	// Visual Grounded Confirmation & Scratchpad Declassification
+	mux.HandleFunc("POST /v1/tenants/{tenant}/hypotheses/{id}/confirm", func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Approve     bool `json:"approve"`
+			PromoteToL1 bool `json:"promote_to_l1"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+			return
+		}
+		vm := engine.GetOrCreate(r.PathValue("tenant"))
+		entry, ok := vm.ConfirmHypothesis(r.PathValue("id"), req.Approve, req.PromoteToL1)
+		if !ok {
+			writeJSON(w, http.StatusNotFound, map[string]string{"error": "hypothesis not found"})
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"ok": true, "entry": entry})
+	})
+
+	mux.HandleFunc("POST /v1/tenants/{tenant}/scratchpad/{id}/endorse", func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Approve bool `json:"approve"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+			return
+		}
+		vm := engine.GetOrCreate(r.PathValue("tenant"))
+		res, ok := vm.EndorseScratchpad(r.PathValue("id"), req.Approve)
+		if !ok {
+			writeJSON(w, http.StatusNotFound, map[string]string{"error": "scratchpad entry not found"})
+			return
+		}
+		writeJSON(w, http.StatusOK, res)
+	})
+
+	// Exact Symbolic Facts CRUD
 	mux.HandleFunc("POST /v1/tenants/{tenant}/facts", func(w http.ResponseWriter, r *http.Request) {
 		var req struct {
 			Key      string `json:"key"`
@@ -71,6 +169,13 @@ func main() {
 		writeJSON(w, http.StatusOK, vm.RecordExactFact(req.Key, req.Value, req.EntityID, req.Category))
 	})
 
+	mux.HandleFunc("DELETE /v1/tenants/{tenant}/facts/{id}", func(w http.ResponseWriter, r *http.Request) {
+		vm := engine.GetOrCreate(r.PathValue("tenant"))
+		ok := vm.DeleteFact(r.PathValue("id"))
+		writeJSON(w, http.StatusOK, map[string]bool{"deleted": ok})
+	})
+
+	// Zero-Ripple Unlearning & Base Model Migration
 	mux.HandleFunc("POST /v1/tenants/{tenant}/unlearn/propose", func(w http.ResponseWriter, r *http.Request) {
 		var req struct {
 			Topic        string   `json:"topic"`
@@ -127,7 +232,7 @@ func main() {
 	}
 
 	go func() {
-		log.Printf("CogniVM Go Gateway listening on %s (256-shard lock-striped multi-tenant engine)", *addr)
+		log.Printf("CogniVM Go Gateway + OS Inspector UI listening on http://localhost%s", *addr)
 		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			log.Fatalf("server error: %v", err)
 		}
