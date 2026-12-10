@@ -52,6 +52,8 @@ func main() {
 	localLLMModel := flag.String("local-llm-model", "", "Optional model override when routing sensitive turns to local LLM")
 	dataDir := flag.String("data-dir", "", "Alias for -data: directory for durable append-only WAL persistence")
 	apiKey := flag.String("api-key", "", "Optional Bearer API key required for /v1/* endpoints")
+	offlineAudit := flag.Bool("offline-audit", false, "Zero-outbound audit mode: inspect masked payload diffs with 0 bytes sent to any remote host")
+	showDiff := flag.Bool("show-diff", false, "Print redacted before/after masking diff in terminal whenever secrets/PII are intercepted")
 	flag.Parse()
 
 	if *cloudFlag != "" && *upstreamURL == "" {
@@ -162,6 +164,8 @@ func main() {
 		LocalLLMURL:   *localLLMURL,
 		LocalLLMModel: *localLLMModel,
 		Local7B:       llmCfg,
+		OfflineAudit:  *offlineAudit,
+		ShowDiff:      *showDiff,
 	}
 	mux.HandleFunc("POST /v1/chat/completions", cognivm.NewMultiProtocolProxyHandler(engine, proxyCfg, "/chat/completions"))
 	mux.HandleFunc("POST /v1/responses", cognivm.NewMultiProtocolProxyHandler(engine, proxyCfg, "/responses"))

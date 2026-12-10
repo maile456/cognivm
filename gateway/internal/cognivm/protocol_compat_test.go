@@ -236,3 +236,41 @@ func TestClaudeCodeAnthropicMessagesProtocolHeadersAndGzipSSE(t *testing.T) {
 		t.Fatalf("Anthropic GZIP SSE detokenization failed:\n%s", out)
 	}
 }
+
+// 4. --offline-audit Zero-Trust Verification: MUST send 0 bytes to upstream even when UpstreamURL is set
+func TestOfflineAuditZeroBytesOutboundAndDiffProof(t *testing.T) {
+	outboundHits := 0
+	mockCloud := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		outboundHits++
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer mockCloud.Close()
+
+	engine := NewMultiTenantEngine("gpt-4o", 2000)
+	handler := NewMultiProtocolProxyHandler(engine, OpenAIProxyConfig{
+		UpstreamURL:  mockCloud.URL,
+		OfflineAudit: true,
+		ShowDiff:     true,
+	}, "/chat/completions")
+
+	body := `{"model":"gpt-4o","messages":[{"role":"user","content":"OPENAI_API_KEY=sk-proj-audit1234567890abcdef"}]}`
+	req := httptest.NewRequest(http.MethodPost, "/v1/chat/completions", strings.NewReader(body))
+	rec := httptest.NewRecorder()
+	handler(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200 in offline-audit, got %d", rec.Code)
+	}
+	if outboundHits != 0 {
+		t.Fatalf("offline-audit violated zero-outbound guarantee: dialed upstream %d time(s)!", outboundHits)
+	}
+	if rec.Header().Get("X-CogniVM-Routing-Target") != "offline_audit_0_bytes_sent" {
+		t.Fatalf("unexpected routing header: %s", rec.Header().Get("X-CogniVM-Routing-Target"))
+	}
+	if strings.Contains(rec.Body.String(), "sk-proj-audit1234567890abcdef") {
+		t.Fatalf("raw secret leaked in offline-audit sanitized preview: %s", rec.Body.String())
+	}
+	if !strings.Contains(rec.Body.String(), "<SECRET_1>") {
+		t.Fatalf("expected <SECRET_1> placeholder in offline-audit preview: %s", rec.Body.String())
+	}
+}

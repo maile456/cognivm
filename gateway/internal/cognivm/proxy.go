@@ -24,6 +24,8 @@ type OpenAIProxyConfig struct {
 	LocalLLMURL   string // Hybrid Local-Cloud physical hijack URL for S3/S4 privacy (e.g. "http://127.0.0.1:11434/v1")
 	LocalLLMModel string // Optional model override when hijacking S3/S4 traffic to local LLM
 	Local7B       *Local7BConfig
+	OfflineAudit  bool // Zero-outbound trust verification mode: logs masked diff and NEVER dials any remote host
+	ShowDiff      bool // Print redacted before/after masking diff lines in terminal on every masked turn
 }
 
 // Metadata keys that must NEVER be tokenized when recursively walking request JSON trees.
@@ -345,6 +347,46 @@ func NewMultiProtocolProxyHandler(engine *MultiTenantEngine, cfg OpenAIProxyConf
 			_, maskedCount = tokenizeJSONValue(reqMap, vm.piiVault)
 		}
 		w.Header().Set("X-CogniVM-PII-Masked-Count", strconv.Itoa(maskedCount))
+
+		if (cfg.ShowDiff || cfg.OfflineAudit) && maskedCount > 0 && vm.piiVault != nil {
+			log.Printf("🔍 MASK DIFF [%s] (%d item(s)): %s", endpoint, maskedCount, strings.Join(vm.piiVault.SafeDiffPreview(), " | "))
+		}
+
+		// Offline Audit Mode: hard network kill-switch (0 bytes sent to ANY upstream!)
+		// Lets skeptical developers inspect the exact sanitized outbound payload before trusting live mode.
+		if cfg.OfflineAudit {
+			w.Header().Set("X-CogniVM-Routing-Target", "offline_audit_0_bytes_sent")
+			var previewBuf bytes.Buffer
+			previewEnc := json.NewEncoder(&previewBuf)
+			previewEnc.SetEscapeHTML(false)
+			previewEnc.SetIndent("", "  ")
+			_ = previewEnc.Encode(reqMap)
+			sanitizedPreview := strings.TrimSpace(previewBuf.String())
+			log.Printf("🧪 OFFLINE-AUDIT [%s] 0 bytes sent (would dial: %s) | masked=%d | level=%s", endpoint, upstream+endpoint, maskedCount, privLevel)
+			w.Header().Set("Content-Type", "application/json; charset=utf-8")
+			respEnc := json.NewEncoder(w)
+			respEnc.SetEscapeHTML(false)
+			_ = respEnc.Encode(map[string]any{
+				"id":      NewID("audit"),
+				"object":  "chat.completion",
+				"created": time.Now().Unix(),
+				"model":   "cognivm-offline-audit",
+				"choices": []map[string]any{
+					{
+						"index":         0,
+						"finish_reason": "stop",
+						"message": map[string]string{
+							"role": "assistant",
+							"content": fmt.Sprintf(
+								"[CogniVM --offline-audit | 0 BYTES SENT OVER NETWORK]\n• Would forward to: %s%s\n• Privacy Level: %s (%s)\n• Masked Secrets/PII: %d\n• Sanitized Outbound Payload:\n%s",
+								upstream, endpoint, privLevel, ingestRes.RoutedTo, maskedCount, sanitizedPreview,
+							),
+						},
+					},
+				},
+			})
+			return
+		}
 
 		// Dry-run / local test mode when no upstream LLM URL is configured
 		if upstream == "" {

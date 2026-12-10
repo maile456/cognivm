@@ -25,13 +25,28 @@
 
 ---
 
-### Try In 10 Seconds (Zero Config, No API Key Required)
+### Install & Try In 15 Seconds (No Go Required)
 
 ```bash
-git clone https://github.com/maile456/cognivm.git && cd cognivm/gateway && go run ./cmd/cognivm-gateway demo
+# macOS / Linux (downloads prebuilt static binary + verifies SHA-256)
+curl -fsSL https://raw.githubusercontent.com/maile456/cognivm/main/scripts/install.sh | sh && cognivm demo
+
+# Windows PowerShell
+irm https://raw.githubusercontent.com/maile456/cognivm/main/scripts/install.ps1 | iex; cognivm demo
 ```
 
-Ready to run it live? Start the zero-config proxy (`go run ./cmd/cognivm-gateway`) — it auto-detects `OPENAI_API_KEY`, local Ollama (`127.0.0.1:11434`), and prints 1-line copy-paste commands for **Codex CLI**, **Cursor**, **Claude Code**, and **Cherry Studio** (`http://localhost:8080/v1`), plus a local **Shield Dashboard** at `http://localhost:8080`.
+Ready to run it live? Run `cognivm` (zero config) — it auto-detects `OPENAI_API_KEY` and local Ollama (`127.0.0.1:11434`), supports **OpenAI `/v1/chat/completions`**, **Codex `/v1/responses`**, and **Anthropic `/v1/messages`**, prints 1-line setup commands for **Codex / Cursor / Claude Code / Cherry Studio**, and opens a local **Shield Dashboard** at `http://localhost:8080`.
+
+---
+
+### Verify Before You Trust (Zero-Trust Guarantee)
+
+Never blindly point your API key at a proxy. CogniVM is built to be verified in 60 seconds:
+
+1. **Zero Telemetry, Zero Hidden Outbound**: CogniVM makes **zero** network calls except to the `--cloud` / `--local` LLM URL you explicitly configure.
+2. **Test With 0 Bytes Sent First (`--offline-audit`)**: Run `cognivm --offline-audit` and point your IDE to `http://localhost:8080/v1` — the network layer is hard-locked to **0 outbound bytes** while printing exact sanitized payloads and redacted masking diffs (`<SECRET_1> <- sk-p...cde`). Remove `--offline-audit` only after you verify it yourself (or keep `--show-diff` on to audit every live turn).
+3. **Zero Third-Party Dependencies**: Pure Go standard library (`gateway/go.mod` has **0 external packages**). Run `grep -rn "http.NewRequest" gateway/` to audit every outbound HTTP call in under 30 seconds.
+4. **Reproducible Releases**: Every GitHub Release binary is cross-compiled via GitHub Actions with `CGO_ENABLED=0` and verified against `checksums.txt` (SHA-256).
 
 ---
 

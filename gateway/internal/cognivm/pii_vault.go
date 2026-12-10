@@ -340,6 +340,24 @@ func (v *PIIVault) Count() int {
 	return int(v.count.Load())
 }
 
+// SafeDiffPreview returns human-auditable redacted diff lines (e.g. "<SECRET_1> <- sk-p...cde")
+// so developers can visually verify masking in terminal logs without printing full raw secrets.
+func (v *PIIVault) SafeDiffPreview() []string {
+	v.mu.RLock()
+	defer v.mu.RUnlock()
+	out := make([]string, 0, len(v.tokenToVal))
+	for tok, raw := range v.tokenToVal {
+		preview := "***"
+		if len(raw) >= 10 {
+			preview = raw[:4] + "..." + raw[len(raw)-3:]
+		} else if len(raw) >= 4 {
+			preview = raw[:2] + "..." + raw[len(raw)-1:]
+		}
+		out = append(out, fmt.Sprintf("%s <- %s", tok, preview))
+	}
+	return out
+}
+
 // PurgeMatching removes any stored mapping whose raw value contains any of the
 // given case-insensitive terms (used during Zero-Ripple Unlearning).
 func (v *PIIVault) PurgeMatching(terms []string) int {
