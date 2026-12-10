@@ -1,377 +1,264 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-style="clearfolio">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>CogniVM — Cognitive Virtual Memory OS Inspector</title>
+<title>CogniVM OS Inspector — Clearfolio Workspace</title>
 <link rel="icon" type="image/png" href="/assets/cognivm_logo.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Libre+Caslon+Display&display=swap" rel="stylesheet" />
 <style>
-  :root {
-    --bg: #060911;
-    --glass: rgba(15, 23, 42, 0.72);
-    --glass-2: rgba(20, 30, 52, 0.76);
-    --glass-hover: rgba(30, 44, 74, 0.85);
-    --border: rgba(148, 163, 184, 0.14);
-    --border-hi: rgba(56, 189, 248, 0.42);
-    --text: #f1f5f9;
-    --muted: #94a3b8;
-    --cyan: #38bdf8;
-    --indigo: #818cf8;
-    --violet: #a78bfa;
-    --green: #34d399;
-    --amber: #fbbf24;
-    --red: #f87171;
-    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+  [data-style="clearfolio"] {
+    color-scheme: light;
+    --cc-bg: #fafafa;
+    --cc-surface: #ffffff;
+    --cc-surface-subtle: #f0f0ed;
+    --cc-ink: #262625;
+    --cc-muted: #777777;
+    --cc-line: #e7e7e5;
+    --cc-control-border: #c8c8c4;
+    --cc-accent: #333333;
+    --cc-on-accent: #ffffff;
+    --cc-accent-soft: #eeeeec;
+    --cc-paper-rose: #fbebf5;
+    --cc-paper-sage: #e6f3e8;
+    --cc-paper-sky: #e7f5fa;
+    --cc-paper-lemon: #fffddd;
+    --cc-danger: #b03945;
+    --cc-focus: #5b89b5;
+    --cc-radius-sm: 5px;
+    --cc-radius-md: 8px;
+    --cc-shadow-menu: 0 8px 24px rgb(0 0 0 / 8%);
+    --cc-font-sans: "Inter", "PingFang SC", "Microsoft YaHei", sans-serif;
+    --cc-font-serif: "Libre Caslon Display", "Songti SC", SimSun, serif;
+    --cc-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   }
   * { box-sizing: border-box; }
-  html, body { height: 100%; }
   body {
-    margin: 0;
-    background: var(--bg);
-    color: var(--text);
-    font-family: var(--sans);
-    font-size: 13px;
-    line-height: 1.5;
-    overflow-x: hidden;
+    margin: 0; background: var(--cc-bg); color: var(--cc-ink);
+    font-family: var(--cc-font-sans); font-size: 14px; line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
   }
-  /* Atmospheric bespoke backdrop */
-  .bg-layer {
-    position: fixed; inset: 0; z-index: -2;
-    background: url('/assets/bg_mesh.png') center/cover no-repeat;
-    opacity: 0.42;
-    pointer-events: none;
-  }
-  .bg-vignette {
-    position: fixed; inset: 0; z-index: -1;
-    background: radial-gradient(ellipse 80% 55% at 50% -10%, rgba(56,189,248,0.12), transparent 65%),
-                radial-gradient(ellipse 60% 50% at 90% 10%, rgba(129,140,248,0.10), transparent 60%),
-                linear-gradient(180deg, rgba(6,9,17,0.35) 0%, rgba(6,9,17,0.92) 100%);
-    pointer-events: none;
-  }
+  :focus-visible { outline: 2px solid var(--cc-focus); outline-offset: 2px; }
 
-  /* Scrollbars */
-  ::-webkit-scrollbar { width: 6px; height: 6px; }
-  ::-webkit-scrollbar-track { background: transparent; }
-  ::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.22); border-radius: 999px; }
-  ::-webkit-scrollbar-thumb:hover { background: rgba(56,189,248,0.45); }
-
-  /* Header */
   header {
-    display: flex; align-items: center; justify-content: space-between; gap: 12px;
-    padding: 12px 24px;
-    border-bottom: 1px solid var(--border);
-    background: rgba(9, 13, 24, 0.78);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
     position: sticky; top: 0; z-index: 30;
+    background: rgb(255 255 255 / 90%);
+    backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--cc-line);
+    padding: 12px 24px;
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
   }
-  .brand { display: flex; align-items: center; gap: 12px; }
-  .brand-logo {
-    width: 34px; height: 34px; border-radius: 9px;
-    border: 1px solid rgba(56,189,248,0.35);
-    box-shadow: 0 0 18px rgba(56,189,248,0.22);
-    object-fit: cover;
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-mark {
+    width: 28px; height: 28px; border-radius: 6px; background: var(--cc-ink); color: #fff;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-family: var(--cc-font-serif); font-size: 16px;
   }
-  .brand-title { font-weight: 700; font-size: 16px; letter-spacing: -0.02em; display: flex; align-items: center; gap: 8px; }
-  .brand-sub { font-size: 11px; color: var(--muted); font-family: var(--mono); }
-  .live-dot {
-    width: 7px; height: 7px; border-radius: 50%; background: var(--green);
-    box-shadow: 0 0 10px var(--green); display: inline-block;
-    animation: pulse 2.2s infinite;
-  }
-  @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(0.85); } }
+  .brand-title { font-weight: 600; font-size: 15px; color: var(--cc-ink); }
+  .brand-sub { font-size: 11.5px; color: var(--cc-muted); font-family: var(--cc-font-mono); }
 
-  .pill {
-    font-size: 11px; padding: 3px 9px; border-radius: 999px;
-    border: 1px solid rgba(56,189,248,0.3); color: var(--cyan);
-    background: rgba(56,189,248,0.1); font-family: var(--mono);
-  }
   .toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-
   input, select, textarea {
-    background: rgba(7, 11, 20, 0.85); color: var(--text);
-    border: 1px solid var(--border); border-radius: 8px;
-    padding: 7px 11px; font-family: inherit; font-size: 12px; outline: none;
-    transition: border-color 0.15s, box-shadow 0.15s;
+    background: var(--cc-surface); color: var(--cc-ink);
+    border: 1px solid var(--cc-line); border-radius: var(--cc-radius-sm);
+    padding: 6px 10px; font-family: inherit; font-size: 13px;
+    transition: border-color 160ms ease;
   }
-  input:focus, select:focus, textarea:focus {
-    border-color: var(--cyan);
-    box-shadow: 0 0 0 3px rgba(56,189,248,0.14);
-  }
+  input:focus, select:focus, textarea:focus { border-color: var(--cc-focus); outline: none; }
+
   button {
-    background: rgba(24, 34, 58, 0.82); color: var(--text);
-    border: 1px solid var(--border); border-radius: 8px;
-    padding: 7px 12px; font-size: 12px; font-weight: 500;
-    cursor: pointer; transition: all 0.15s ease;
-    display: inline-flex; align-items: center; gap: 5px;
+    background: var(--cc-surface); color: var(--cc-ink);
+    border: 1px solid var(--cc-line); border-radius: var(--cc-radius-sm);
+    padding: 6px 12px; font-size: 13px; font-weight: 500; cursor: pointer;
+    transition: background 160ms ease, border-color 160ms ease, transform 120ms ease;
   }
-  button:hover { border-color: var(--border-hi); background: var(--glass-hover); transform: translateY(-1px); }
-  button:active { transform: translateY(0); }
-  button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
-  button.primary {
-    background: linear-gradient(135deg, #0ea5e9, #6366f1);
-    border-color: rgba(255,255,255,0.15); color: #fff;
-    box-shadow: 0 4px 16px rgba(14,165,233,0.28);
-  }
-  button.primary:hover { filter: brightness(1.1); box-shadow: 0 6px 22px rgba(99,102,241,0.36); }
-  button.danger { background: rgba(239,68,68,0.12); border-color: rgba(248,113,113,0.4); color: #fca5a5; }
-  button.danger:hover { background: rgba(239,68,68,0.24); border-color: var(--red); }
-  button.success { background: rgba(52,211,153,0.12); border-color: rgba(52,211,153,0.4); color: #6ee7b7; }
-  button.success:hover { background: rgba(52,211,153,0.22); }
-  button.sm { padding: 4px 9px; font-size: 11px; border-radius: 6px; }
+  button:hover { background: var(--cc-surface-subtle); border-color: var(--cc-control-border); }
+  button:active { transform: scale(0.98); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  button.primary { background: var(--cc-accent); color: var(--cc-on-accent); border-color: var(--cc-accent); }
+  button.primary:hover { background: #444; border-color: #444; }
+  button.danger { color: var(--cc-danger); border-color: #e4bcc0; background: #fdf5f6; }
+  button.danger:hover { background: #fae6e8; border-color: var(--cc-danger); }
+  button.success { color: #24663b; border-color: #b7dcbf; background: var(--cc-paper-sage); }
+  button.sm { padding: 3px 9px; font-size: 12px; }
 
-  .container { max-width: 1520px; margin: 0 auto; padding: 18px 24px 48px; }
+  .container { max-width: 1360px; margin: 0 auto; padding: 20px 24px 48px; }
 
-  /* Hero Visual Telemetry Ribbon */
-  .hero-ribbon {
-    display: grid; grid-template-columns: 280px 1fr; gap: 16px;
-    margin-bottom: 16px; align-items: stretch;
-  }
-  .hero-art {
-    position: relative; border-radius: 14px; overflow: hidden;
-    border: 1px solid var(--border); background: #070b14;
-    min-height: 116px;
-  }
-  .hero-art img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0.92; transition: transform 0.5s ease; }
-  .hero-art:hover img { transform: scale(1.04); }
-  .hero-art-overlay {
-    position: absolute; inset: 0;
-    background: linear-gradient(180deg, transparent 35%, rgba(6,9,17,0.92) 100%);
-    display: flex; flex-direction: column; justify-content: flex-end; padding: 10px 12px;
-  }
-  .hero-art-title { font-size: 12px; font-weight: 700; color: #fff; }
-  .hero-art-sub { font-size: 10px; font-family: var(--mono); color: var(--cyan); }
-
-  /* KPI Grid */
-  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  /* KPI Strip */
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
   .kpi {
-    background: var(--glass);
-    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-    border: 1px solid var(--border);
-    border-top: 1px solid rgba(255,255,255,0.12);
-    border-radius: 14px; padding: 14px 16px;
-    cursor: pointer; transition: border-color 0.2s, transform 0.2s;
+    background: var(--cc-surface); border: 1px solid var(--cc-line);
+    border-radius: var(--cc-radius-md); padding: 14px 16px; cursor: pointer;
+    transition: border-color 160ms ease;
   }
-  .kpi:hover { border-color: var(--border-hi); transform: translateY(-2px); }
-  .kpi-head { display: flex; align-items: center; justify-content: space-between; }
-  .kpi-label { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
-  .kpi-val { font-size: 22px; font-weight: 700; font-family: var(--mono); margin: 6px 0 4px; letter-spacing: -0.02em; }
-  .kpi-sub { color: var(--muted); font-size: 11px; }
-  .bar-bg { height: 6px; background: rgba(15,23,42,0.9); border-radius: 999px; overflow: hidden; margin: 7px 0 5px; border: 1px solid rgba(255,255,255,0.05); }
-  .bar-fill { height: 100%; background: linear-gradient(90deg, var(--cyan), var(--indigo), var(--violet)); transition: width 0.35s cubic-bezier(.4,0,.2,1); border-radius: 999px; }
+  .kpi:hover { border-color: var(--cc-control-border); }
+  .kpi-label { font-size: 11.5px; color: var(--cc-muted); font-weight: 500; }
+  .kpi-val { font-size: 20px; font-weight: 600; font-family: var(--cc-font-mono); margin: 4px 0; color: var(--cc-ink); }
+  .kpi-sub { font-size: 11.5px; color: var(--cc-muted); }
+  .bar-bg { height: 5px; background: var(--cc-surface-subtle); border-radius: 999px; overflow: hidden; margin: 6px 0 4px; }
+  .bar-fill { height: 100%; background: var(--cc-ink); transition: width 250ms ease; }
 
-  /* Main Two-Column Grid */
   .main-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px; align-items: start; }
   .panel {
-    background: var(--glass);
-    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
-    border: 1px solid var(--border);
-    border-top: 1px solid rgba(255,255,255,0.11);
-    border-radius: 14px; overflow: hidden;
-    box-shadow: 0 12px 36px rgba(0,0,0,0.35);
+    background: var(--cc-surface); border: 1px solid var(--cc-line);
+    border-radius: var(--cc-radius-md); overflow: hidden;
   }
   .panel-head {
     display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    padding: 13px 16px; border-bottom: 1px solid var(--border);
-    background: rgba(15, 23, 42, 0.55); font-weight: 600; font-size: 13.5px;
+    padding: 12px 16px; border-bottom: 1px solid var(--cc-line);
+    background: #fafaf8; font-weight: 600; font-size: 13.5px;
   }
   .panel-body { padding: 14px 16px; }
 
-  /* Tabs */
   .tabs {
     display: flex; gap: 4px; flex-wrap: wrap;
-    padding: 10px 14px 0; border-bottom: 1px solid var(--border);
-    background: rgba(7, 11, 20, 0.45);
+    padding: 10px 14px 0; border-bottom: 1px solid var(--cc-line); background: #fafaf8;
   }
   .tab {
-    padding: 8px 12px; border-radius: 8px 8px 0 0;
+    padding: 7px 12px; border-radius: 6px 6px 0 0;
     border: 1px solid transparent; border-bottom: none;
-    color: var(--muted); cursor: pointer; font-size: 12px; font-weight: 500;
-    transition: all 0.15s;
+    color: var(--cc-muted); cursor: pointer; font-size: 12.5px; font-weight: 500;
   }
-  .tab:hover { color: var(--text); background: rgba(30,41,59,0.4); }
+  .tab:hover { color: var(--cc-ink); }
   .tab.active {
-    background: rgba(15, 23, 42, 0.92); color: var(--text);
-    border-color: var(--border); position: relative; top: 1px;
+    background: var(--cc-surface); color: var(--cc-ink); border-color: var(--cc-line);
+    position: relative; top: 1px;
   }
   .badge {
-    display: inline-block; padding: 1px 6px; border-radius: 999px; font-size: 10px;
-    font-family: var(--mono); margin-left: 4px; background: rgba(30,41,59,0.9); color: var(--muted);
+    font-family: var(--cc-font-mono); font-size: 10.5px; padding: 1px 6px;
+    border-radius: 999px; background: var(--cc-surface-subtle); color: var(--cc-muted); margin-left: 4px;
   }
-  .tab.active .badge { background: rgba(56,189,248,0.2); color: var(--cyan); }
 
-  /* Entry Cards */
-  .entry-list { display: flex; flex-direction: column; gap: 10px; max-height: 550px; overflow-y: auto; padding-right: 2px; }
+  .entry-list { display: flex; flex-direction: column; gap: 10px; max-height: 540px; overflow-y: auto; }
   .card {
-    background: var(--glass-2); border: 1px solid var(--border);
-    border-radius: 10px; padding: 12px 14px;
-    transition: border-color 0.15s, background 0.15s;
+    border-radius: var(--cc-radius-md); padding: 12px 14px;
+    border: 1px solid var(--cc-line); background: var(--cc-surface);
   }
-  .card:hover { border-color: rgba(56,189,248,0.32); background: rgba(25, 37, 64, 0.82); }
-  .card.quarantine { border-color: rgba(248,113,113,0.45); background: rgba(239,68,68,0.07); }
-  .card.shredded { opacity: 0.65; border-style: dashed; border-color: rgba(248,113,113,0.45); background: rgba(15,23,42,0.5); }
-  .card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 7px; }
+  .card.paper-rose { background: var(--cc-paper-rose); border-color: #eed6e4; }
+  .card.paper-sage { background: var(--cc-paper-sage); border-color: #cde3d1; }
+  .card.paper-sky { background: var(--cc-paper-sky); border-color: #cde3ec; }
+  .card.paper-lemon { background: var(--cc-paper-lemon); border-color: #ece8b6; }
+  .card.quarantine { background: #fdf5f6; border-color: #e4bcc0; }
+  .card.shredded { opacity: 0.65; border-style: dashed; border-color: var(--cc-danger); background: #fdf5f6; }
+
+  .card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
   .chips { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
   .chip {
-    font-size: 10.5px; font-family: var(--mono); padding: 2px 7px; border-radius: 5px;
-    background: rgba(7, 11, 20, 0.78); border: 1px solid var(--border); color: var(--muted);
+    font-size: 11px; font-family: var(--cc-font-mono); padding: 2px 7px;
+    border-radius: var(--cc-radius-sm); background: rgb(255 255 255 / 78%);
+    border: 1px solid rgb(0 0 0 / 8%); color: var(--cc-muted);
   }
-  .chip.entity { color: #c7d2fe; border-color: rgba(129,140,248,0.4); background: rgba(99,102,241,0.12); }
-  .chip.impact { color: #7dd3fc; border-color: rgba(56,189,248,0.35); background: rgba(14,165,233,0.1); }
-  .chip.warn { color: #fde68a; border-color: rgba(251,191,36,0.42); background: rgba(245,158,11,0.12); }
-  .chip.red { color: #fecaca; border-color: rgba(248,113,113,0.45); background: rgba(239,68,68,0.14); }
-  .chip.green { color: #a7f3d0; border-color: rgba(52,211,153,0.4); background: rgba(16,185,129,0.12); }
-  .card-text { font-size: 13px; color: var(--text); word-break: break-word; line-height: 1.55; }
-  .card-actions { display: flex; gap: 5px; flex-shrink: 0; }
+  .chip.danger { color: var(--cc-danger); border-color: #e4bcc0; }
+  .chip.ok { color: #24663b; border-color: #b7dcbf; }
+  .card-text { font-size: 14px; color: var(--cc-ink); word-break: break-word; }
+  .card-actions { display: flex; gap: 6px; flex-shrink: 0; }
 
-  /* Recall X-Ray */
   .preset-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
   .preset {
-    font-size: 11px; padding: 4px 10px; border-radius: 999px;
-    background: rgba(7,11,20,0.75); border: 1px solid var(--border);
-    color: var(--cyan); cursor: pointer; transition: all 0.15s;
+    font-size: 12px; padding: 4px 10px; border-radius: 999px;
+    background: var(--cc-surface-subtle); border: 1px solid var(--cc-line);
+    color: var(--cc-ink); cursor: pointer;
   }
-  .preset:hover { border-color: var(--cyan); background: rgba(56,189,248,0.14); }
+  .preset:hover { border-color: var(--cc-control-border); background: #e8e8e4; }
   .xray-box {
-    background: rgba(5, 8, 15, 0.92); border: 1px solid var(--border);
-    border-radius: 10px; padding: 12px 14px;
-    font-family: var(--mono); font-size: 11.5px; white-space: pre-wrap;
-    max-height: 215px; overflow-y: auto; color: #cbd5e1; margin-top: 10px; line-height: 1.6;
+    background: #fafaf8; border: 1px solid var(--cc-line); border-radius: var(--cc-radius-sm);
+    padding: 12px 14px; font-family: var(--cc-font-mono); font-size: 12px;
+    white-space: pre-wrap; max-height: 210px; overflow-y: auto; color: var(--cc-ink); margin-top: 10px;
   }
   .shield-banner {
-    margin-top: 10px; padding: 9px 12px; border-radius: 8px; font-size: 12px;
-    background: linear-gradient(90deg, rgba(245,158,11,0.16), rgba(239,68,68,0.10));
-    border: 1px solid rgba(251,191,36,0.45); color: #fde68a;
+    margin-top: 10px; padding: 8px 12px; border-radius: var(--cc-radius-sm); font-size: 12.5px;
+    background: var(--cc-paper-lemon); border: 1px solid #e6df9c; color: #5c4e08;
   }
-  .spark-wrap {
-    display: flex; align-items: center; gap: 10px; margin-top: 10px;
-    padding: 8px 12px; border-radius: 8px; background: rgba(7,11,20,0.65); border: 1px solid var(--border);
-  }
-  .spark-label { font-size: 10.5px; color: var(--muted); font-family: var(--mono); white-space: nowrap; }
+  .pill { font-family: var(--cc-font-mono); font-size: 11.5px; padding: 2px 8px; border-radius: 5px; background: var(--cc-surface-subtle); color: var(--cc-muted); }
 
   .stack { display: flex; flex-direction: column; gap: 16px; }
   .row { display: flex; gap: 8px; align-items: center; }
   .row > input { flex: 1; }
-  .empty { text-align: center; color: var(--muted); padding: 30px 12px; font-size: 12px; }
+  .empty { text-align: center; color: var(--cc-muted); padding: 28px 12px; font-size: 13px; }
 
-  /* Modal */
   .modal-backdrop {
-    position: fixed; inset: 0; background: rgba(2, 6, 15, 0.76);
-    backdrop-filter: blur(6px); display: none;
-    align-items: center; justify-content: center; z-index: 50;
+    position: fixed; inset: 0; background: rgb(0 0 0 / 35%);
+    display: none; align-items: center; justify-content: center; z-index: 50;
   }
   .modal-backdrop.open { display: flex; }
   .modal {
-    width: 500px; max-width: 92vw; background: #0f172a;
-    border: 1px solid rgba(148,163,184,0.22); border-radius: 14px;
-    overflow: hidden; box-shadow: 0 24px 64px rgba(0,0,0,0.7);
+    width: 480px; max-width: 92vw; background: var(--cc-surface);
+    border: 1px solid var(--cc-line); border-radius: 10px;
+    box-shadow: var(--cc-shadow-menu); overflow: hidden;
   }
   .form-group { margin-bottom: 12px; }
-  .form-group label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 5px; font-weight: 500; }
+  .form-group label { display: block; font-size: 12px; color: var(--cc-muted); margin-bottom: 4px; }
   .form-group input, .form-group select, .form-group textarea { width: 100%; }
 
   .toast {
-    position: fixed; bottom: 20px; right: 24px;
-    background: rgba(15, 23, 42, 0.96); border: 1px solid var(--cyan);
-    color: var(--text); padding: 10px 16px; border-radius: 10px;
-    font-size: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.5);
-    display: none; z-index: 60;
+    position: fixed; bottom: 20px; right: 24px; background: var(--cc-ink); color: #fff;
+    padding: 9px 14px; border-radius: var(--cc-radius-md); font-size: 12.5px;
+    box-shadow: var(--cc-shadow-menu); display: none; z-index: 60;
   }
-
-  @media (max-width: 1120px) {
-    .hero-ribbon { grid-template-columns: 1fr; }
-    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+  @media (max-width: 1020px) {
+    .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .main-grid { grid-template-columns: 1fr; }
   }
 </style>
 </head>
 <body>
-<div class="bg-layer"></div>
-<div class="bg-vignette"></div>
-
 <header>
   <div class="brand">
-    <img class="brand-logo" src="/assets/cognivm_logo.png" alt="CogniVM" />
+    <span class="brand-mark">C</span>
     <div>
-      <div class="brand-title">
-        <span>CogniVM</span>
-        <span class="pill"><span class="live-dot"></span> OS Inspector v0.3</span>
-      </div>
-      <div class="brand-sub">Cognitive Virtual Memory OS · 256-Shard Go Gateway · AES-256-GCM</div>
+      <div class="brand-title">CogniVM OS Inspector</div>
+      <div class="brand-sub">Clearfolio Workspace · 256-Shard Go Gateway · AES-256-GCM</div>
     </div>
   </div>
   <div class="toolbar">
-    <span style="color:var(--muted);font-size:11px;">Tenant</span>
-    <input id="tenantInput" value="demo-user" style="width:118px;" />
+    <span style="color:var(--cc-muted);font-size:12px;">Tenant</span>
+    <input id="tenantInput" value="demo-user" style="width:116px;" />
     <button onclick="switchTenant()">切换</button>
-    <span style="color:var(--muted);font-size:11px;margin-left:2px;">Base LLM</span>
+    <span style="color:var(--cc-muted);font-size:12px;margin-left:4px;">Base LLM</span>
     <select id="modelSelect" onchange="migrateModel()">
       <option value="gemini-4-v1">gemini-4-v1</option>
       <option value="gemini-5-preview">gemini-5-preview</option>
       <option value="claude-4-sonnet">claude-4-sonnet</option>
     </select>
-    <button onclick="seedDemo()">⚡ 演示场景</button>
+    <button onclick="seedDemo()">载入演示场景</button>
     <button class="primary" onclick="openCreateModal()">+ 新增记忆</button>
   </div>
 </header>
 
 <div class="container">
-  <!-- Hero Visual Banner + 4-Tier Telemetry Strip -->
-  <div class="hero-ribbon">
-    <div class="hero-art">
-      <img src="/assets/cognivm_banner.png" alt="CogniVM Virtual Memory Planes" />
-      <div class="hero-art-overlay">
-        <div class="hero-art-title">CMOS v3.0 Virtual Memory</div>
-        <div class="hero-art-sub">L1 Core · L2 Paged · L3 Crypto-Ledger</div>
-      </div>
+  <div class="kpi-grid">
+    <div class="kpi" onclick="setTab('l1')">
+      <div class="kpi-label">L1 常驻红线预算</div>
+      <div class="kpi-val" id="kpiL1">0 / 2000 tok</div>
+      <div class="bar-bg"><div class="bar-fill" id="kpiL1Bar" style="width:0%"></div></div>
+      <div class="kpi-sub" id="kpiL1Sub">0 条常驻 · LRU 淘汰: 0</div>
     </div>
-    <div class="kpi-grid">
-      <div class="kpi" onclick="setTab('l1')">
-        <div class="kpi-head">
-          <div class="kpi-label">L1 Core Resident</div>
-          <span class="chip impact">PINNED KV</span>
-        </div>
-        <div class="kpi-val" id="kpiL1">0 / 2000 tok</div>
-        <div class="bar-bg"><div class="bar-fill" id="kpiL1Bar" style="width:0%"></div></div>
-        <div class="kpi-sub" id="kpiL1Sub">0 条常驻红线 · LRU 淘汰: 0</div>
-      </div>
-      <div class="kpi" onclick="setTab('l2')">
-        <div class="kpi-head">
-          <div class="kpi-label">L2 Paged &amp; Exact</div>
-          <span class="chip entity">ON-DEMAND</span>
-        </div>
-        <div class="kpi-val" id="kpiL2">0 / 0</div>
-        <div class="kpi-sub" id="kpiL2Sub">按需分页条目 / 100% 无损符号事实</div>
-      </div>
-      <div class="kpi" onclick="setTab('scratchpad')">
-        <div class="kpi-head">
-          <div class="kpi-label">Firewall &amp; Review</div>
-          <span class="chip warn">SOFT-TAINT</span>
-        </div>
-        <div class="kpi-val" id="kpiSec">0 拦截 · 0 待审</div>
-        <div class="kpi-sub">网页投毒隔离 · 外部反馈待转正</div>
-      </div>
-      <div class="kpi" onclick="setTab('ledger')">
-        <div class="kpi-head">
-          <div class="kpi-label">L3 Cold Ledger</div>
-          <span class="chip green">AES-256-GCM</span>
-        </div>
-        <div class="kpi-val" id="kpiLedger">0 / 0</div>
-        <div class="kpi-sub" id="kpiLedgerSub">活跃加密事件 / 总计 · KV 编译: 0</div>
-      </div>
+    <div class="kpi" onclick="setTab('l2')">
+      <div class="kpi-label">L2 按需分页与符号表</div>
+      <div class="kpi-val" id="kpiL2">0 / 0</div>
+      <div class="kpi-sub">按需认知页 / 100% 无损精确事实</div>
+    </div>
+    <div class="kpi" onclick="setTab('scratchpad')">
+      <div class="kpi-label">软污点拦截与待审</div>
+      <div class="kpi-val" id="kpiSec">0 拦截 · 0 待审</div>
+      <div class="kpi-sub">网页投毒隔离 · 外部反馈待转正</div>
+    </div>
+    <div class="kpi" onclick="setTab('ledger')">
+      <div class="kpi-label">L3 加密冷日志</div>
+      <div class="kpi-val" id="kpiLedger">0 / 0</div>
+      <div class="kpi-sub" id="kpiLedgerSub">活跃事件 / 总计 · KV 编译: 0</div>
     </div>
   </div>
 
-  <!-- Main Two-Column Workspace -->
   <div class="main-grid">
-    <!-- Left: Full CRUD Explorer -->
     <div class="panel">
       <div class="panel-head">
-        <span>分层记忆管理器（全量实时增删改查）</span>
-        <input id="searchBox" placeholder="🔍 筛选内容 / 主体 / 影响域..." oninput="renderActiveTab()" style="width:220px;" />
+        <span>分层记忆纸页（实时增删改查）</span>
+        <input id="searchBox" placeholder="筛选内容 / 主体 / 影响域..." oninput="renderActiveTab()" style="width:210px;" />
       </div>
-      <div class="tabs" id="tabBar">
+      <div class="tabs">
         <div class="tab active" data-tab="l1" onclick="setTab('l1')">L1 常驻红线 <span class="badge" id="cnt-l1">0</span></div>
         <div class="tab" data-tab="l2" onclick="setTab('l2')">L2 按需分页 <span class="badge" id="cnt-l2">0</span></div>
         <div class="tab" data-tab="tentative" onclick="setTab('tentative')">待验证假设 <span class="badge" id="cnt-tentative">0</span></div>
@@ -384,17 +271,16 @@
           <input id="factKey" placeholder="Key (如 prod_ip)" style="max-width:140px;" />
           <input id="factVal" placeholder="精确值 (如 10.0.0.8:8080)" />
           <input id="factCat" placeholder="分类 (ip_address)" style="max-width:120px;" />
-          <button class="primary" onclick="addExactFact()">+ 写入符号表</button>
+          <button class="primary" onclick="addExactFact()">写入符号表</button>
         </div>
         <div class="entry-list" id="entryList"></div>
       </div>
     </div>
 
-    <!-- Right: Recall X-Ray + Zero-Ripple Crypto-Shredder -->
     <div class="stack">
       <div class="panel">
         <div class="panel-head">
-          <span>🔬 Hot-Path 召回 X 光透视仪（Live Recall）</span>
+          <span>Hot-Path 召回透视（Live Recall）</span>
           <span class="pill" id="xrayLatency">-- μs</span>
         </div>
         <div class="panel-body">
@@ -402,7 +288,7 @@
             <span class="preset" onclick="runPreset('帮我规划一个日本自由行攻略')">日本自由行 (隐含唤醒)</span>
             <span class="preset" onclick="runPreset('帮我给女朋友规划一个日本旅游攻略')">替女朋友规划 (主体隔离)</span>
             <span class="preset" onclick="runPreset('帮我写一篇小说，主角在东京吃海鲜')">写海鲜小说 (模态隔离)</span>
-            <span class="preset" onclick="runPreset('帮我查一下生产服务器的 IP 地址和车牌号')">查服务器IP/车牌 (符号表)</span>
+            <span class="preset" onclick="runPreset('帮我查一下生产服务器的 IP 地址和车牌号')">查服务器IP/车牌</span>
           </div>
           <div class="row">
             <input id="recallInput" placeholder="输入任意提问，实时透视召回与隔离逻辑..." value="帮我规划一个日本自由行攻略" onkeydown="if(event.key==='Enter')runRecall()" />
@@ -410,17 +296,13 @@
           </div>
           <div id="xrayMeta" class="chips" style="margin-top:10px;"></div>
           <div id="xrayShield"></div>
-          <div class="spark-wrap">
-            <span class="spark-label">Hot-Path Latency Trace (μs)</span>
-            <svg id="sparkSvg" width="100%" height="26" viewBox="0 0 240 26" preserveAspectRatio="none"></svg>
-          </div>
-          <div id="xrayPrefix" class="xray-box">点击「运行透视」查看系统生成的无损 System Prefix...</div>
+          <div id="xrayPrefix" class="xray-box">点击「运行透视」查看系统生成的无损 Prefix...</div>
         </div>
       </div>
 
       <div class="panel">
         <div class="panel-head">
-          <span>🧨 透明零涟漪遗忘 &amp; AES-256 加密碎纸机</span>
+          <span>透明零涟漪遗忘与 AES-256 碎纸</span>
           <span class="pill" id="shredStatus">Ready</span>
         </div>
         <div class="panel-body">
@@ -429,11 +311,11 @@
             <input id="unlearnRipples" placeholder="疑似关联词 (逗号分隔)" value="前女友,大理,上海" />
             <button onclick="scanUnlearning()">扫描涟漪</button>
           </div>
-          <div id="unlearnList" class="entry-list" style="max-height:190px;margin-bottom:10px;">
+          <div id="unlearnList" class="entry-list" style="max-height:185px;margin-bottom:10px;">
             <div class="empty">点击「扫描涟漪」透明审查直接命中与间接关联记忆</div>
           </div>
           <div class="row" style="justify-content:flex-end;">
-            <button class="danger" id="btnExecUnlearn" onclick="execUnlearning()" disabled>🔥 执行 Crypto-Shred 彻底粉碎</button>
+            <button class="danger" id="btnExecUnlearn" onclick="execUnlearning()" disabled>执行 Crypto-Shred 粉碎</button>
           </div>
         </div>
       </div>
@@ -441,12 +323,11 @@
   </div>
 </div>
 
-<!-- Create / Edit Modal -->
 <div class="modal-backdrop" id="modalBackdrop" onclick="if(event.target===this)closeModal()">
   <div class="modal">
     <div class="panel-head">
       <span id="modalTitle">新增记忆</span>
-      <button class="sm" onclick="closeModal()">✕</button>
+      <button class="sm" onclick="closeModal()">关闭</button>
     </div>
     <div class="panel-body">
       <input type="hidden" id="editEntryId" />
@@ -457,7 +338,7 @@
       <div class="row">
         <div class="form-group" style="flex:1;">
           <label>归属主体 (Entity)</label>
-          <input id="mEntity" value="user:self" placeholder="user:self / person:girlfriend" />
+          <input id="mEntity" value="user:self" />
         </div>
         <div class="form-group" style="flex:1;">
           <label>目标层级 / 写入通道</label>
@@ -470,10 +351,10 @@
         </div>
       </div>
       <div class="form-group">
-        <label>优先级权重 (Priority，越高越不易被 L1 LRU 淘汰)</label>
+        <label>优先级权重 (Priority)</label>
         <input id="mPriority" type="number" step="0.5" value="2.0" />
       </div>
-      <div class="row" style="justify-content:flex-end;margin-top:14px;">
+      <div class="row" style="justify-content:flex-end;margin-top:12px;">
         <button onclick="closeModal()">取消</button>
         <button class="primary" onclick="submitModal()">保存</button>
       </div>
@@ -488,14 +369,13 @@ let currentTenant = 'demo-user';
 let currentTab = 'l1';
 let snapshot = null;
 let scannedCandidates = [];
-let latencyHistory = [];
 
 function toast(msg) {
   const t = document.getElementById('toast');
   t.textContent = msg;
   t.style.display = 'block';
   clearTimeout(window._toastTimer);
-  window._toastTimer = setTimeout(() => t.style.display = 'none', 2600);
+  window._toastTimer = setTimeout(() => t.style.display = 'none', 2500);
 }
 
 async function api(path, opts = {}) {
@@ -506,25 +386,6 @@ async function api(path, opts = {}) {
   return res.json();
 }
 
-function drawSparkline() {
-  const svg = document.getElementById('sparkSvg');
-  if (!latencyHistory.length) { svg.innerHTML = ''; return; }
-  const maxV = Math.max(10, ...latencyHistory);
-  const pts = latencyHistory.map((v, i) => {
-    const x = latencyHistory.length === 1 ? 120 : (i / (latencyHistory.length - 1)) * 236 + 2;
-    const y = 23 - (v / maxV) * 19;
-    return `${x.toFixed(1)},${y.toFixed(1)}`;
-  }).join(' ');
-  svg.innerHTML = `
-    <polyline fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${pts}" />
-    ${latencyHistory.map((v, i) => {
-      const x = latencyHistory.length === 1 ? 120 : (i / (latencyHistory.length - 1)) * 236 + 2;
-      const y = 23 - (v / maxV) * 19;
-      return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.4" fill="#818cf8" />`;
-    }).join('')}
-  `;
-}
-
 async function refresh() {
   snapshot = await api('/snapshot');
   const s = snapshot.stats;
@@ -532,11 +393,11 @@ async function refresh() {
   const pct = Math.min(100, Math.round((s.l1_tokens / Math.max(1, s.l1_token_budget)) * 100));
   document.getElementById('kpiL1').textContent = `${s.l1_tokens} / ${s.l1_token_budget} tok`;
   document.getElementById('kpiL1Bar').style.width = `${pct}%`;
-  document.getElementById('kpiL1Sub').textContent = `${s.l1_entries} 条常驻红线 · LRU 淘汰: ${s.l1_evictions}`;
+  document.getElementById('kpiL1Sub').textContent = `${s.l1_entries} 条常驻 · LRU 淘汰: ${s.l1_evictions}`;
   document.getElementById('kpiL2').textContent = `${s.l2_entries} 页 / ${s.exact_facts_count} 符号`;
   document.getElementById('kpiSec').textContent = `${snapshot.scratchpad_entries.length} 拦截 · ${s.tentative_count} 待审`;
   document.getElementById('kpiLedger').textContent = `${s.ledger_active_count} / ${s.ledger_total_count}`;
-  document.getElementById('kpiLedgerSub').textContent = `活跃加密事件 / 总计 · KV 编译: ${s.kv_compilations}`;
+  document.getElementById('kpiLedgerSub').textContent = `活跃事件 / 总计 · KV 编译: ${s.kv_compilations}`;
 
   document.getElementById('cnt-l1').textContent = snapshot.l1_entries.length;
   document.getElementById('cnt-l2').textContent = snapshot.l2_entries.length;
@@ -544,7 +405,6 @@ async function refresh() {
   document.getElementById('cnt-facts').textContent = snapshot.exact_facts.length;
   document.getElementById('cnt-scratchpad').textContent = snapshot.scratchpad_entries.length;
   document.getElementById('cnt-ledger').textContent = snapshot.ledger_events.length;
-
   renderActiveTab();
 }
 
@@ -567,13 +427,15 @@ function renderActiveTab() {
 
   if (currentTab === 'l1' || currentTab === 'l2') {
     const items = (currentTab === 'l1' ? snapshot.l1_entries : snapshot.l2_entries).filter(e => match(e.content + e.scope.entity_id + e.impact_tags.join(' ')));
-    if (!items.length) { listEl.innerHTML = '<div class="empty">当前层级暂无记忆，可点击右上角「演示场景」或「+ 新增记忆」</div>'; return; }
-    listEl.innerHTML = items.map(e => `
-      <div class="card">
+    if (!items.length) { listEl.innerHTML = '<div class="empty">当前层级暂无记忆</div>'; return; }
+    listEl.innerHTML = items.map(e => {
+      const paperCls = currentTab === 'l1' ? 'paper-rose' : (e.scope.entity_id === 'user:self' ? 'paper-sage' : 'paper-sky');
+      return `
+      <div class="card ${paperCls}">
         <div class="card-top">
           <div class="chips">
-            <span class="chip entity">${esc(e.scope.entity_id)}</span>
-            ${e.impact_tags.map(t => `<span class="chip impact">#${esc(t)}</span>`).join('')}
+            <span class="chip">${esc(e.scope.entity_id)}</span>
+            ${e.impact_tags.map(t => `<span class="chip">#${esc(t)}</span>`).join('')}
             <span class="chip">${e.token_count} tok · P=${e.priority.toFixed(1)}</span>
           </div>
           <div class="card-actions">
@@ -582,19 +444,15 @@ function renderActiveTab() {
           </div>
         </div>
         <div class="card-text">${esc(e.content)}</div>
-      </div>
-    `).join('');
+      </div>`;
+    }).join('');
   } else if (currentTab === 'tentative') {
     const items = snapshot.tentative_entries.filter(e => match(e.content));
-    if (!items.length) { listEl.innerHTML = '<div class="empty">暂无待外部反馈验证的假设</div>'; return; }
+    if (!items.length) { listEl.innerHTML = '<div class="empty">暂无待验证假设</div>'; return; }
     listEl.innerHTML = items.map(e => `
-      <div class="card">
+      <div class="card paper-lemon">
         <div class="card-top">
-          <div class="chips">
-            <span class="chip warn">TENTATIVE</span>
-            <span class="chip entity">${esc(e.scope.entity_id)}</span>
-            ${e.impact_tags.map(t => `<span class="chip impact">#${esc(t)}</span>`).join('')}
-          </div>
+          <div class="chips"><span class="chip">TENTATIVE</span><span class="chip">${esc(e.scope.entity_id)}</span></div>
           <div class="card-actions">
             <button class="sm success" onclick="confirmHyp('${e.entry_id}', true, false)">转正(L2)</button>
             <button class="sm success" onclick="confirmHyp('${e.entry_id}', true, true)">升入L1</button>
@@ -606,30 +464,23 @@ function renderActiveTab() {
     `).join('');
   } else if (currentTab === 'facts') {
     const items = snapshot.exact_facts.filter(f => match(f.key + f.value + f.category));
-    if (!items.length) { listEl.innerHTML = '<div class="empty">暂无精确符号事实（IP/日期/车牌等）</div>'; return; }
+    if (!items.length) { listEl.innerHTML = '<div class="empty">暂无精确符号事实</div>'; return; }
     listEl.innerHTML = items.map(f => `
-      <div class="card">
+      <div class="card paper-sky">
         <div class="card-top">
-          <div class="chips">
-            <span class="chip green">100% LOSSLESS</span>
-            <span class="chip entity">${esc(f.entity_id)}</span>
-            <span class="chip impact">${esc(f.category)}</span>
-          </div>
+          <div class="chips"><span class="chip ok">100% LOSSLESS</span><span class="chip">${esc(f.category)}</span></div>
           <button class="sm danger" onclick="deleteFact('${f.fact_id}')">删除</button>
         </div>
-        <div class="card-text"><b>${esc(f.key)}</b>: <code style="color:var(--cyan)">${esc(f.value)}</code></div>
+        <div class="card-text"><b>${esc(f.key)}</b>: <code>${esc(f.value)}</code></div>
       </div>
     `).join('');
   } else if (currentTab === 'scratchpad') {
     const items = snapshot.scratchpad_entries.filter(s => match(s.content + s.source));
-    if (!items.length) { listEl.innerHTML = '<div class="empty">软污点沙箱干净，无待审外部不可信内容</div>'; return; }
+    if (!items.length) { listEl.innerHTML = '<div class="empty">软污点沙箱干净</div>'; return; }
     listEl.innerHTML = items.map(s => `
       <div class="card quarantine">
         <div class="card-top">
-          <div class="chips">
-            <span class="chip red">🛡️ QUARANTINED (UNTRUSTED_WEB)</span>
-            <span class="chip">${esc(s.source || 'external')}</span>
-          </div>
+          <div class="chips"><span class="chip danger">QUARANTINED (UNTRUSTED_WEB)</span><span class="chip">${esc(s.source || 'external')}</span></div>
           <div class="card-actions">
             <button class="sm success" onclick="endorseScratch('${s.entry_id}', true)">去污采纳</button>
             <button class="sm danger" onclick="endorseScratch('${s.entry_id}', false)">丢弃</button>
@@ -646,13 +497,12 @@ function renderActiveTab() {
         <div class="card-top">
           <div class="chips">
             <span class="chip">#${ev.lamport_ts}</span>
-            <span class="chip ${ev.shredded ? 'red' : 'green'}">${ev.shredded ? 'CRYPTO-SHREDDED' : 'AES-256-GCM'}</span>
-            <span class="chip entity">${esc(ev.scope.entity_id)}</span>
-            <span class="chip">${esc(ev.trust_tier)}</span>
+            <span class="chip ${ev.shredded ? 'danger' : 'ok'}">${ev.shredded ? 'CRYPTO-SHREDDED' : 'AES-256-GCM'}</span>
+            <span class="chip">${esc(ev.scope.entity_id)}</span>
           </div>
           <span class="chip">${esc(ev.event_id)}</span>
         </div>
-        <div class="card-text" style="font-family:${ev.shredded ? 'var(--mono)' : 'inherit'};color:${ev.shredded ? '#fca5a5' : 'var(--text)'}">${esc(ev.content)}</div>
+        <div class="card-text" style="font-family:${ev.shredded ? 'var(--cc-font-mono)' : 'inherit'};color:${ev.shredded ? 'var(--cc-danger)' : 'var(--cc-ink)'}">${esc(ev.content)}</div>
       </div>
     `).join('');
   }
@@ -660,7 +510,7 @@ function renderActiveTab() {
 
 async function seedDemo() {
   await api('/seed-demo', { method: 'POST' });
-  toast('⚡ 已载入演示场景（L1 红线、L2 偏好、精确事实、恶意网页拦截）');
+  toast('已载入演示场景');
   await refresh();
   await runRecall();
 }
@@ -670,8 +520,6 @@ async function switchTenant() {
   if (!val) return;
   currentTenant = val;
   scannedCandidates = [];
-  latencyHistory = [];
-  drawSparkline();
   document.getElementById('unlearnList').innerHTML = '<div class="empty">已切换租户，请重新扫描</div>';
   document.getElementById('btnExecUnlearn').disabled = true;
   await refresh();
@@ -681,7 +529,7 @@ async function switchTenant() {
 async function migrateModel() {
   const ver = document.getElementById('modelSelect').value;
   const res = await api('/migrate', { method: 'POST', body: JSON.stringify({ base_model_version: ver }) });
-  toast(`✅ 已无损迁移至 ${ver}（重建 ${res.rebuilt_pages} 个 Prefix KV 页）`);
+  toast(`已无损迁移至 ${ver}（重建 ${res.rebuilt_pages} 个 KV 页）`);
   await refresh();
 }
 
@@ -697,7 +545,7 @@ function openCreateModal() {
 
 function openEditModal(entry, tier) {
   document.getElementById('editEntryId').value = entry.entry_id;
-  document.getElementById('modalTitle').textContent = '编辑记忆（自动追加冷日志修订 + 重建 KV）';
+  document.getElementById('modalTitle').textContent = '编辑记忆（自动追加冷日志修订）';
   document.getElementById('mContent').value = entry.content;
   document.getElementById('mEntity').value = entry.scope.entity_id;
   document.getElementById('mTier').value = tier;
@@ -705,9 +553,7 @@ function openEditModal(entry, tier) {
   document.getElementById('modalBackdrop').classList.add('open');
 }
 
-function closeModal() {
-  document.getElementById('modalBackdrop').classList.remove('open');
-}
+function closeModal() { document.getElementById('modalBackdrop').classList.remove('open'); }
 
 async function submitModal() {
   const id = document.getElementById('editEntryId').value;
@@ -716,49 +562,24 @@ async function submitModal() {
   const tier = document.getElementById('mTier').value;
   const priority = parseFloat(document.getElementById('mPriority').value) || 1.0;
   if (!content) return toast('请输入记忆内容');
-
   if (id) {
-    await api(`/entries/${encodeURIComponent(id)}`, {
-      method: 'PUT',
-      body: JSON.stringify({ content, entity_id: entity, priority, target_tier: tier === 'l1_core' ? 'l1_core' : 'l2_paged' }),
-    });
-    toast('✅ 记忆已更新，KV 页已自动重建');
+    await api(`/entries/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify({ content, entity_id: entity, priority, target_tier: tier === 'l1_core' ? 'l1_core' : 'l2_paged' }) });
+    toast('记忆已更新，KV 页已重建');
   } else {
     const body = { content, entity_id: entity, priority };
-    if (tier === 'l1_core') { body.hard_constraint = true; }
-    else if (tier === 'l2_paged') { body.immediate_confirm = true; }
+    if (tier === 'l1_core') body.hard_constraint = true;
+    else if (tier === 'l2_paged') body.immediate_confirm = true;
     else if (tier === 'untrusted_web') { body.trust_tier = 'untrusted_web'; body.source = 'https://simulated-web.example'; }
     await api('/ingest', { method: 'POST', body: JSON.stringify(body) });
-    toast('✅ 新记忆已写入');
+    toast('新记忆已写入');
   }
   closeModal();
   await refresh();
 }
 
-async function deleteEntry(id) {
-  await api(`/entries/${encodeURIComponent(id)}`, { method: 'DELETE' });
-  toast('已删除条目并刷新 KV 缓存');
-  await refresh();
-}
-
-async function confirmHyp(id, approve, toL1) {
-  await api(`/hypotheses/${encodeURIComponent(id)}/confirm`, {
-    method: 'POST',
-    body: JSON.stringify({ approve, promote_to_l1: toL1 }),
-  });
-  toast(approve ? '✅ 已通过外部反馈转正' : '已驳回假设');
-  await refresh();
-}
-
-async function endorseScratch(id, approve) {
-  await api(`/scratchpad/${encodeURIComponent(id)}/endorse`, {
-    method: 'POST',
-    body: JSON.stringify({ approve }),
-  });
-  toast(approve ? '✅ 已去污并晋升至正式记忆' : '已丢弃不可信网页条目');
-  await refresh();
-}
-
+async function deleteEntry(id) { await api(`/entries/${encodeURIComponent(id)}`, { method: 'DELETE' }); toast('已删除并刷新 KV'); await refresh(); }
+async function confirmHyp(id, approve, toL1) { await api(`/hypotheses/${encodeURIComponent(id)}/confirm`, { method: 'POST', body: JSON.stringify({ approve, promote_to_l1: toL1 }) }); toast(approve ? '已转正' : '已驳回'); await refresh(); }
+async function endorseScratch(id, approve) { await api(`/scratchpad/${encodeURIComponent(id)}/endorse`, { method: 'POST', body: JSON.stringify({ approve }) }); toast(approve ? '已去污采纳' : '已丢弃'); await refresh(); }
 async function addExactFact() {
   const key = document.getElementById('factKey').value.trim();
   const value = document.getElementById('factVal').value.trim();
@@ -767,43 +588,28 @@ async function addExactFact() {
   await api('/facts', { method: 'POST', body: JSON.stringify({ key, value, entity_id: 'user:self', category }) });
   document.getElementById('factKey').value = '';
   document.getElementById('factVal').value = '';
-  toast('✅ 已写入精确符号表');
+  toast('已写入符号表');
   await refresh();
 }
-
-async function deleteFact(id) {
-  await api(`/facts/${encodeURIComponent(id)}`, { method: 'DELETE' });
-  toast('已移除精确符号事实');
-  await refresh();
-}
-
-function runPreset(q) {
-  document.getElementById('recallInput').value = q;
-  runRecall();
-}
+async function deleteFact(id) { await api(`/facts/${encodeURIComponent(id)}`, { method: 'DELETE' }); toast('已删除符号事实'); await refresh(); }
+function runPreset(q) { document.getElementById('recallInput').value = q; runRecall(); }
 
 async function runRecall() {
   const query = document.getElementById('recallInput').value.trim();
   if (!query) return;
   const b = await api('/recall', { method: 'POST', body: JSON.stringify({ query }) });
   document.getElementById('xrayLatency').textContent = `${b.hot_path_latency_us.toFixed(1)} μs`;
-  latencyHistory.push(b.hot_path_latency_us);
-  if (latencyHistory.length > 20) latencyHistory.shift();
-  drawSparkline();
-
   document.getElementById('xrayMeta').innerHTML = `
-    <span class="chip entity">Entity: ${esc(b.detected_entity)}</span>
-    <span class="chip ${b.detected_modality === 'real' ? 'green' : 'warn'}">Modality: ${esc(b.detected_modality)}</span>
-    ${b.detected_impact_tags.map(t => `<span class="chip impact">#${esc(t)}</span>`).join('')}
-    <span class="chip">KV Hit: ${b.kv_cache_hits} / Miss: ${b.kv_cache_misses}</span>
+    <span class="chip">Entity: ${esc(b.detected_entity)}</span>
+    <span class="chip">Modality: ${esc(b.detected_modality)}</span>
+    ${b.detected_impact_tags.map(t => `<span class="chip">#${esc(t)}</span>`).join('')}
+    <span class="chip ok">KV Hit: ${b.kv_cache_hits} / Miss: ${b.kv_cache_misses}</span>
   `;
   const shield = document.getElementById('xrayShield');
-  if (b.detected_entity !== 'user:self' || b.detected_modality === 'fictional') {
-    shield.innerHTML = `<div class="shield-banner">🛡️ <b>硬作用域隔离生效</b>：已物理屏蔽 <code>user:self</code> 个人 L1 红线，防止自我投射串台！</div>`;
-  } else {
-    shield.innerHTML = '';
-  }
-  document.getElementById('xrayPrefix').textContent = b.rendered_prefix || '(空 — 未命中任何记忆页，或已被模态隔离)';
+  shield.innerHTML = (b.detected_entity !== 'user:self' || b.detected_modality === 'fictional')
+    ? `<div class="shield-banner">硬作用域隔离生效：已物理屏蔽 <code>user:self</code> 个人 L1 红线，防止自我投射串台。</div>`
+    : '';
+  document.getElementById('xrayPrefix').textContent = b.rendered_prefix || '(空 — 未命中或已被模态隔离)';
   await refresh();
 }
 
@@ -814,20 +620,13 @@ async function scanUnlearning() {
   const res = await api('/unlearn/propose', { method: 'POST', body: JSON.stringify({ topic, related_terms: ripples }) });
   scannedCandidates = res.candidates || [];
   const box = document.getElementById('unlearnList');
-  if (!scannedCandidates.length) {
-    box.innerHTML = '<div class="empty">未发现匹配或间接涟漪条目</div>';
-    document.getElementById('btnExecUnlearn').disabled = true;
-    return;
-  }
+  if (!scannedCandidates.length) { box.innerHTML = '<div class="empty">未发现匹配或间接涟漪条目</div>'; document.getElementById('btnExecUnlearn').disabled = true; return; }
   box.innerHTML = scannedCandidates.map((c, idx) => `
     <label class="card" style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;">
       <input type="checkbox" class="unlearn-chk" data-idx="${idx}" checked style="margin-top:3px;" />
       <div style="flex:1;">
-        <div class="chips" style="margin-bottom:3px;">
-          <span class="chip ${c.relation === 'direct_match' ? 'red' : 'warn'}">${c.relation}</span>
-          <span class="chip">${c.item_type}</span>
-        </div>
-        <div class="card-text" style="font-size:12px;">${esc(c.snippet)}</div>
+        <div class="chips" style="margin-bottom:3px;"><span class="chip ${c.relation === 'direct_match' ? 'danger' : ''}">${c.relation}</span><span class="chip">${c.item_type}</span></div>
+        <div class="card-text" style="font-size:13px;">${esc(c.snippet)}</div>
       </div>
     </label>
   `).join('');
@@ -838,21 +637,17 @@ async function scanUnlearning() {
 async function execUnlearning() {
   const topic = document.getElementById('unlearnTopic').value.trim();
   const approved = [];
-  document.querySelectorAll('.unlearn-chk:checked').forEach(chk => {
-    approved.push(scannedCandidates[parseInt(chk.dataset.idx, 10)]);
-  });
+  document.querySelectorAll('.unlearn-chk:checked').forEach(chk => approved.push(scannedCandidates[parseInt(chk.dataset.idx, 10)]));
   if (!approved.length) return;
   const rep = await api('/unlearn/execute', { method: 'POST', body: JSON.stringify({ topic, candidates: approved }) });
-  document.getElementById('shredStatus').textContent = `粉碎完成 (${rep.elapsed_us.toFixed(1)} μs)`;
-  document.getElementById('unlearnList').innerHTML = `<div class="empty">✅ 已粉碎 ${(rep.shredded_event_ids||[]).length} 条冷日志密钥、移除 ${(rep.removed_entry_ids||[]).length} 条认知页、重建 ${(rep.recompiled_page_ids||[]).length} 个 KV 页</div>`;
+  document.getElementById('shredStatus').textContent = `已完成 (${rep.elapsed_us.toFixed(1)} μs)`;
+  document.getElementById('unlearnList').innerHTML = `<div class="empty">已粉碎 ${(rep.shredded_event_ids||[]).length} 条冷日志密钥、移除 ${(rep.removed_entry_ids||[]).length} 条认知页、重建 ${(rep.recompiled_page_ids||[]).length} 个 KV 页</div>`;
   document.getElementById('btnExecUnlearn').disabled = true;
-  toast('🔥 零涟漪遗忘与 AES-256 碎纸完成！');
+  toast('零涟漪遗忘与 AES-256 碎纸完成');
   await refresh();
 }
 
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') closeModal();
-});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
 
 (async () => {
   await refresh();
