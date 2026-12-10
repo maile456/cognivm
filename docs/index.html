@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>CogniVM — Local Secret Firewall &amp; Dev Memory Proxy for Coding AIs</title>
-<meta name="description" content="Zero-dependency local proxy between Cursor, Codex, Claude Code and cloud LLMs. Masks .env keys, DB URIs, and Bearer tokens locally while keeping 127.0.0.1 intact." />
+<meta name="description" content="No Go required single-binary local proxy between Cursor, Codex, Claude Code and cloud LLMs. Masks .env keys, DB URIs, and Bearer tokens locally while keeping 127.0.0.1 intact." />
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="CogniVM" />
 <meta property="og:title" content="CogniVM — Stop Leaking .env Secrets to Cloud LLMs" />
@@ -13,7 +13,7 @@
 <meta property="og:image" content="https://maile456.github.io/cognivm/assets/cognivm_banner.png" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="CogniVM — Local Secret Firewall &amp; Dev Memory Proxy" />
-<meta name="twitter:description" content="Zero-dependency single binary. Masks .env keys &amp; DB URIs before cloud LLMs, restores SSE streams locally, and verifies with --offline-audit (0 outbound bytes)." />
+<meta name="twitter:description" content="No Go required single binary. Masks .env keys &amp; DB URIs before cloud LLMs, restores SSE streams locally, and verifies with --offline-audit (0 outbound bytes)." />
 <meta name="twitter:image" content="https://maile456.github.io/cognivm/assets/cognivm_banner.png" />
 <link rel="icon" type="image/png" href="assets/cognivm_logo.png" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -60,36 +60,37 @@
     *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; scroll-behavior: auto !important; }
   }
 
-  .wrap { max-width: 1060px; margin: 0 auto; padding: 0 24px; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
   .tabular { font-variant-numeric: tabular-nums; }
 
   /* Sticky Frosted Header */
   header {
     position: sticky; top: 0; z-index: 40;
-    background: rgba(250, 249, 246, 0.86);
+    background: rgba(250, 249, 246, 0.88);
     backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
     border-bottom: 1px solid var(--border);
   }
   .nav {
-    max-width: 1060px; margin: 0 auto; padding: 0 24px; height: 60px;
-    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    max-width: 1080px; margin: 0 auto; padding: 0 24px; height: 60px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
   }
   .brand {
-    display: inline-flex; align-items: center; gap: 10px;
+    display: inline-flex; align-items: center; gap: 9px; flex-shrink: 0;
     text-decoration: none; color: var(--ink); font-weight: 700; font-size: 15.5px; letter-spacing: -0.02em;
+    white-space: nowrap;
   }
   .brand img { width: 28px; height: 28px; border-radius: 7px; border: 1px solid var(--border); background: #fff; }
   .nav-links { display: flex; align-items: center; gap: 22px; }
   .nav-links a {
     color: var(--muted); text-decoration: none; font-size: 13.5px; font-weight: 500;
-    transition: color 160ms ease;
+    white-space: nowrap; transition: color 160ms ease;
   }
   .nav-links a:hover { color: var(--ink); }
-  .nav-actions { display: flex; align-items: center; gap: 8px; }
+  .nav-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 
   .btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-    height: 34px; padding: 0 13px; border-radius: 8px;
+    height: 34px; padding: 0 13px; border-radius: 8px; white-space: nowrap;
     font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none;
     border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink);
     box-shadow: var(--shadow-xs);
@@ -98,35 +99,35 @@
   .btn:hover { background: var(--soft); border-color: rgba(28, 25, 23, 0.24); }
   .btn:active { transform: translateY(1px); }
   .btn-primary {
-    background: var(--ink); border-color: var(--ink); color: #fff;
+    background: #141210; border-color: #141210; color: #ffffff !important;
   }
-  .btn-primary:hover { background: #2d2926; border-color: #2d2926; }
+  .btn-primary:hover { background: #2c2825; border-color: #2c2825; color: #ffffff !important; }
 
   /* Hero */
-  .hero { padding: 52px 0 44px; text-align: center; }
+  .hero { padding: 48px 0 44px; text-align: center; }
   .eyebrow {
     display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px; border-radius: 999px;
     background: var(--accent-soft); border: 1px solid var(--accent-border); color: var(--accent);
-    font-size: 12px; font-weight: 600; letter-spacing: -0.01em; margin-bottom: 18px;
+    font-size: 12px; font-weight: 600; letter-spacing: -0.01em; margin-bottom: 16px;
     text-decoration: none; transition: background 150ms ease;
   }
   .eyebrow:hover { background: #d8ebe4; }
-  .eyebrow-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+  .eyebrow-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
   h1 {
     margin: 0 auto 12px; max-width: 780px;
-    font-size: clamp(32px, 4.6vw, 52px); line-height: 1.12; letter-spacing: -0.035em; font-weight: 700;
+    font-size: clamp(30px, 4.6vw, 50px); line-height: 1.12; letter-spacing: -0.035em; font-weight: 700;
   }
   .hero-sub {
-    margin: 0 auto 28px; max-width: 620px;
-    color: var(--ink-2); font-size: 16px; line-height: 1.6;
+    margin: 0 auto 28px; max-width: 640px;
+    color: var(--ink-2); font-size: 15.5px; line-height: 1.65;
   }
   .hero-sub code {
-    font-family: var(--mono); font-size: 13.5px; padding: 1px 5px; border-radius: 5px;
+    font-family: var(--mono); font-size: 13px; padding: 1px 5px; border-radius: 5px;
     background: var(--soft); border: 1px solid var(--border); color: var(--ink);
   }
 
-  /* Zero-Go Install Box */
-  .install-wrap { max-width: 760px; margin: 0 auto 36px; text-align: left; }
+  /* Wide Zero-Go Install Box (fits full command with zero scrollbar on 1280px desktop) */
+  .install-wrap { max-width: 900px; margin: 0 auto 36px; text-align: left; }
   .install-head {
     display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
     margin-bottom: 8px;
@@ -138,7 +139,7 @@
   .seg button {
     padding: 5px 12px; border-radius: 6px; border: none; background: transparent;
     color: var(--muted); font-family: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
-    transition: all 150ms ease;
+    transition: all 150ms ease; white-space: nowrap;
   }
   .seg button.active { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-xs); }
   .rel-link {
@@ -149,16 +150,15 @@
 
   .cmd-bar {
     display: flex; align-items: center; justify-content: space-between; gap: 12px;
-    padding: 11px 14px; border-radius: 12px; background: var(--surface);
+    padding: 10px 14px; border-radius: 12px; background: var(--surface);
     border: 1px solid var(--border-strong); box-shadow: var(--shadow-sm);
   }
   .cmd-bar code {
-    font-family: var(--mono); font-size: 12.5px; color: var(--ink);
-    overflow-x: auto; white-space: nowrap; scrollbar-width: none;
+    font-family: var(--mono); font-size: 12px; color: var(--ink);
+    overflow-x: auto; white-space: nowrap; flex: 1; min-width: 0;
   }
-  .cmd-bar code::-webkit-scrollbar { display: none; }
   .copy-btn {
-    flex-shrink: 0; height: 30px; padding: 0 12px; border-radius: 7px;
+    flex-shrink: 0; height: 30px; padding: 0 12px; border-radius: 7px; white-space: nowrap;
     border: 1px solid var(--border-strong); background: var(--soft); color: var(--ink);
     font-family: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
     transition: all 150ms ease;
@@ -179,7 +179,7 @@
   .ptab {
     padding: 5px 11px; border-radius: 7px; border: 1px solid var(--border); background: var(--surface);
     color: var(--ink-2); font-family: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
-    transition: all 150ms ease;
+    transition: all 150ms ease; white-space: nowrap;
   }
   .ptab:hover { border-color: var(--border-strong); color: var(--ink); }
   .ptab.active { background: var(--ink); border-color: var(--ink); color: #fff; }
@@ -187,7 +187,7 @@
   .counters { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .counter-pill {
     display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px;
-    font-family: var(--mono); font-size: 11.5px; font-weight: 600;
+    font-family: var(--mono); font-size: 11.5px; font-weight: 600; white-space: nowrap;
     transition: transform 180ms ease;
   }
   .counter-pill.shield { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-border); }
@@ -202,17 +202,18 @@
   .wire-col:last-child { border-right: none; }
   .wire-col.cloud-col { background: #fbfdfb; }
   .col-hd {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; white-space: nowrap;
+    font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: var(--muted);
   }
-  .chip { padding: 2px 7px; border-radius: 5px; font-family: var(--mono); font-size: 10.5px; font-weight: 600; }
+  .chip { padding: 2px 7px; border-radius: 5px; font-family: var(--mono); font-size: 10.5px; font-weight: 600; flex-shrink: 0; }
   .chip-raw { background: var(--danger-soft); color: var(--danger); border: 1px solid var(--danger-border); }
   .chip-ok { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-border); }
+  .chip-pass { background: var(--band); color: var(--muted); border: 1px solid var(--border-strong); }
 
   .wire-input, .wire-box {
-    width: 100%; min-height: 148px; margin: 0; padding: 12px; border-radius: 10px;
-    font-family: var(--mono); font-size: 12px; line-height: 1.65; color: var(--ink);
-    white-space: pre-wrap; word-break: break-word;
+    width: 100%; min-height: 152px; margin: 0; padding: 12px; border-radius: 10px;
+    font-family: var(--mono); font-size: 12px; line-height: 1.7; color: var(--ink);
+    white-space: pre-wrap; overflow-wrap: anywhere; word-break: normal;
   }
   .wire-input {
     background: var(--bg); border: 1px solid var(--border-strong); resize: vertical; outline: none;
@@ -220,16 +221,28 @@
   }
   .wire-input:focus { border-color: var(--accent); background: #fff; }
   .wire-box { background: var(--bg); border: 1px solid var(--border); }
-  .hl-mask { background: var(--accent-soft); color: var(--accent); padding: 1px 4px; border-radius: 4px; font-weight: 600; }
-  .hl-keep { background: var(--warn-soft); color: var(--warn); padding: 1px 4px; border-radius: 4px; font-weight: 500; }
+  .hl-mask {
+    display: inline; white-space: nowrap;
+    background: var(--accent-soft); color: var(--accent);
+    padding: 1px 4px; border-radius: 4px; font-weight: 600;
+  }
+  .hl-keep {
+    display: inline; white-space: nowrap;
+    background: var(--warn-soft); color: var(--warn);
+    padding: 1px 3px; border-radius: 4px; font-weight: 500;
+  }
   .col-foot { font-size: 12px; color: var(--muted); }
 
   /* Sections */
-  section.band { padding: 56px 0; border-top: 1px solid var(--border); }
+  section.band { padding: 52px 0; border-top: 1px solid var(--border); }
   section.band.alt { background: var(--band); }
-  .sec-hd { margin-bottom: 24px; }
+  .sec-hd { margin-bottom: 22px; }
   .sec-hd h2 { margin: 0 0 6px; font-size: clamp(22px, 2.8vw, 28px); letter-spacing: -0.025em; font-weight: 700; }
-  .sec-hd p { margin: 0; color: var(--muted); font-size: 14.5px; max-width: 680px; }
+  .sec-hd p { margin: 0; color: var(--muted); font-size: 14.5px; max-width: 720px; }
+  .sec-hd code {
+    font-family: var(--mono); font-size: 12.5px; padding: 1px 5px; border-radius: 4px;
+    background: var(--surface); border: 1px solid var(--border); color: var(--ink);
+  }
 
   /* 4-Tool 1-Line Integration Switcher */
   .tool-card {
@@ -241,21 +254,28 @@
     display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; border-radius: 9px;
     border: 1px solid var(--border); background: var(--soft); color: var(--ink-2);
     font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
-    transition: all 150ms ease;
+    transition: all 150ms ease; white-space: nowrap;
   }
   .ttab:hover { border-color: var(--border-strong); color: var(--ink); }
   .ttab.active { background: var(--ink); border-color: var(--ink); color: #fff; }
-  .ttab .proto {
-    font-family: var(--mono); font-size: 11px; font-weight: 500; opacity: 0.72;
+  .ttab .proto { font-family: var(--mono); font-size: 11px; font-weight: 500; opacity: 0.72; }
+  .tool-meta {
+    margin-top: 12px; display: flex; flex-direction: column; gap: 6px; font-size: 13px;
   }
-  .tool-note { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+  .tool-note { margin: 0; color: var(--muted); }
+  .tool-verify {
+    margin: 0; padding: 8px 12px; border-radius: 8px;
+    background: var(--accent-soft); border: 1px solid var(--accent-border);
+    color: var(--accent); font-size: 12.5px; font-weight: 500;
+  }
+  .tool-verify code { font-family: var(--mono); font-size: 11.5px; font-weight: 600; }
 
   /* Zero-Trust 3-Column Proof */
   .trust-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
   .trust-card {
     background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
     padding: 20px; box-shadow: var(--shadow-xs);
-    display: flex; flex-direction: column; gap: 8px;
+    display: flex; flex-direction: column; gap: 8px; min-width: 0;
   }
   .trust-kicker {
     font-family: var(--mono); font-size: 11.5px; font-weight: 600; color: var(--accent);
@@ -263,22 +283,25 @@
   }
   .trust-card h3 { margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -0.015em; }
   .trust-card p { margin: 0; font-size: 13.5px; color: var(--muted); line-height: 1.6; }
+  .trust-card code { font-family: var(--mono); font-size: 12px; }
   .trust-code {
     margin-top: auto; padding: 8px 10px; border-radius: 8px;
     background: var(--soft); border: 1px solid var(--border);
     font-family: var(--mono); font-size: 11.5px; color: var(--ink); overflow-x: auto; white-space: nowrap;
   }
 
-  /* Honest Benchmarks */
+  /* Honest Benchmarks (mobile-safe horizontal scroll with min-width) */
   .tbl-wrap {
     background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
-    overflow-x: auto; box-shadow: var(--shadow-xs); margin-bottom: 16px;
+    overflow-x: auto; -webkit-overflow-scrolling: touch; box-shadow: var(--shadow-xs); margin-bottom: 16px;
   }
-  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  table { width: 100%; min-width: 680px; border-collapse: collapse; font-size: 13.5px; }
   th, td { padding: 12px 16px; border-bottom: 1px solid var(--border); text-align: left; }
-  th { background: var(--soft); font-weight: 600; color: var(--ink-2); font-size: 12.5px; }
+  th { background: var(--soft); font-weight: 600; color: var(--ink-2); font-size: 12.5px; white-space: nowrap; }
+  td:first-child { min-width: 260px; }
   tr:last-child td { border-bottom: none; }
   .win { color: var(--accent); font-weight: 700; }
+  .cell-muted { color: var(--muted); font-size: 12px; font-weight: 400; }
   .caveat {
     padding: 14px 16px; border-radius: 12px; background: var(--warn-soft);
     border: 1px solid var(--warn-border); color: #5c4000; font-size: 13.5px; line-height: 1.6;
@@ -291,16 +314,16 @@
   }
   details.tech summary {
     cursor: pointer; font-weight: 600; font-size: 14.5px; color: var(--ink); list-style: none;
-    display: flex; align-items: center; justify-content: space-between;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
   }
   details.tech summary::-webkit-details-marker { display: none; }
-  details.tech summary::after { content: "+"; font-size: 20px; color: var(--muted); font-weight: 400; }
+  details.tech summary::after { content: "+"; font-size: 20px; color: var(--muted); font-weight: 400; flex-shrink: 0; }
   details.tech[open] summary::after { content: "−"; }
   .tech-body {
     margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border);
     font-size: 13.5px; color: var(--ink-2);
   }
-  .tech-body ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+  .tech-body ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; }
   .tech-body code {
     font-family: var(--mono); font-size: 12px; padding: 1px 5px; border-radius: 4px;
     background: var(--soft); border: 1px solid var(--border);
@@ -321,6 +344,17 @@
     .wire-col:last-child { border-bottom: none; }
     .hero { padding: 36px 0 32px; }
   }
+  @media (max-width: 640px) {
+    .wrap { padding: 0 16px; }
+    .nav { padding: 0 16px; height: 54px; }
+    .brand { font-size: 14.5px; gap: 7px; }
+    .brand img { width: 24px; height: 24px; }
+    .btn { height: 31px; padding: 0 10px; font-size: 12px; }
+    .cmd-bar { padding: 9px 10px; gap: 8px; }
+    .cmd-bar code { font-size: 11.5px; }
+    .ttab { padding: 6px 10px; font-size: 12px; }
+    .ttab .proto { display: none; }
+  }
 </style>
 </head>
 <body>
@@ -339,7 +373,7 @@
     </nav>
     <div class="nav-actions">
       <button class="btn" id="langBtn" onclick="toggleLang()" aria-label="Switch language">中文</button>
-      <a class="btn btn-primary" href="https://github.com/maile456/cognivm" target="_blank" rel="noopener" data-i18n="nav_star">★ Star on GitHub</a>
+      <a class="btn btn-primary" href="https://github.com/maile456/cognivm" target="_blank" rel="noopener" data-i18n="nav_star">★ GitHub</a>
     </div>
   </div>
 </header>
@@ -350,14 +384,14 @@
     <div class="wrap">
       <a class="eyebrow" href="https://github.com/maile456/cognivm/releases/tag/v1.5.0" target="_blank" rel="noopener">
         <span class="eyebrow-dot"></span>
-        <span data-i18n="eyebrow">v1.5.0 · Zero-Dependency Go Binary · MIT</span>
+        <span data-i18n="eyebrow">v1.5.0 · No Go Required · Single Binary · MIT</span>
       </a>
       <h1 data-i18n="h1">Stop leaking .env secrets<br/>to cloud LLMs.</h1>
       <p class="hero-sub" data-i18n="sub">
         A local proxy for Cursor, Codex &amp; Claude Code that masks API keys, DB URIs, and prod IPs on the wire—keeping <code>127.0.0.1</code> intact—and retires stale dev memories automatically.
       </p>
 
-      <!-- Zero-Go 15s Installer (Auto-detects OS) -->
+      <!-- Zero-Go 15s Installer (Auto-detects OS, fits cleanly on 1280px desktop) -->
       <div class="install-wrap">
         <div class="install-head">
           <div class="seg" role="tablist" aria-label="Operating System">
@@ -389,16 +423,16 @@
         <div class="wire-grid">
           <div class="wire-col">
             <div class="col-hd">
-              <span data-i18n="c1">1. You Paste (Edit Live)</span>
+              <span data-i18n="c1">1. You Paste</span>
               <span class="chip chip-raw">RAW</span>
             </div>
-            <textarea class="wire-input" id="rawInput" spellcheck="false" oninput="runLiveWire()"></textarea>
-            <div class="col-foot" data-i18n="f1">Type or paste any .env, curl, YAML, or log snippet.</div>
+            <textarea class="wire-input" id="rawInput" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" oninput="runLiveWire()"></textarea>
+            <div class="col-foot" data-i18n="f1">Edit or paste any .env, curl, YAML, or stacktrace.</div>
           </div>
           <div class="wire-col cloud-col">
             <div class="col-hd">
-              <span data-i18n="c2">2. Cloud LLM Sees</span>
-              <span class="chip chip-ok">0 RAW SECRETS</span>
+              <span data-i18n="c2">2. Cloud Sees</span>
+              <span class="chip chip-ok" id="cloudChip">0 RAW SECRETS</span>
             </div>
             <pre class="wire-box" id="cloudOut"></pre>
             <div class="col-foot" data-i18n="f2">Secrets &amp; prod IPs masked locally; loopback &amp; versions untouched.</div>
@@ -406,7 +440,7 @@
           <div class="wire-col">
             <div class="col-hd">
               <span data-i18n="c3">3. You Receive</span>
-              <span class="chip chip-ok">RESTORED</span>
+              <span class="chip chip-ok" id="clientChip">RESTORED</span>
             </div>
             <pre class="wire-box" id="clientOut"></pre>
             <div class="col-foot" data-i18n="f3">Auto-restored in JSON &amp; SSE streams—copy-paste runnable code.</div>
@@ -421,7 +455,7 @@
     <div class="wrap">
       <div class="sec-hd">
         <h2 data-i18n="conn_h">Works with your coding AI in 1 line.</h2>
-        <p data-i18n="conn_sub">Start <code>cognivm</code> once (auto-detects <code>OPENAI_API_KEY</code> &amp; local Ollama). Supports OpenAI, Codex Responses, and Anthropic Messages natively—including gzip and cross-chunk SSE.</p>
+        <p data-i18n="conn_sub">Start <code>cognivm</code> once (auto-detects <code>OPENAI_API_KEY</code> &amp; local Ollama). Native support for OpenAI, Codex Responses, and Anthropic Messages—including gzip and cross-chunk SSE.</p>
       </div>
       <div class="tool-card">
         <div class="tool-tabs">
@@ -434,7 +468,10 @@
           <code id="toolCmd">OPENAI_BASE_URL=http://localhost:8080/v1 codex</code>
           <button class="copy-btn" id="copyToolBtn" onclick="copyText('toolCmd', 'copyToolBtn')" data-i18n="copy">Copy</button>
         </div>
-        <p class="tool-note" id="toolNote"></p>
+        <div class="tool-meta">
+          <p class="tool-note" id="toolNote"></p>
+          <p class="tool-verify" id="toolVerify"></p>
+        </div>
       </div>
     </div>
   </section>
@@ -444,7 +481,7 @@
     <div class="wrap">
       <div class="sec-hd">
         <h2 data-i18n="trust_h">Verify in 60 seconds before you trust it.</h2>
-        <p data-i18n="trust_sub">Never point your API key at a black box. CogniVM is designed to be audited before a single byte leaves your laptop.</p>
+        <p data-i18n="trust_sub">Never point your API key at a black box. CogniVM is built to be audited before a single byte leaves your laptop.</p>
       </div>
       <div class="trust-grid">
         <div class="trust-card">
@@ -489,21 +526,21 @@
           <tbody>
             <tr>
               <td data-i18n="r1"><strong>30 Unseen Dev Dirty-Data Cases</strong> (.env / curl / YAML / logs / webhooks / stack updates)</td>
-              <td>16.7% <span style="color:var(--muted)">(no shield)</span></td>
-              <td>16.7% <span style="color:var(--muted)">(no shield)</span></td>
-              <td class="win">100.0% (30/30 · 0 leaks · 0 FP)</td>
+              <td data-i18n="r1_d">16.7% <span class="cell-muted">(no shield)</span></td>
+              <td data-i18n="r1_r">16.7% <span class="cell-muted">(no shield)</span></td>
+              <td class="win" data-i18n="r1_c">100.0% (30/30 · 0 leaks · 0 FP)</td>
             </tr>
             <tr>
               <td data-i18n="r2"><strong>50-Turn Blind Eval — Textbook/News/3rd-Party False Positives</strong></td>
               <td>0.0%</td>
               <td>0.0%</td>
-              <td class="win">0.0% (0/10)</td>
+              <td class="win" data-i18n="r2_c">0.0% (0/10)</td>
             </tr>
             <tr>
               <td data-i18n="r3"><strong>50-Turn Blind Eval — Stale Belief Contradiction Pollution</strong></td>
-              <td>100.0%</td>
-              <td>80.0%</td>
-              <td class="win">0.0% stale pollution</td>
+              <td data-i18n="r3_d">100.0%</td>
+              <td data-i18n="r3_r">80.0%</td>
+              <td class="win" data-i18n="r3_c">0.0% stale pollution</td>
             </tr>
             <tr>
               <td data-i18n="r4"><strong>50-Turn Blind Eval — Recall Prompt Token Savings</strong></td>
@@ -527,7 +564,7 @@
   </section>
 
   <!-- 5. Folded Technical Internals -->
-  <section class="band">
+  <section class="band" id="details">
     <div class="wrap">
       <details class="tech">
         <summary data-i18n="tech_sum">Technical Architecture Details (Click to expand: Protocols, WAL, Shield Dashboard &amp; Tests)</summary>
@@ -567,42 +604,51 @@ const TOOLS = {
   codex: {
     cmd: 'OPENAI_BASE_URL=http://localhost:8080/v1 codex',
     en: 'Native /v1/responses support: masks instructions, input arrays & tool outputs, restores cross-chunk SSE.',
-    zh: '原生兼容 /v1/responses：自动脱敏 instructions、input 数组与工具输出，支持跨块 SSE 无感还原。'
+    zh: '原生兼容 /v1/responses：自动脱敏 instructions、input 数组与工具输出，支持跨块 SSE 无感还原。',
+    verify_en: 'How to verify: send a prompt with a fake sk- key; terminal prints "🛡️ MASKED" and http://localhost:8080 counter increments.',
+    verify_zh: '如何验证已生效：随便发一句带假 sk- 密钥的测试消息，终端立刻打印「🛡️ 挡枪成功」且 http://localhost:8080 计数 +1。'
   },
   claude: {
     cmd: 'ANTHROPIC_BASE_URL=http://localhost:8080 claude   # or: cognivm connect claude',
     en: 'Native /v1/messages support: forwards x-api-key & anthropic-version, masks nested tool_use.input & gzip SSE.',
-    zh: '原生兼容 /v1/messages：完整透传 x-api-key 与 anthropic-version，递归脱敏 tool_use.input 并支持 Gzip SSE。'
+    zh: '原生兼容 /v1/messages：完整透传 x-api-key 与 anthropic-version，递归脱敏 tool_use.input 并支持 Gzip SSE。',
+    verify_en: 'How to verify: run with cognivm --show-diff and watch redacted diffs (<SECRET_1> <- sk-p...cde) stream in terminal.',
+    verify_zh: '如何验证已生效：用 cognivm --show-diff 启动，发一条消息即可在终端看到脱敏局部 Diff（<SECRET_1> <- sk-p...cde）。'
   },
   cursor: {
     cmd: 'cognivm connect cursor   # or set OpenAI Base URL -> http://localhost:8080/v1',
     en: 'Auto-backs up ~/.cursor/mcp.json (.bak) and injects CogniVM MCP, or route OpenAI calls through :8080/v1.',
-    zh: '自动备份 ~/.cursor/mcp.json（.bak）并一键写入 MCP 配置，也可直接将 OpenAI Base URL 指向 :8080/v1。'
+    zh: '自动备份 ~/.cursor/mcp.json（.bak）并一键写入 MCP 配置，也可直接将 OpenAI Base URL 指向 :8080/v1。',
+    verify_en: 'How to verify: restart Cursor → Settings → MCP shows "cognivm" green, or verify proxy traffic at http://localhost:8080.',
+    verify_zh: '如何验证已生效：重启 Cursor → 设置 → MCP 中看到 cognivm 亮绿灯，或在 http://localhost:8080 看到实时请求计数。'
   },
   cherry: {
     cmd: 'http://localhost:8080/v1',
     en: 'Paste into Settings → OpenAI → API Host. Passes GET /v1/models healthcheck and masks all chat & tool turns.',
-    zh: '填入「设置 → OpenAI → API 地址」即可，原生通过 GET /v1/models 连通检测，全量对话自动打码还原。'
+    zh: '填入「设置 → OpenAI → API 地址」即可，原生通过 GET /v1/models 连通检测，全量对话自动打码还原。',
+    verify_en: 'How to verify: click "Check" in Cherry Studio (passes /v1/models), then test with cognivm --offline-audit first.',
+    verify_zh: '如何验证已生效：在 Cherry Studio 点击「检测」直接通过 /v1/models，建议先用 cognivm --offline-audit 零外联验证一次。'
   }
 };
 
 const DICT = {
   en: {
-    nav_play: 'Live Demo', nav_conn: '1-Line Setup', nav_trust: 'Zero-Trust', nav_bench: 'Benchmarks', nav_star: '★ Star on GitHub',
-    eyebrow: 'v1.5.0 · Zero-Dependency Go Binary · MIT',
+    title: 'CogniVM — Local Secret Firewall & Dev Memory Proxy for Coding AIs',
+    nav_play: 'Live Demo', nav_conn: '1-Line Setup', nav_trust: 'Zero-Trust', nav_bench: 'Benchmarks', nav_star: '★ GitHub',
+    eyebrow: 'v1.5.0 · No Go Required · Single Binary · MIT',
     h1: 'Stop leaking .env secrets<br/>to cloud LLMs.',
     sub: 'A local proxy for Cursor, Codex &amp; Claude Code that masks API keys, DB URIs, and prod IPs on the wire—keeping <code>127.0.0.1</code> intact—and retires stale dev memories automatically.',
     rel_link: 'v1.5.0 Binaries &amp; SHA-256 Checksums ›',
     copy: 'Copy',
     p0: '.env + DB URI', p1: 'curl Bearer', p2: 'Stacktrace + 127.0.0.1', p3: 'Webhook URL',
-    c1: '1. You Paste (Edit Live)', c2: '2. Cloud LLM Sees', c3: '3. You Receive',
-    f1: 'Type or paste any .env, curl, YAML, or log snippet.',
+    c1: '1. You Paste', c2: '2. Cloud Sees', c3: '3. You Receive',
+    f1: 'Edit or paste any .env, curl, YAML, or stacktrace.',
     f2: 'Secrets &amp; prod IPs masked locally; loopback &amp; versions untouched.',
     f3: 'Auto-restored in JSON &amp; SSE streams—copy-paste runnable code.',
     conn_h: 'Works with your coding AI in 1 line.',
-    conn_sub: 'Start <code>cognivm</code> once (auto-detects <code>OPENAI_API_KEY</code> &amp; local Ollama). Supports OpenAI, Codex Responses, and Anthropic Messages natively—including gzip and cross-chunk SSE.',
+    conn_sub: 'Start <code>cognivm</code> once (auto-detects <code>OPENAI_API_KEY</code> &amp; local Ollama). Native support for OpenAI, Codex Responses, and Anthropic Messages—including gzip and cross-chunk SSE.',
     trust_h: 'Verify in 60 seconds before you trust it.',
-    trust_sub: 'Never point your API key at a black box. CogniVM is designed to be audited before a single byte leaves your laptop.',
+    trust_sub: 'Never point your API key at a black box. CogniVM is built to be audited before a single byte leaves your laptop.',
     t1_h: 'Pure Go stdlib. Single binary.',
     t1_p: 'Zero third-party Go packages in <code>gateway/go.mod</code>. Audit every single outbound HTTP call in the entire codebase in 30 seconds.',
     t2_h: 'Zero hidden outbound calls.',
@@ -613,8 +659,13 @@ const DICT = {
     bm_sub: 'Why not just <code>.cursorrules</code>, ChatGPT Memory, or Mem0? None of them scrub secrets on the wire, and appending notes leaves superseded stack choices fighting in context.',
     th_m: 'Eval Suite &amp; Metric', th_d: 'Direct Cloud / Long Ctx',
     r1: '<strong>30 Unseen Dev Dirty-Data Cases</strong> (.env / curl / YAML / logs / webhooks / stack updates)',
+    r1_d: '16.7% <span class="cell-muted">(no shield)</span>',
+    r1_r: '16.7% <span class="cell-muted">(no shield)</span>',
+    r1_c: '100.0% (30/30 · 0 leaks · 0 FP)',
     r2: '<strong>50-Turn Blind Eval — Textbook/News/3rd-Party False Positives</strong>',
+    r2_c: '0.0% (0/10)',
     r3: '<strong>50-Turn Blind Eval — Stale Belief Contradiction Pollution</strong>',
+    r3_d: '100.0%', r3_r: '80.0%', r3_c: '0.0% stale pollution',
     r4: '<strong>50-Turn Blind Eval — Recall Prompt Token Savings</strong>',
     r5: '<strong>50-Turn Overall Accuracy (Rules-Only Ceiling, No Local LLM)</strong>',
     caveat: '<strong>Honest Caveat:</strong> Without a local model attached (<code>--local http://127.0.0.1:11434/v1</code>), deterministic rules cannot catch zero-keyword human euphemisms. CogniVM gives you a zero-overhead deterministic secret/PII firewall out of the box, and routes semantic privacy to local Ollama when you enable it.',
@@ -625,14 +676,15 @@ const DICT = {
     ti4: '<strong>Reproducible Verification:</strong> 21/21 Go tests (<code>go test -v ./...</code>), 30/30 dev dirty-data eval (<code>go run ./cmd/deveval</code>), and 16/16 Python MCP tests (<code>pytest</code>).'
   },
   zh: {
-    nav_play: '实时演练场', nav_conn: '1 行接入', nav_trust: '零信任自证', nav_bench: '实测盲测', nav_star: '★ GitHub 点 Star',
-    eyebrow: 'v1.5.0 · 零依赖 Go 单文件代理 · MIT 开源',
+    title: 'CogniVM — 给开发者用的 AI 编程防泄密防火墙与本地记忆代理',
+    nav_play: '实时演练场', nav_conn: '1 行接入', nav_trust: '零信任自证', nav_bench: '实测盲测', nav_star: '★ GitHub',
+    eyebrow: 'v1.5.0 · 无需安装 Go · 单文件即用 · MIT 开源',
     h1: '别再把 .env 密钥<br/>裸奔发给云端大模型。',
     sub: '放在 Cursor、Codex 和 Claude Code 前面的本地防火墙：出门自动给 API Key、数据库连接串和生产 IP 打码（放行 <code>127.0.0.1</code> 不破坏调试），回来无感还原，改口换技术栈自动淘汰旧记忆。',
     rel_link: '下载 v1.5.0 单文件二进制与 SHA-256 校验 ›',
     copy: '复制',
     p0: '.env + 数据库连接串', p1: 'curl Bearer', p2: '报错栈 + 127.0.0.1', p3: 'Webhook 链接',
-    c1: '1. 你粘贴的原文（可随便改）', c2: '2. 云端 LLM 实际看到的', c3: '3. 你本地收到的回复',
+    c1: '1. 你粘贴的原文', c2: '2. 云端看到的', c3: '3. 你收到的回复',
     f1: '支持直接修改或粘贴任意 .env、curl、YAML 或报错日志。',
     f2: '真实密钥与生产 IP 已在本地替换；回环 IP 与版本号原样保留。',
     f3: 'JSON 与 SSE 流式响应自动还原，复制代码直接能跑。',
@@ -650,8 +702,13 @@ const DICT = {
     bm_sub: '为什么不能只用 <code>.cursorrules</code>、ChatGPT Memory 或 Mem0？它们不会在发往云端前替你给密钥打码，也不会在技术栈改口时自动淘汰旧记忆。',
     th_m: '评测集与指标', th_d: '直连云端 / 长上下文',
     r1: '<strong>30 条未见过开发脏数据</strong>（.env / curl / YAML / 堆栈 / Webhook / 改口）',
+    r1_d: '16.7% <span class="cell-muted">(无防泄密)</span>',
+    r1_r: '16.7% <span class="cell-muted">(无防泄密)</span>',
+    r1_c: '100.0% (30/30 · 0 漏检 · 0 误伤)',
     r2: '<strong>50 轮人类对抗盲测 — 科普/新闻/第三人称防误伤</strong>',
+    r2_c: '0.0% (0/10)',
     r3: '<strong>50 轮人类对抗盲测 — 跨天改口旧信念冲突污染</strong>',
+    r3_d: '100.0% 冲突', r3_r: '80.0% 冲突', r3_c: '0.0% 旧信念污染',
     r4: '<strong>50 轮人类对抗盲测 — 召回上下文 Token 节省率</strong>',
     r5: '<strong>50 轮总体准确率（不挂本地小模型时的诚实上限）</strong>',
     caveat: '<strong>诚实边界（不吹牛）：</strong>不挂载本地小模型（<code>--local http://127.0.0.1:11434/v1</code>）时，纯确定性规则无法识别零关键词的委婉隐喻。CogniVM 开箱提供零开销、零误伤的开发者密钥与 PII 防火墙，需要语义级拦截时可无缝对接本地 Ollama。',
@@ -665,6 +722,16 @@ const DICT = {
 
 let lang = 'en';
 let currentTool = 'codex';
+const copyTimers = {};
+
+function resetCopyBtn(btnId) {
+  if (copyTimers[btnId]) { clearTimeout(copyTimers[btnId]); delete copyTimers[btnId]; }
+  const btn = document.getElementById(btnId);
+  if (btn) {
+    btn.classList.remove('copied');
+    btn.textContent = DICT[lang].copy;
+  }
+}
 
 function detectInitialLang() {
   try {
@@ -682,11 +749,14 @@ function detectInitialOS() {
 
 function applyLang() {
   document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+  document.title = DICT[lang].title;
   document.getElementById('langBtn').textContent = lang === 'zh' ? 'EN' : '中文';
   document.querySelectorAll('[data-i18n]').forEach(el => {
     const k = el.dataset.i18n;
     if (DICT[lang][k]) el.innerHTML = DICT[lang][k];
   });
+  resetCopyBtn('copyInstallBtn');
+  resetCopyBtn('copyToolBtn');
   selectTool(currentTool);
   runLiveWire();
 }
@@ -703,6 +773,7 @@ function setInstallOS(os) {
   document.getElementById('installCmd').textContent = os === 'win'
     ? 'irm https://raw.githubusercontent.com/maile456/cognivm/main/scripts/install.ps1 | iex; cognivm demo'
     : 'curl -fsSL https://raw.githubusercontent.com/maile456/cognivm/main/scripts/install.sh | sh && cognivm demo';
+  resetCopyBtn('copyInstallBtn');
 }
 
 function selectTool(id) {
@@ -712,11 +783,14 @@ function selectTool(id) {
   const t = TOOLS[id];
   document.getElementById('toolCmd').textContent = t.cmd;
   document.getElementById('toolNote').textContent = t[lang];
+  document.getElementById('toolVerify').textContent = lang === 'zh' ? t.verify_zh : t.verify_en;
+  resetCopyBtn('copyToolBtn');
 }
 
 async function copyText(codeId, btnId) {
   const txt = document.getElementById(codeId).textContent;
   const btn = document.getElementById(btnId);
+  if (copyTimers[btnId]) clearTimeout(copyTimers[btnId]);
   try {
     await navigator.clipboard.writeText(txt);
     btn.classList.add('copied');
@@ -724,10 +798,7 @@ async function copyText(codeId, btnId) {
   } catch {
     btn.textContent = 'Error';
   }
-  setTimeout(() => {
-    btn.classList.remove('copied');
-    btn.textContent = DICT[lang].copy;
-  }, 1500);
+  copyTimers[btnId] = setTimeout(() => resetCopyBtn(btnId), 1500);
 }
 
 function escapeHtml(s) {
@@ -739,46 +810,115 @@ function bumpPill(el) {
   setTimeout(() => el.classList.remove('pop'), 180);
 }
 
+// Ordered single-pass scanner: finds all secrets/PII & dev-safe matches, resolves overlaps by
+// priority + position, and numbers placeholders strictly in order of appearance (<SECRET_1> before <DB_URI_2>)!
 function runLiveWire() {
   const raw = document.getElementById('rawInput').value;
-  let masked = raw;
-  const vault = [];
-  let keptCount = 0;
+  const candidates = [];
 
-  const addTok = (label, val) => {
-    const tok = `<${label}_${vault.length + 1}>`;
-    vault.push({ tok, val });
-    return tok;
+  const collect = (re, label, groupIdx = 0, filterFn = null) => {
+    re.lastIndex = 0;
+    let m;
+    while ((m = re.exec(raw)) !== null) {
+      let start = m.index;
+      let val = m[0];
+      if (groupIdx > 0 && m[groupIdx] !== undefined) {
+        const offsetInFull = m[0].indexOf(m[groupIdx]);
+        start = m.index + offsetInFull;
+        val = m[groupIdx];
+      }
+      const end = start + val.length;
+      if (filterFn) {
+        const verdict = filterFn(val, start, raw);
+        if (verdict === 'skip') continue;
+        if (verdict === 'keep') {
+          candidates.push({ start, end, val, kind: 'keep' });
+          continue;
+        }
+      }
+      candidates.push({ start, end, val, kind: 'mask', label });
+    }
   };
 
-  // Mirror Go PIIVault generic syntax-aware rules
-  masked = masked.replace(/(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis):\/\/[^\s"'<>]+/g, m => addTok('DB_URI', m));
-  masked = masked.replace(/https?:\/\/[^\s"'<>]+\/(?:api\/webhooks|webhooks?|services|open-apis\/bot\/v\d+\/hook|robot\/send)[^\s"'<>]*/g, m => addTok('WEBHOOK', m));
-  masked = masked.replace(/((?:Authorization\s*:\s*(?:Bearer|Basic|Token)\s+|(?:X-API-Key|X-Auth-Token)\s*:\s*))([^\s"'\\;]{8,})/gi, (_, p, v) => p + addTok('AUTH_TOKEN', v));
-  masked = masked.replace(/([a-z0-9_]*(?:password|passwd|pwd|secret|token|api_key)["']?\s*[:=]\s*["']?)([^\s"'`,;}\]]{8,})/gi, (full, p, v) => v.startsWith('<') ? full : p + addTok('SECRET', v));
-  masked = masked.replace(/[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}/g, m => {
-    if (/@(example\.com|example\.org|localhost)$/i.test(m)) { keptCount++; return m; }
-    return addTok('EMAIL', m);
-  });
-  masked = masked.replace(/\b(?:\d{1,3}\.){3}\d{1,3}(?::\d{1,5})?\b/g, (m, off, str) => {
-    const host = m.split(':')[0];
-    if (host.startsWith('127.') || host === '0.0.0.0' || host === '255.255.255.255') { keptCount++; return m; }
-    const prev = str.slice(Math.max(0, off - 12), off).toLowerCase();
-    if (/(?:v|ver|version|release|sdk)\s*$/.test(prev)) { keptCount++; return m; }
-    return addTok('IP', m);
+  // High-priority structured secrets & PII
+  collect(/(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis|amqp):\/\/[^\s"'<>]+/g, 'DB_URI');
+  collect(/https?:\/\/[^\s"'<>]+\/(?:api\/webhooks|webhooks?|services|open-apis\/bot\/v\d+\/hook|robot\/send)[^\s"'<>]*/g, 'WEBHOOK');
+  collect(/((?:Authorization\s*:\s*(?:Bearer|Basic|Token)\s+|(?:X-API-Key|X-Auth-Token|Api-Key)\s*:\s*|Cookie\s*:\s*[a-zA-Z0-9_\-]+=))([^\s"'\\;]{8,})/gi, 'AUTH_TOKEN', 2);
+  collect(/([a-z0-9_]*(?:password|passwd|pwd|requirepass|secret|token|api_?key|access_?key)["']?\s*[:=]\s*["']?)([^\s"'`,;}\]]{8,})/gi, 'SECRET', 2);
+  collect(/\b(?:sk-[a-zA-Z0-9_\-]{12,}|gh[pousr]_[a-zA-Z0-9]{16,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_\-]{24,}|rk_(?:live|test)_[a-zA-Z0-9]{12,})\b/g, 'API_KEY');
+  collect(/[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}/g, 'EMAIL', 0, (val) =>
+    /@(example\.com|example\.org|example\.net|localhost)$/i.test(val) ? 'keep' : 'mask'
+  );
+  collect(/\b(?:\d{1,3}\.){3}\d{1,3}(?::\d{1,5})?\b/g, 'IP', 0, (val, start, str) => {
+    const host = val.split(':')[0];
+    const parts = host.split('.').map(Number);
+    if (parts.some(n => n > 255)) return 'keep';
+    if (host.startsWith('127.') || host === '0.0.0.0' || host === '255.255.255.255') return 'keep';
+    const prev = str.slice(Math.max(0, start - 12), start).toLowerCase();
+    if (/(?:v|ver|version|release|sdk|driver)\s*$/.test(prev)) return 'keep';
+    return 'mask';
   });
 
-  let cloudHtml = escapeHtml(masked)
-    .replace(/&lt;(DB_URI|WEBHOOK|AUTH_TOKEN|SECRET|EMAIL|IP)_\d+&gt;/g, m => `<span class="hl-mask">${m}</span>`)
-    .replace(/(127\.0\.0\.1(?::\d+)?|0\.0\.0\.0(?::\d+)?|user@example\.com|version 2\.4\.1\.0)/g, m => `<span class="hl-keep">${m}</span>`);
+  // Sort strictly by start position (longer match wins ties) and eliminate overlaps
+  candidates.sort((a, b) => a.start - b.start || (b.end - b.start) - (a.end - a.start));
+  const chosen = [];
+  let cursor = 0;
+  for (const c of candidates) {
+    if (c.start < cursor) continue;
+    chosen.push(c);
+    cursor = c.end;
+  }
 
-  let restored = masked;
+  // Build masked plain string, highlighted cloud HTML, and vault strictly in order of appearance
+  const vault = [];
+  let keptCount = 0;
+  let maskedPlain = '';
+  let cloudHtml = '';
+  let last = 0;
+
+  for (const c of chosen) {
+    const gap = raw.slice(last, c.start);
+    maskedPlain += gap;
+    cloudHtml += escapeHtml(gap);
+    if (c.kind === 'mask') {
+      const tok = `<${c.label}_${vault.length + 1}>`;
+      vault.push({ tok, val: c.val });
+      maskedPlain += tok;
+      cloudHtml += `<span class="hl-mask">${escapeHtml(tok)}</span>`;
+    } else {
+      keptCount++;
+      maskedPlain += c.val;
+      cloudHtml += `<span class="hl-keep">${escapeHtml(c.val)}</span>`;
+    }
+    last = c.end;
+  }
+  const tail = raw.slice(last);
+  maskedPlain += tail;
+  cloudHtml += escapeHtml(tail);
+
+  // Restore locally
+  let restored = maskedPlain;
   for (const item of vault) {
     restored = restored.split(item.tok).join(item.val);
   }
   const replyLead = lang === 'zh' ? 'AI 排查建议（本地流式已还原）：\n' : 'AI suggested fix (auto-restored locally):\n';
   document.getElementById('cloudOut').innerHTML = cloudHtml;
   document.getElementById('clientOut').textContent = replyLead + restored;
+
+  // Dynamic Column-2 & Column-3 status badges
+  const cloudChip = document.getElementById('cloudChip');
+  const clientChip = document.getElementById('clientChip');
+  if (vault.length > 0) {
+    cloudChip.className = 'chip chip-ok';
+    cloudChip.textContent = lang === 'zh' ? '0 明文密钥' : '0 RAW SECRETS';
+    clientChip.className = 'chip chip-ok';
+    clientChip.textContent = lang === 'zh' ? '已无感还原' : 'RESTORED';
+  } else {
+    cloudChip.className = 'chip chip-pass';
+    cloudChip.textContent = lang === 'zh' ? '明文放行' : 'PASSTHROUGH';
+    clientChip.className = 'chip chip-pass';
+    clientChip.textContent = lang === 'zh' ? '无需还原' : 'CLEAN';
+  }
 
   const mPill = document.getElementById('maskedCounter');
   const kPill = document.getElementById('keptCounter');
