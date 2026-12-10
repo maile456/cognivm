@@ -9,15 +9,42 @@ import (
 )
 
 var (
+	// Developer high-risk secrets (highest priority — masked BEFORE generic PII)
+	rePrivateKey = regexp.MustCompile(`-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----`)
+	reDBURI      = regexp.MustCompile(`(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis|amqp)://[^\s"'` + "`" + `<>]+`)
+	reAPIKey     = regexp.MustCompile(`\b(?:sk-[a-zA-Z0-9_\-]{16,}|gh[pousr]_[a-zA-Z0-9]{20,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_\-]{30,})\b`)
+	reJWT        = regexp.MustCompile(`\beyJ[a-zA-Z0-9_\-]{10,}\.eyJ[a-zA-Z0-9_\-]{10,}\.[a-zA-Z0-9_\-]{10,}\b`)
+
+	// Explicit personal PII
 	reEmail    = regexp.MustCompile(`[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}`)
 	reVaultID  = regexp.MustCompile(`\b\d{17}[\dXx]\b`)
 	reVaultTel = regexp.MustCompile(`\b1[3-9]\d{9}\b`)
 	reVaultIP  = regexp.MustCompile(`\b(?:\d{1,3}\.){3}\d{1,3}(?::\d{1,5})?\b`)
 )
 
-// PIIVault maintains a local, per-tenant reversible mapping between raw PII values
-// and typed placeholders (e.g. "lin@example.com" <-> "<EMAIL_1>").
-// Raw PII never leaves the local device when forwarding prompts to cloud LLMs.
+// isDevSafeIP returns true for harmless local/loopback/wildcard IPs used in code & debugging,
+// ensuring CogniVM NEVER breaks developer workflows when pasting logs or code snippets.
+func isDevSafeIP(ip string) bool {
+	host := ip
+	if idx := strings.IndexByte(ip, ':'); idx >= 0 {
+		host = ip[:idx]
+	}
+	return host == "127.0.0.1" || host == "0.0.0.0" || host == "255.255.255.255" || strings.HasPrefix(host, "127.")
+}
+
+// isDevSafeEmail returns true for RFC 2606 / placeholder test emails commonly found in code.
+func isDevSafeEmail(email string) bool {
+	low := strings.ToLower(email)
+	return strings.HasSuffix(low, "@example.com") ||
+		strings.HasSuffix(low, "@example.org") ||
+		strings.HasSuffix(low, "@example.net") ||
+		strings.HasSuffix(low, "@localhost") ||
+		strings.HasSuffix(low, "@test.local")
+}
+
+// PIIVault maintains a local, per-tenant reversible mapping between raw secrets/PII
+// and typed placeholders (e.g. "sk-live-..." <-> "<API_KEY_1>", "lin@corp.com" <-> "<EMAIL_1>").
+// Raw secrets & PII never leave the local device when forwarding prompts to cloud LLMs.
 // Uses single-pass byte pre-filtering for Tokenize and a lock-free atomic strings.Replacer for Detokenize.
 type PIIVault struct {
 	mu           sync.RWMutex
@@ -32,7 +59,7 @@ func NewPIIVault() *PIIVault {
 	return &PIIVault{
 		valToToken:   make(map[string]string, 16),
 		tokenToVal:   make(map[string]string, 16),
-		typeCounters: make(map[string]int, 6),
+		typeCounters: make(map[string]int, 8),
 	}
 }
 
@@ -65,27 +92,60 @@ func (v *PIIVault) intern(piiType, rawVal string) string {
 	return tok
 }
 
-// Tokenize replaces explicit PII in text with typed placeholders and returns
-// (sanitizedText, countOfReplacements).
-// Clean text without '@', dots, or digit runs exits in ~15ns with zero allocations.
+// Tokenize replaces developer secrets (API keys, DB URIs, JWTs, private keys) and explicit PII
+// (emails, phones, ID cards, non-loopback IPs) with typed placeholders while preserving
+// harmless dev placeholders (127.0.0.1, 0.0.0.0, @example.com) to avoid breaking code debugging.
 func (v *PIIVault) Tokenize(text string) (string, int) {
 	if text == "" {
 		return text, 0
 	}
 	hasAt, hasDot, maxDigitRun := scanFastFeatures(text)
+	hasPEM := strings.Contains(text, "PRIVATE KEY-----")
+	hasURI := strings.Contains(text, "://")
+	hasKeyHint := strings.Contains(text, "sk-") || strings.Contains(text, "ghp_") ||
+		strings.Contains(text, "gho_") || strings.Contains(text, "AKIA") || strings.Contains(text, "AIza")
+	hasJWT := strings.Contains(text, "eyJ")
+
 	needEmail := hasAt && hasDot
 	needID := maxDigitRun >= 17
 	needTel := maxDigitRun >= 11
 	needIP := hasDot && maxDigitRun >= 1
 
-	if !needEmail && !needID && !needTel && !needIP {
+	if !hasPEM && !hasURI && !hasKeyHint && !hasJWT && !needEmail && !needID && !needTel && !needIP {
 		return text, 0
 	}
 
 	count := 0
 	out := text
+	if hasPEM {
+		out = rePrivateKey.ReplaceAllStringFunc(out, func(match string) string {
+			count++
+			return v.intern("PRIVATE_KEY", match)
+		})
+	}
+	if hasURI {
+		out = reDBURI.ReplaceAllStringFunc(out, func(match string) string {
+			count++
+			return v.intern("DB_URI", match)
+		})
+	}
+	if hasKeyHint {
+		out = reAPIKey.ReplaceAllStringFunc(out, func(match string) string {
+			count++
+			return v.intern("API_KEY", match)
+		})
+	}
+	if hasJWT {
+		out = reJWT.ReplaceAllStringFunc(out, func(match string) string {
+			count++
+			return v.intern("JWT", match)
+		})
+	}
 	if needEmail {
 		out = reEmail.ReplaceAllStringFunc(out, func(match string) string {
+			if isDevSafeEmail(match) {
+				return match
+			}
 			count++
 			return v.intern("EMAIL", match)
 		})
@@ -104,6 +164,9 @@ func (v *PIIVault) Tokenize(text string) (string, int) {
 	}
 	if needIP {
 		out = reVaultIP.ReplaceAllStringFunc(out, func(match string) string {
+			if isDevSafeIP(match) {
+				return match
+			}
 			count++
 			return v.intern("IP", match)
 		})
@@ -112,7 +175,7 @@ func (v *PIIVault) Tokenize(text string) (string, int) {
 }
 
 // Detokenize restores typed placeholders (both raw <TAG_N> and JSON-escaped \u003cTAG_N\u003e)
-// back to their original local PII values in a single lock-free O(N) pass.
+// back to their original local PII/secret values in a single lock-free O(N) pass.
 func (v *PIIVault) Detokenize(text string) string {
 	if text == "" {
 		return text
@@ -127,12 +190,12 @@ func (v *PIIVault) Detokenize(text string) string {
 	return rep.Replace(text)
 }
 
-// Count returns the number of unique PII values stored in this local vault (lock-free).
+// Count returns the number of unique values stored in this local vault (lock-free).
 func (v *PIIVault) Count() int {
 	return int(v.count.Load())
 }
 
-// PurgeMatching removes any stored PII mapping whose raw value contains any of the
+// PurgeMatching removes any stored mapping whose raw value contains any of the
 // given case-insensitive terms (used during Zero-Ripple Unlearning).
 func (v *PIIVault) PurgeMatching(terms []string) int {
 	if len(terms) == 0 || v.count.Load() == 0 {
@@ -197,7 +260,6 @@ func (sd *StreamDetokenizer) Feed(chunk string) string {
 	data := sd.pending + chunk
 	sd.pending = ""
 
-	// Check if the tail ends with a potentially incomplete placeholder (<... or \u003c...)
 	const maxTokenLen = 32
 	tailStart := len(data) - maxTokenLen
 	if tailStart < 0 {
@@ -219,7 +281,6 @@ func (sd *StreamDetokenizer) Feed(chunk string) string {
 			}
 		}
 	} else {
-		// Also guard partial escape prefix like trailing `\`, `\u`, `\u0`, `\u00`, `\u003`
 		for _, pfx := range []string{`\u003`, `\u00`, `\u0`, `\u`, `\`} {
 			if strings.HasSuffix(data, pfx) {
 				cand := len(data) - len(pfx)

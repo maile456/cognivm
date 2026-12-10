@@ -211,6 +211,7 @@ func (vm *TenantVM) Ingest(req IngestRequest) IngestResponse {
 		routed = "explicit_opt_in_s3"
 	}
 	if status == StatusConfirmed {
+		vm.supersedeConflictingLocked(req.Content, req.EntityID)
 		if req.HardConstraint && req.EntityID == "user:self" && assessment.Level != PrivacyS2 {
 			if entry.Priority < 2.0 {
 				entry.Priority = 2.0
@@ -249,6 +250,74 @@ func (vm *TenantVM) Ingest(req IngestRequest) IngestResponse {
 		ExactFactsCount:  factsCount,
 		Privacy:          &assessment,
 	}
+}
+
+func (vm *TenantVM) supersedeConflictingLocked(newContent, entityID string) int {
+	low := strings.ToLower(newContent)
+	updateMarkers := []string{
+		"不再", "改口", "搬到", "定居", "刚换了", "全面转向", "改喝", "现在开始",
+		"moved to", "switched to", "no longer", "now use",
+	}
+	isUpdate := false
+	for _, m := range updateMarkers {
+		if strings.Contains(low, m) {
+			isUpdate = true
+			break
+		}
+	}
+	if !isUpdate {
+		return 0
+	}
+
+	slotGroups := [][]string{
+		{"纯素", "吃素", "不吃肉", "牛肉", "鸡肉", "vegan", "vegetarian"},
+		{"住在", "北京", "上海", "杭州", "深圳", "广州", "搬到", "定居", "live in", "moved to"},
+		{"windows", "powershell", "macos", "macbook", "linux", "zsh", "主力开发机"},
+		{"咖啡", "美式", "拿铁", "coffee", "espresso"},
+	}
+	var activeSlots [][]string
+	for _, grp := range slotGroups {
+		for _, k := range grp {
+			if strings.Contains(low, k) {
+				activeSlots = append(activeSlots, grp)
+				break
+			}
+		}
+	}
+	if len(activeSlots) == 0 {
+		return 0
+	}
+
+	removed := 0
+	matchesSlot := func(c string) bool {
+		cLow := strings.ToLower(c)
+		for _, grp := range activeSlots {
+			for _, k := range grp {
+				if strings.Contains(cLow, k) {
+					return true
+				}
+			}
+		}
+		return false
+	}
+
+	for id, e := range vm.l1Entries {
+		if e.Scope.EntityID == entityID && matchesSlot(e.Content) {
+			delete(vm.l1Entries, id)
+			vm.markPageDirtyLocked("l1_core::user:self")
+			removed++
+		}
+	}
+	for id, e := range vm.l2Entries {
+		if e.Scope.EntityID == entityID && matchesSlot(e.Content) {
+			delete(vm.l2Entries, id)
+			for _, tag := range e.ImpactTags {
+				vm.markPageDirtyLocked(l2PageID(e.Scope.EntityID, tag))
+			}
+			removed++
+		}
+	}
+	return removed
 }
 
 func (vm *TenantVM) autoExtractFactsLocked(text, entityID, eventID string) int {

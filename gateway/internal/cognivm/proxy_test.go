@@ -88,7 +88,7 @@ func TestBidirectionalLocalPIITokenizationAndDetokenization(t *testing.T) {
 	engine := NewMultiTenantEngine("gemini-4-v1", 2000)
 	handler := NewOpenAIProxyHandler(engine, OpenAIProxyConfig{UpstreamURL: mockCloud.URL})
 
-	reqBody := `{"model":"gpt-5.4","messages":[{"role":"user","content":"请帮我给 lin@example.com 发邮件，我的手机号是 13800138000"}]}`
+	reqBody := `{"model":"gpt-5.4","messages":[{"role":"user","content":"请帮我给 lin@acme.io 发邮件，我的手机号是 13800138000"}]}`
 	req := httptest.NewRequest(http.MethodPost, "/v1/chat/completions", bytes.NewBufferString(reqBody))
 	req.Header.Set("X-CogniVM-Tenant", "pii-user")
 	rec := httptest.NewRecorder()
@@ -101,7 +101,7 @@ func TestBidirectionalLocalPIITokenizationAndDetokenization(t *testing.T) {
 		t.Fatalf("expected 2 masked PII tokens, got %s", rec.Header().Get("X-CogniVM-PII-Masked-Count"))
 	}
 	// Cloud MUST NEVER see raw email or phone
-	if strings.Contains(upstreamReceived, "lin@example.com") || strings.Contains(upstreamReceived, "13800138000") {
+	if strings.Contains(upstreamReceived, "lin@acme.io") || strings.Contains(upstreamReceived, "13800138000") {
 		t.Fatalf("RAW PII LEAKED TO CLOUD: %s", upstreamReceived)
 	}
 	if !strings.Contains(upstreamReceived, "<EMAIL_1>") || !strings.Contains(upstreamReceived, "<PHONE_1>") {
@@ -109,7 +109,7 @@ func TestBidirectionalLocalPIITokenizationAndDetokenization(t *testing.T) {
 	}
 	// Local client MUST receive restored original values seamlessly
 	respBody := rec.Body.String()
-	if !strings.Contains(respBody, "lin@example.com") || !strings.Contains(respBody, "13800138000") {
+	if !strings.Contains(respBody, "lin@acme.io") || !strings.Contains(respBody, "13800138000") {
 		t.Fatalf("expected local detokenization to restore original PII, got: %s", respBody)
 	}
 }

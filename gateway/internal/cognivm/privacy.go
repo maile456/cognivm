@@ -165,12 +165,17 @@ var semanticPrivacyRules = []semanticPrivacyRule{
 }
 
 var (
-	privacyDFA          *byteDFA
-	benignPrefKeywords  = []string{"喜欢", "偏好", "习惯", "过敏", "膝盖", "半月板", "prefer", "allergy", "knee"}
-	staticNoneDomains   = []string{"none"}
-	staticDefaultPolicy = DefaultScopePolicy()
-	staticS4Policy      = EffectiveScopePolicy{AllowContexts: []string{}, AllowProactive: false, AllowedDomains: []string{}}
-	staticS3Policy      = EffectiveScopePolicy{AllowContexts: []string{ExposurePrivateSolo}, AllowProactive: false, AllowedDomains: []string{"*"}}
+	privacyDFA             *byteDFA
+	benignPrefKeywords     = []string{"喜欢", "偏好", "习惯", "过敏", "膝盖", "半月板", "prefer", "allergy", "knee"}
+	nonPersonalDiscourse   = []string{
+		"课本", "教材", "科普", "论文", "翻译", "新闻", "热搜", "报道", "纪录片",
+		"民法典", "法律条文", "条款", "我朋友", "我同事", "帮他", "帮她",
+		"translate", "paper abstract", "textbook", "news report", "my friend", "my colleague",
+	}
+	staticNoneDomains      = []string{"none"}
+	staticDefaultPolicy    = DefaultScopePolicy()
+	staticS4Policy         = EffectiveScopePolicy{AllowContexts: []string{}, AllowProactive: false, AllowedDomains: []string{}}
+	staticS3Policy         = EffectiveScopePolicy{AllowContexts: []string{ExposurePrivateSolo}, AllowProactive: false, AllowedDomains: []string{"*"}}
 )
 
 const (
@@ -196,6 +201,12 @@ func init() {
 			pat string
 			bit uint64
 		}{pat: fm, bit: privBitFictional})
+	}
+	for _, np := range nonPersonalDiscourse {
+		pats = append(pats, struct {
+			pat string
+			bit uint64
+		}{pat: np, bit: privBitFictional})
 	}
 	for _, kw := range benignPrefKeywords {
 		pats = append(pats, struct {

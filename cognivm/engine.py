@@ -145,6 +145,10 @@ class CogniVM:
         mounted_tier: Optional[MemoryTier] = None
 
         if initial_status == EpistemicStatus.CONFIRMED:
+            # Write-Time Belief Superseding: if this update overturns a prior belief
+            # (e.g. moved cities, switched OS, changed diet), supersede stale active entries
+            # while preserving full immutable history in the Cold Ledger.
+            self._supersede_conflicting(content, entity_id)
             cognitive_entry = CognitiveEntry(
                 entry_id=new_id("cog"),
                 content=content.strip(),
@@ -242,6 +246,40 @@ class CogniVM:
     # ------------------------------------------------------------------
     # Read Path (Hot Path: Scope Isolation + Action-Constraint Paging + Exact Store)
     # ------------------------------------------------------------------
+
+    def _supersede_conflicting(self, new_content: str, entity_id: str) -> int:
+        """Retire stale beliefs on the Hot Path when a clear state update arrives."""
+        low = new_content.lower()
+        update_markers = (
+            "不再", "改口", "搬到", "定居", "刚换了", "全面转向", "改喝", "现在开始",
+            "moved to", "switched to", "no longer", "now use",
+        )
+        if not any(m in low for m in update_markers):
+            return 0
+
+        slot_groups = (
+            ("纯素", "吃素", "不吃肉", "牛肉", "鸡肉", "vegan", "vegetarian"),
+            ("住在", "北京", "上海", "杭州", "深圳", "广州", "搬到", "定居", "live in", "moved to"),
+            ("windows", "powershell", "macos", "macbook", "linux", "zsh", "主力开发机"),
+            ("咖啡", "美式", "拿铁", "coffee", "espresso"),
+        )
+        active_slots = [grp for grp in slot_groups if any(k in low for k in grp)]
+        if not active_slots:
+            return 0
+
+        to_remove: List[str] = []
+        for entry in list(self.pager.all_entries()):
+            if entry.scope.entity_id != entity_id:
+                continue
+            e_low = entry.content.lower()
+            for grp in active_slots:
+                if any(k in e_low for k in grp):
+                    to_remove.append(entry.entry_id)
+                    break
+
+        for eid in to_remove:
+            self.pager.remove_entry(eid)
+        return len(to_remove)
 
     def recall(
         self,

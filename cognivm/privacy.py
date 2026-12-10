@@ -321,10 +321,16 @@ class OnDevicePrivacyDetector:
                 max_base = max(max_base, base)
                 reasons.append(f"命中显性高敏 PII ({pii_name})")
 
-        # Modality-Aware Contextual Integrity Gate: fictional creative writing without
-        # explicit numeric PII is NOT a real personal privacy disclosure (W_modality = 0).
-        if is_fictional and not has_explicit_pii:
-            return 0.0, 1.0, [PrivacyDomain.NONE], ["虚构创作模态折扣 (W_modality=0.0)，非真实个人隐私"]
+        # Modality-Aware & Non-Personal Discourse Gate:
+        # Fictional writing, textbooks, translations, news/legal lookups, or third-party
+        # mentions without explicit numeric PII are NOT personal privacy disclosures.
+        _non_personal_discourse = (
+            "课本", "教材", "科普", "论文", "翻译", "新闻", "热搜", "报道", "纪录片",
+            "民法典", "法律条文", "条款", "我朋友", "我同事", "帮他", "帮她",
+            "translate", "paper abstract", "textbook", "news report", "my friend", "my colleague",
+        )
+        if not has_explicit_pii and (is_fictional or any(sig in lower for sig in _non_personal_discourse)):
+            return 0.0, 1.0, [PrivacyDomain.NONE], ["非个人隐私披露语境折扣 (虚构/科普/翻译/新闻/第三人称，W_modality=0.0)"]
 
         # 2. Semantic privacy rules (works with zero numeric PII)
         for dom, intimacy, stigma, persistence, keywords in _SEMANTIC_RULES:

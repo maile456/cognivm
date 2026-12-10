@@ -54,6 +54,7 @@ var impactRules = []impactRule{
 		keywords: []string{
 			"python", "rust", "go", "typescript", "代码", "编程", "架构", "重构", "函数",
 			"type hints", "error", "api", "script", "refactor", "code", "coding", "工程",
+			"macos", "macbook", "windows", "powershell", "zsh", "终端", "开发机", "开发环境", "脚本",
 		},
 	},
 	{
