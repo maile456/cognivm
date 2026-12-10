@@ -152,13 +152,21 @@ func main() {
 		writeJSON(w, http.StatusOK, vm.Snapshot())
 	})
 
-	// Non-Bypassable OpenAI-Compatible Transparent Privacy Proxy (with Hybrid Local-Cloud Routing)
-	mux.HandleFunc("POST /v1/chat/completions", cognivm.NewOpenAIProxyHandler(engine, cognivm.OpenAIProxyConfig{
+	// Non-Bypassable Multi-Protocol Privacy Proxy:
+	// - POST /v1/chat/completions (OpenAI Chat / Cursor / Cherry Studio)
+	// - POST /v1/responses        (OpenAI Responses / Codex CLI)
+	// - POST /v1/messages         (Anthropic Messages / Claude Code)
+	// - GET  /v1/models           (Client model list / healthcheck passthrough)
+	proxyCfg := cognivm.OpenAIProxyConfig{
 		UpstreamURL:   *upstreamURL,
 		LocalLLMURL:   *localLLMURL,
 		LocalLLMModel: *localLLMModel,
 		Local7B:       llmCfg,
-	}))
+	}
+	mux.HandleFunc("POST /v1/chat/completions", cognivm.NewMultiProtocolProxyHandler(engine, proxyCfg, "/chat/completions"))
+	mux.HandleFunc("POST /v1/responses", cognivm.NewMultiProtocolProxyHandler(engine, proxyCfg, "/responses"))
+	mux.HandleFunc("POST /v1/messages", cognivm.NewMultiProtocolProxyHandler(engine, proxyCfg, "/messages"))
+	mux.HandleFunc("GET /v1/models", cognivm.NewModelsPassthroughHandler(proxyCfg))
 
 	// On-Device Semantic Privacy Detection API (SPCS v1.0)
 	mux.HandleFunc("POST /v1/tenants/{tenant}/privacy/detect", func(w http.ResponseWriter, r *http.Request) {

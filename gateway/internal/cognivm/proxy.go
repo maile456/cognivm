@@ -2,6 +2,7 @@ package cognivm
 
 import (
 	"bytes"
+	"compress/gzip"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -13,14 +14,24 @@ import (
 	"time"
 )
 
-const maxProxyBodyBytes = 4 << 20 // 4 MiB request body guard against OOM DoS
+const maxProxyBodyBytes = 32 << 20 // 32 MiB guard for large IDE code contexts & multimodal payloads
 
-// OpenAIProxyConfig configures the non-bypassable OpenAI-Compatible Privacy Proxy.
+// OpenAIProxyConfig configures the non-bypassable multi-protocol Privacy Proxy
+// supporting OpenAI /v1/chat/completions, OpenAI /v1/responses (Codex), Anthropic /v1/messages (Claude Code),
+// and GET /v1/models passthrough.
 type OpenAIProxyConfig struct {
-	UpstreamURL   string // Cloud LLM base URL (e.g. "https://api.openai.com/v1")
+	UpstreamURL   string // Cloud LLM base URL (e.g. "https://api.openai.com/v1" or "https://api.anthropic.com/v1")
 	LocalLLMURL   string // Hybrid Local-Cloud physical hijack URL for S3/S4 privacy (e.g. "http://127.0.0.1:11434/v1")
 	LocalLLMModel string // Optional model override when hijacking S3/S4 traffic to local LLM
 	Local7B       *Local7BConfig
+}
+
+// Metadata keys that must NEVER be tokenized when recursively walking request JSON trees.
+var skipTokenizeKeys = map[string]struct{}{
+	"model": {}, "role": {}, "type": {}, "id": {}, "call_id": {},
+	"tool_call_id": {}, "tool_use_id": {}, "name": {}, "finish_reason": {},
+	"stop_reason": {}, "encoding_format": {}, "object": {}, "status": {},
+	"reasoning_effort": {}, "truncation": {}, "service_tier": {},
 }
 
 func extractTextContent(c any) string {
@@ -33,6 +44,10 @@ func extractTextContent(c any) string {
 			if m, ok := item.(map[string]any); ok {
 				if t, ok := m["text"].(string); ok {
 					parts = append(parts, t)
+				} else if sub, ok := m["content"]; ok {
+					if s := extractTextContent(sub); s != "" {
+						parts = append(parts, s)
+					}
 				}
 			}
 		}
@@ -42,43 +57,128 @@ func extractTextContent(c any) string {
 	}
 }
 
-// tokenizeMessageInPlace recursively masks explicit PII in string content,
-// OpenAI multimodal content arrays ([{"type":"text","text":"..."}]), and tool_calls arguments.
-func tokenizeMessageInPlace(msg map[string]any, vault *PIIVault) int {
-	if vault == nil {
-		return 0
-	}
-	masked := 0
-	switch c := msg["content"].(type) {
-	case string:
-		sanitized, n := vault.Tokenize(c)
-		msg["content"] = sanitized
-		masked += n
-	case []any:
-		for _, item := range c {
-			if m, ok := item.(map[string]any); ok {
-				if t, ok := m["text"].(string); ok {
-					sanitized, n := vault.Tokenize(t)
-					m["text"] = sanitized
-					masked += n
-				}
+// extractLatestUserMessage supports:
+//   - OpenAI /v1/chat/completions & Anthropic /v1/messages: reqMap["messages"]
+//   - OpenAI /v1/responses (Codex): reqMap["input"] (string or array of message/item objects)
+func extractLatestUserMessage(reqMap map[string]any, endpoint string) string {
+	if endpoint == "/responses" {
+		if inp, ok := reqMap["input"]; ok {
+			if s, ok := inp.(string); ok {
+				return s
 			}
-		}
-	}
-	if rawCalls, ok := msg["tool_calls"].([]any); ok {
-		for _, tc := range rawCalls {
-			if m, ok := tc.(map[string]any); ok {
-				if fn, ok := m["function"].(map[string]any); ok {
-					if args, ok := fn["arguments"].(string); ok {
-						sanitized, n := vault.Tokenize(args)
-						fn["arguments"] = sanitized
-						masked += n
+			if arr, ok := inp.([]any); ok {
+				for i := len(arr) - 1; i >= 0; i-- {
+					if m, ok := arr[i].(map[string]any); ok {
+						role, _ := m["role"].(string)
+						if role == "user" || role == "" {
+							if s := extractTextContent(m["content"]); s != "" {
+								return s
+							}
+							if s, ok := m["output"].(string); ok && s != "" {
+								return s
+							}
+						}
 					}
 				}
 			}
 		}
 	}
-	return masked
+	if rawMsgs, ok := reqMap["messages"].([]any); ok {
+		for i := len(rawMsgs) - 1; i >= 0; i-- {
+			if m, ok := rawMsgs[i].(map[string]any); ok {
+				if role, _ := m["role"].(string); role == "user" {
+					if s := extractTextContent(m["content"]); s != "" {
+						return s
+					}
+				}
+			}
+		}
+	}
+	return ""
+}
+
+// injectMemoryPrefix injects privacy-governed user memory into the protocol-appropriate slot:
+//   - /chat/completions -> prepends a system message to messages[]
+//   - /responses (Codex) -> prepends to top-level "instructions"
+//   - /messages (Anthropic/Claude Code) -> prepends to top-level "system" (string or content block array)
+func injectMemoryPrefix(reqMap map[string]any, endpoint, renderedPrefix string) {
+	if renderedPrefix == "" {
+		return
+	}
+	banner := "Apply the following privacy-governed user memory where relevant:\n\n" + renderedPrefix
+
+	switch endpoint {
+	case "/responses":
+		existing, _ := reqMap["instructions"].(string)
+		if existing != "" {
+			reqMap["instructions"] = banner + "\n\n" + existing
+		} else {
+			reqMap["instructions"] = banner
+		}
+	case "/messages":
+		switch sys := reqMap["system"].(type) {
+		case string:
+			if sys != "" {
+				reqMap["system"] = banner + "\n\n" + sys
+			} else {
+				reqMap["system"] = banner
+			}
+		case []any:
+			newBlock := map[string]any{"type": "text", "text": banner}
+			reqMap["system"] = append([]any{newBlock}, sys...)
+		default:
+			reqMap["system"] = banner
+		}
+	default: // /chat/completions
+		rawMsgs, _ := reqMap["messages"].([]any)
+		sysMsg := map[string]any{
+			"role":    "system",
+			"content": "You are a helpful personal AI assistant. " + banner,
+		}
+		out := make([]any, 0, len(rawMsgs)+1)
+		out = append(out, sysMsg)
+		out = append(out, rawMsgs...)
+		reqMap["messages"] = out
+	}
+}
+
+// tokenizeJSONValue recursively walks ANY JSON value (OpenAI chat, Codex Responses input,
+// Anthropic system/tool_use.input/tool_result, multimodal arrays) and masks secrets/PII in place.
+func tokenizeJSONValue(v any, vault *PIIVault) (any, int) {
+	if vault == nil {
+		return v, 0
+	}
+	switch val := v.(type) {
+	case string:
+		return vault.Tokenize(val)
+	case []any:
+		total := 0
+		for i, item := range val {
+			san, n := tokenizeJSONValue(item, vault)
+			val[i] = san
+			total += n
+		}
+		return val, total
+	case map[string]any:
+		total := 0
+		for k, item := range val {
+			if _, skip := skipTokenizeKeys[k]; skip {
+				continue
+			}
+			// Skip huge base64 image data URIs to avoid unnecessary scanning
+			if k == "data" || k == "url" {
+				if s, ok := item.(string); ok && strings.HasPrefix(s, "data:image/") {
+					continue
+				}
+			}
+			san, n := tokenizeJSONValue(item, vault)
+			val[k] = san
+			total += n
+		}
+		return val, total
+	default:
+		return v, 0
+	}
 }
 
 // isBlockedSSRFTarget rejects cloud instance metadata endpoints (e.g. 169.254.169.254)
@@ -98,15 +198,69 @@ func isBlockedSSRFTarget(rawURL string) bool {
 	return false
 }
 
+// newStreamingHTTPClient uses Timeout=0 so long reasoning/tool-call SSE streams (Codex / Claude Thinking)
+// are NEVER killed mid-stream, while bounding initial header wait via ResponseHeaderTimeout.
+func newStreamingHTTPClient() *http.Client {
+	return &http.Client{
+		Timeout: 0,
+		Transport: &http.Transport{
+			Proxy:                 http.ProxyFromEnvironment,
+			ResponseHeaderTimeout: 120 * time.Second,
+			IdleConnTimeout:       90 * time.Second,
+			DisableCompression:    false,
+		},
+	}
+}
+
+// forwardAuthAndProtocolHeaders forwards OpenAI, Anthropic, and custom auth headers cleanly.
+func forwardAuthAndProtocolHeaders(dst, src http.Header, routedToLocal bool) {
+	dst.Set("Content-Type", "application/json")
+	// Request uncompressed or gzip explicitly; we transparently decompress gzip below.
+	dst.Set("Accept-Encoding", "gzip")
+	if !routedToLocal {
+		for _, h := range []string{
+			"Authorization",
+			"x-api-key",
+			"anthropic-version",
+			"anthropic-beta",
+			"OpenAI-Organization",
+			"OpenAI-Project",
+		} {
+			if val := src.Get(h); val != "" {
+				dst.Set(h, val)
+			}
+		}
+	} else {
+		if v := src.Get("anthropic-version"); v != "" {
+			dst.Set("anthropic-version", v)
+		}
+	}
+}
+
+// copyResponseHeaders copies upstream headers while stripping hop-by-hop & framing headers
+// that become invalid after gzip decompression or local detokenization.
+func copyResponseHeaders(dst, src http.Header) {
+	for k, vals := range src {
+		kl := strings.ToLower(k)
+		if kl == "content-length" || kl == "content-encoding" || kl == "transfer-encoding" || kl == "connection" {
+			continue
+		}
+		for _, v := range vals {
+			dst.Add(k, v)
+		}
+	}
+}
+
 // NewOpenAIProxyHandler returns an http.HandlerFunc for POST /v1/chat/completions.
-// Every request deterministically passes through:
-//  1. SPCS v1.0 Semantic Privacy Gate
-//  2. Anti-Social-Death Recall + TTL Gate
-//  3. Hybrid Local-Cloud Physical Hijack (routes S3/S4 strictly to Local LLM if configured)
-//  4. Bidirectional Local PII Vault Tokenization (string + multimodal + tool_calls) &
-//     Chunk-Boundary-Safe SSE Stream Detokenization.
 func NewOpenAIProxyHandler(engine *MultiTenantEngine, cfg OpenAIProxyConfig) http.HandlerFunc {
-	httpClient := &http.Client{Timeout: 120 * time.Second}
+	return NewMultiProtocolProxyHandler(engine, cfg, "/chat/completions")
+}
+
+// NewMultiProtocolProxyHandler handles OpenAI /v1/chat/completions, OpenAI /v1/responses (Codex),
+// and Anthropic /v1/messages (Claude Code) with unified recursive secret/PII masking,
+// gzip decompression, and JSON-safe SSE cross-chunk detokenization.
+func NewMultiProtocolProxyHandler(engine *MultiTenantEngine, cfg OpenAIProxyConfig, endpoint string) http.HandlerFunc {
+	httpClient := newStreamingHTTPClient()
 
 	return func(w http.ResponseWriter, r *http.Request) {
 		reqStart := time.Now()
@@ -132,44 +286,23 @@ func NewOpenAIProxyHandler(engine *MultiTenantEngine, cfg OpenAIProxyConfig) htt
 			exposureCtx = ExposurePrivateSolo
 		}
 
-		// Preserve FULL OpenAI message objects (including tool_calls, tool_call_id, name, multimodal arrays!)
-		var rawMsgMaps []map[string]any
-		if rawMsgs, ok := reqMap["messages"].([]any); ok {
-			rawMsgMaps = make([]map[string]any, 0, len(rawMsgs))
-			for _, item := range rawMsgs {
-				if m, ok := item.(map[string]any); ok {
-					rawMsgMaps = append(rawMsgMaps, m)
-				}
-			}
-		}
-
-		latestUserMsg := ""
-		for i := len(rawMsgMaps) - 1; i >= 0; i-- {
-			if role, _ := rawMsgMaps[i]["role"].(string); role == "user" {
-				latestUserMsg = extractTextContent(rawMsgMaps[i]["content"])
-				break
-			}
-		}
-
+		latestUserMsg := extractLatestUserMessage(reqMap, endpoint)
 		vm := engine.GetOrCreate(tenantID)
 		var ingestRes IngestResponse
 		var recallBundle RecallBundle
 
 		if latestUserMsg != "" {
-			// 1. Deterministic Non-Bypassable SPCS v1.0 Privacy Gate
 			ingestRes = vm.Ingest(IngestRequest{
 				Content:   latestUserMsg,
-				SessionID: "openai_proxy",
+				SessionID: "proxy:" + strings.TrimPrefix(endpoint, "/"),
 				TrustTier: TrustUserDirect,
 			})
-			// 2. Deterministic Hot-Path Recall + Anti-Social-Death Exposure & TTL Gate
 			recallBundle = vm.Recall(RecallRequest{
 				Query:           latestUserMsg,
 				ExposureContext: exposureCtx,
 			})
 		}
 
-		// Attach transparent privacy & memory audit headers
 		privLevel := PrivacyS0
 		if ingestRes.Privacy != nil {
 			privLevel = ingestRes.Privacy.Level
@@ -179,19 +312,10 @@ func NewOpenAIProxyHandler(engine *MultiTenantEngine, cfg OpenAIProxyConfig) htt
 		w.Header().Set("X-CogniVM-Routed-To", ingestRes.RoutedTo)
 		w.Header().Set("X-CogniVM-Suppressed-Count", strconv.Itoa(recallBundle.SuppressedByPrivacyCount))
 
-		// Inject clean memory prefix into system messages while preserving all original message fields
-		finalMsgs := make([]map[string]any, 0, len(rawMsgMaps)+1)
-		if recallBundle.RenderedPrefix != "" {
-			finalMsgs = append(finalMsgs, map[string]any{
-				"role":    "system",
-				"content": "You are a helpful personal AI assistant. Apply the following privacy-governed user memory where relevant:\n\n" + recallBundle.RenderedPrefix,
-			})
-		}
-		finalMsgs = append(finalMsgs, rawMsgMaps...)
+		// Inject privacy-governed memory into the protocol-appropriate slot
+		injectMemoryPrefix(reqMap, endpoint, recallBundle.RenderedPrefix)
 
-		// 3. Hybrid Local-Cloud Physical Routing:
-		// If SPCS detects S3/S4 critical semantic privacy and a local on-device LLM is configured,
-		// physically hijack this turn to the local LLM so ZERO bytes of sensitive content ever reach the cloud!
+		// Hybrid Local-Cloud Physical Routing for S3/S4
 		localUpstream := strings.TrimRight(r.Header.Get("X-CogniVM-Local-Upstream"), "/")
 		if localUpstream == "" {
 			localUpstream = strings.TrimRight(cfg.LocalLLMURL, "/")
@@ -214,17 +338,13 @@ func NewOpenAIProxyHandler(engine *MultiTenantEngine, cfg OpenAIProxyConfig) htt
 			}
 		}
 
-		// 4. Bidirectional Local PII Vault Tokenization (MemPrivacy-style)
-		// Applied whenever forwarding to cloud LLM (skipped on local_private_llm since data never leaves device)
+		// Recursive Secret/PII Vault Tokenization across the ENTIRE request payload
 		piiMaskEnabled := !routedToLocal && !strings.EqualFold(r.Header.Get("X-CogniVM-PII-Mask"), "false")
 		maskedCount := 0
 		if piiMaskEnabled && vm.piiVault != nil {
-			for i := range finalMsgs {
-				maskedCount += tokenizeMessageInPlace(finalMsgs[i], vm.piiVault)
-			}
+			_, maskedCount = tokenizeJSONValue(reqMap, vm.piiVault)
 		}
 		w.Header().Set("X-CogniVM-PII-Masked-Count", strconv.Itoa(maskedCount))
-		reqMap["messages"] = finalMsgs
 
 		// Dry-run / local test mode when no upstream LLM URL is configured
 		if upstream == "" {
@@ -238,9 +358,9 @@ func NewOpenAIProxyHandler(engine *MultiTenantEngine, cfg OpenAIProxyConfig) htt
 				privNotice = ingestRes.Privacy.UserNotice
 			}
 			reply := fmt.Sprintf(
-				"[CogniVM Proxy Dry-Run — configure -upstream-url or X-CogniVM-Upstream to forward to a real LLM]\n"+
+				"[CogniVM Proxy Dry-Run (%s) — configure --cloud or X-CogniVM-Upstream to forward to a real LLM]\n"+
 					"• Privacy Level: %s (%s)\n• Routed To: %s\n• Suppressed by Exposure Gate: %d\n• Injected Prefix:\n%s",
-				privLevel, privNotice, ingestRes.RoutedTo, recallBundle.SuppressedByPrivacyCount, recallBundle.RenderedPrefix,
+				endpoint, privLevel, privNotice, ingestRes.RoutedTo, recallBundle.SuppressedByPrivacyCount, recallBundle.RenderedPrefix,
 			)
 			w.Header().Set("Content-Type", "application/json; charset=utf-8")
 			_ = json.NewEncoder(w).Encode(map[string]any{
@@ -282,7 +402,7 @@ func NewOpenAIProxyHandler(engine *MultiTenantEngine, cfg OpenAIProxyConfig) htt
 				detail = "private turn routed to local LLM"
 			} else if maskedCount > 0 {
 				action = "MASKED"
-				detail = fmt.Sprintf("masked %d secret/PII item(s)", maskedCount)
+				detail = fmt.Sprintf("masked %d secret/PII item(s) on %s", maskedCount, endpoint)
 			} else if recallBundle.SuppressedByPrivacyCount > 0 {
 				action = "HIDDEN"
 				detail = fmt.Sprintf("suppressed %d memories (%s)", recallBundle.SuppressedByPrivacyCount, exposureCtx)
@@ -291,38 +411,32 @@ func NewOpenAIProxyHandler(engine *MultiTenantEngine, cfg OpenAIProxyConfig) htt
 
 			switch {
 			case routedToLocal:
-				log.Printf("🔒 HIJACKED [%s] -> 🏠 local_private_llm (%dms, 0 bytes to cloud) | 今日已拦截 %d 次密钥/隐私外泄 · 累计省下 %d Tokens",
-					privLevel, ms, snap.SecretsBlockedToday+snap.PrivateTurnsHijacked, snap.TokensSavedTotal)
+				log.Printf("🔒 HIJACKED [%s %s] -> 🏠 local_private_llm (%dms, 0 bytes to cloud) | 今日已拦截 %d 次外泄 · 累计省下 %d Tokens",
+					endpoint, privLevel, ms, snap.SecretsBlockedToday+snap.PrivateTurnsHijacked, snap.TokensSavedTotal)
 			case maskedCount > 0:
-				log.Printf("🛡️ 挡枪成功！拦截 %d 项密钥/PII -> ☁️ %s (%dms) -> ✅ 本地已还原 | 今日已拦截 %d 次外泄 · 累计省下 %d Tokens",
-					maskedCount, routingTarget, ms, snap.SecretsBlockedToday+snap.PrivateTurnsHijacked, snap.TokensSavedTotal)
+				log.Printf("🛡️ 挡枪成功！[%s] 拦截 %d 项密钥/PII -> ☁️ %s (%dms) -> ✅ 本地已还原 | 今日已拦截 %d 次外泄 · 累计省下 %d Tokens",
+					endpoint, maskedCount, routingTarget, ms, snap.SecretsBlockedToday+snap.PrivateTurnsHijacked, snap.TokensSavedTotal)
 			case recallBundle.SuppressedByPrivacyCount > 0:
-				log.Printf("📺 HIDDEN   %d 条私密记忆已隐藏 (%s) -> ☁️ %s (%dms) | 今日累计省下 %d Tokens",
-					recallBundle.SuppressedByPrivacyCount, exposureCtx, routingTarget, ms, snap.TokensSavedTotal)
+				log.Printf("📺 HIDDEN   [%s] %d 条私密记忆已隐藏 (%s) -> ☁️ %s (%dms) | 今日累计省下 %d Tokens",
+					endpoint, recallBundle.SuppressedByPrivacyCount, exposureCtx, routingTarget, ms, snap.TokensSavedTotal)
 			default:
-				log.Printf("✅ PASSED   [%s] -> ☁️ %s (%dms) | 今日已拦截 %d 次外泄 · 累计省下 %d Tokens",
-					privLevel, routingTarget, ms, snap.SecretsBlockedToday+snap.PrivateTurnsHijacked, snap.TokensSavedTotal)
+				log.Printf("✅ PASSED   [%s %s] -> ☁️ %s (%dms) | 今日已拦截 %d 次外泄 · 累计省下 %d Tokens",
+					endpoint, privLevel, routingTarget, ms, snap.SecretsBlockedToday+snap.PrivateTurnsHijacked, snap.TokensSavedTotal)
 			}
 		}()
 
-		// Forward enriched payload to selected upstream OpenAI-compatible LLM (supports SSE streaming!)
 		forwardBytes, err := json.Marshal(reqMap)
 		if err != nil {
 			http.Error(w, `{"error":"failed to marshal upstream request"}`, http.StatusInternalServerError)
 			return
 		}
 
-		upReq, err := http.NewRequestWithContext(r.Context(), http.MethodPost, upstream+"/chat/completions", bytes.NewReader(forwardBytes))
+		upReq, err := http.NewRequestWithContext(r.Context(), http.MethodPost, upstream+endpoint, bytes.NewReader(forwardBytes))
 		if err != nil {
 			http.Error(w, `{"error":"invalid upstream URL"}`, http.StatusBadGateway)
 			return
 		}
-		upReq.Header.Set("Content-Type", "application/json")
-		if !routedToLocal {
-			if auth := r.Header.Get("Authorization"); auth != "" {
-				upReq.Header.Set("Authorization", auth)
-			}
-		}
+		forwardAuthAndProtocolHeaders(upReq.Header, r.Header, routedToLocal)
 
 		upResp, err := httpClient.Do(upReq)
 		if err != nil {
@@ -331,22 +445,25 @@ func NewOpenAIProxyHandler(engine *MultiTenantEngine, cfg OpenAIProxyConfig) htt
 		}
 		defer upResp.Body.Close()
 
-		for k, vals := range upResp.Header {
-			if strings.EqualFold(k, "Content-Length") {
-				continue
-			}
-			for _, v := range vals {
-				w.Header().Add(k, v)
+		// Transparently decompress gzip responses BEFORE detokenization!
+		var bodyReader io.Reader = upResp.Body
+		if strings.EqualFold(strings.TrimSpace(upResp.Header.Get("Content-Encoding")), "gzip") {
+			gz, gzErr := gzip.NewReader(upResp.Body)
+			if gzErr == nil {
+				defer gz.Close()
+				bodyReader = gz
 			}
 		}
+
+		copyResponseHeaders(w.Header(), upResp.Header)
 		w.WriteHeader(upResp.StatusCode)
 
-		// 5. Local Detokenization: restore <EMAIL_1>, <PHONE_1>, etc. on the way back!
+		// Local JSON-Safe Detokenization (preserves valid JSON even for multiline PEM keys & quoted passwords!)
 		isSSE := strings.Contains(strings.ToLower(upResp.Header.Get("Content-Type")), "text/event-stream")
 		if !isSSE {
-			respBytes, _ := io.ReadAll(upResp.Body)
+			respBytes, _ := io.ReadAll(bodyReader)
 			if piiMaskEnabled && vm.piiVault != nil && vm.piiVault.Count() > 0 {
-				restored := vm.piiVault.Detokenize(string(respBytes))
+				restored := vm.piiVault.DetokenizeJSON(string(respBytes))
 				_, _ = w.Write([]byte(restored))
 			} else {
 				_, _ = w.Write(respBytes)
@@ -354,15 +471,15 @@ func NewOpenAIProxyHandler(engine *MultiTenantEngine, cfg OpenAIProxyConfig) htt
 			return
 		}
 
-		// Chunk-boundary-safe SSE streaming detokenization (handles "<EM" + "AIL_1>" across chunks!)
+		// Chunk-boundary-safe, JSON-safe SSE streaming detokenization
 		flusher, canFlush := w.(http.Flusher)
 		var streamDetok *StreamDetokenizer
 		if piiMaskEnabled && vm.piiVault != nil {
-			streamDetok = NewStreamDetokenizer(vm.piiVault)
+			streamDetok = NewJSONStreamDetokenizer(vm.piiVault)
 		}
 		buf := make([]byte, 4096)
 		for {
-			n, readErr := upResp.Body.Read(buf)
+			n, readErr := bodyReader.Read(buf)
 			if n > 0 {
 				chunk := string(buf[:n])
 				if streamDetok != nil {
@@ -387,5 +504,49 @@ func NewOpenAIProxyHandler(engine *MultiTenantEngine, cfg OpenAIProxyConfig) htt
 				}
 			}
 		}
+	}
+}
+
+// NewModelsPassthroughHandler proxies GET /v1/models so Cherry Studio, Cursor, and OpenAI SDKs
+// pass connection healthchecks seamlessly.
+func NewModelsPassthroughHandler(cfg OpenAIProxyConfig) http.HandlerFunc {
+	httpClient := newStreamingHTTPClient()
+	return func(w http.ResponseWriter, r *http.Request) {
+		upstream := strings.TrimRight(r.Header.Get("X-CogniVM-Upstream"), "/")
+		if upstream == "" {
+			upstream = strings.TrimRight(cfg.UpstreamURL, "/")
+		}
+		if upstream == "" {
+			w.Header().Set("Content-Type", "application/json; charset=utf-8")
+			_, _ = w.Write([]byte(`{"object":"list","data":[{"id":"cognivm-dry-run","object":"model"}]}`))
+			return
+		}
+		if isBlockedSSRFTarget(upstream) {
+			http.Error(w, `{"error":"blocked upstream URL (SSRF policy)"}`, http.StatusForbidden)
+			return
+		}
+		upReq, err := http.NewRequestWithContext(r.Context(), http.MethodGet, upstream+"/models", nil)
+		if err != nil {
+			http.Error(w, `{"error":"invalid upstream URL"}`, http.StatusBadGateway)
+			return
+		}
+		forwardAuthAndProtocolHeaders(upReq.Header, r.Header, false)
+		upResp, err := httpClient.Do(upReq)
+		if err != nil {
+			http.Error(w, fmt.Sprintf(`{"error":"upstream models failed: %s"}`, err.Error()), http.StatusBadGateway)
+			return
+		}
+		defer upResp.Body.Close()
+
+		var bodyReader io.Reader = upResp.Body
+		if strings.EqualFold(strings.TrimSpace(upResp.Header.Get("Content-Encoding")), "gzip") {
+			if gz, gzErr := gzip.NewReader(upResp.Body); gzErr == nil {
+				defer gz.Close()
+				bodyReader = gz
+			}
+		}
+		copyResponseHeaders(w.Header(), upResp.Header)
+		w.WriteHeader(upResp.StatusCode)
+		_, _ = io.Copy(w, bodyReader)
 	}
 }

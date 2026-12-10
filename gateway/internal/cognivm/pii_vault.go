@@ -92,6 +92,32 @@ type PIIVault struct {
 	typeCounters map[string]int
 	count        atomic.Int64
 	replacer     atomic.Pointer[strings.Replacer]
+	jsonReplacer atomic.Pointer[strings.Replacer]
+}
+
+// escapeForJSONString escapes raw characters (quotes, backslashes, newlines, tabs)
+// so restoring a multiline PEM key or quoted password inside a JSON/SSE string
+// NEVER corrupts JSON syntax.
+func escapeForJSONString(s string) string {
+	var sb strings.Builder
+	sb.Grow(len(s) + 8)
+	for i := 0; i < len(s); i++ {
+		switch s[i] {
+		case '\\':
+			sb.WriteString(`\\`)
+		case '"':
+			sb.WriteString(`\"`)
+		case '\n':
+			sb.WriteString(`\n`)
+		case '\r':
+			sb.WriteString(`\r`)
+		case '\t':
+			sb.WriteString(`\t`)
+		default:
+			sb.WriteByte(s[i])
+		}
+	}
+	return sb.String()
 }
 
 func NewPIIVault() *PIIVault {
@@ -121,13 +147,17 @@ func (v *PIIVault) intern(piiType, rawVal string) string {
 	v.tokenToVal[tok] = rawVal
 	v.count.Store(int64(len(v.tokenToVal)))
 
-	// Rebuild lock-free single-pass Replacer covering both raw <TAG_N> and JSON-escaped \u003cTAG_N\u003e.
+	// Rebuild lock-free single-pass Replacers (raw text + JSON-string-safe escaped)
 	pairs := make([]string, 0, len(v.tokenToVal)*4)
+	jsonPairs := make([]string, 0, len(v.tokenToVal)*4)
 	for t, raw := range v.tokenToVal {
-		pairs = append(pairs, t, raw)
-		pairs = append(pairs, `\u003c`+t[1:len(t)-1]+`\u003e`, raw)
+		escTok := `\u003c` + t[1:len(t)-1] + `\u003e`
+		pairs = append(pairs, t, raw, escTok, raw)
+		jsonSafe := escapeForJSONString(raw)
+		jsonPairs = append(jsonPairs, t, jsonSafe, escTok, jsonSafe)
 	}
 	v.replacer.Store(strings.NewReplacer(pairs...))
+	v.jsonReplacer.Store(strings.NewReplacer(jsonPairs...))
 	return tok
 }
 
@@ -288,6 +318,23 @@ func (v *PIIVault) Detokenize(text string) string {
 	return rep.Replace(text)
 }
 
+// DetokenizeJSON restores typed placeholders inside JSON or SSE JSON-delta payloads,
+// safely JSON-escaping restored values (e.g. multiline PEM keys, quoted passwords)
+// so client JSON.parse NEVER fails.
+func (v *PIIVault) DetokenizeJSON(text string) string {
+	if text == "" {
+		return text
+	}
+	rep := v.jsonReplacer.Load()
+	if rep == nil {
+		return text
+	}
+	if strings.IndexByte(text, '<') < 0 && !strings.Contains(text, `\u003c`) {
+		return text
+	}
+	return rep.Replace(text)
+}
+
 // Count returns the number of unique values stored in this local vault (lock-free).
 func (v *PIIVault) Count() int {
 	return int(v.count.Load())
@@ -327,13 +374,18 @@ func (v *PIIVault) PurgeMatching(terms []string) int {
 		v.count.Store(int64(len(v.tokenToVal)))
 		if len(v.tokenToVal) == 0 {
 			v.replacer.Store(nil)
+			v.jsonReplacer.Store(nil)
 		} else {
 			pairs := make([]string, 0, len(v.tokenToVal)*4)
+			jsonPairs := make([]string, 0, len(v.tokenToVal)*4)
 			for t, raw := range v.tokenToVal {
-				pairs = append(pairs, t, raw)
-				pairs = append(pairs, `\u003c`+t[1:len(t)-1]+`\u003e`, raw)
+				escTok := `\u003c` + t[1:len(t)-1] + `\u003e`
+				pairs = append(pairs, t, raw, escTok, raw)
+				jsonSafe := escapeForJSONString(raw)
+				jsonPairs = append(jsonPairs, t, jsonSafe, escTok, jsonSafe)
 			}
 			v.replacer.Store(strings.NewReplacer(pairs...))
+			v.jsonReplacer.Store(strings.NewReplacer(jsonPairs...))
 		}
 	}
 	return removed
@@ -342,12 +394,26 @@ func (v *PIIVault) PurgeMatching(terms []string) int {
 // StreamDetokenizer handles chunk-boundary-safe detokenization for SSE streams
 // (e.g. when "<EM" arrives in chunk 1 and "AIL_1>" arrives in chunk 2).
 type StreamDetokenizer struct {
-	vault   *PIIVault
-	pending string
+	vault    *PIIVault
+	jsonMode bool
+	pending  string
 }
 
 func NewStreamDetokenizer(v *PIIVault) *StreamDetokenizer {
 	return &StreamDetokenizer{vault: v}
+}
+
+// NewJSONStreamDetokenizer creates a stream detokenizer that JSON-escapes restored values
+// for SSE data: {...} JSON payloads (safe for multiline PEM keys & quoted secrets).
+func NewJSONStreamDetokenizer(v *PIIVault) *StreamDetokenizer {
+	return &StreamDetokenizer{vault: v, jsonMode: true}
+}
+
+func (sd *StreamDetokenizer) restore(s string) string {
+	if sd.jsonMode {
+		return sd.vault.DetokenizeJSON(s)
+	}
+	return sd.vault.Detokenize(s)
 }
 
 // Feed processes an incoming stream chunk and returns the safe detokenized output ready to flush.
@@ -397,7 +463,7 @@ func (sd *StreamDetokenizer) Feed(chunk string) string {
 	if data == "" {
 		return ""
 	}
-	return sd.vault.Detokenize(data)
+	return sd.restore(data)
 }
 
 // Flush emits any remaining buffered bytes at EOF.
@@ -410,5 +476,5 @@ func (sd *StreamDetokenizer) Flush() string {
 	if sd.vault == nil || sd.vault.Count() == 0 {
 		return rem
 	}
-	return sd.vault.Detokenize(rem)
+	return sd.restore(rem)
 }
