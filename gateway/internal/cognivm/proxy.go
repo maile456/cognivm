@@ -265,18 +265,43 @@ func NewOpenAIProxyHandler(engine *MultiTenantEngine, cfg OpenAIProxyConfig) htt
 		}
 		w.Header().Set("X-CogniVM-Routing-Target", routingTarget)
 
-		// Live Firewall Monitor log line for immediate visible feedback
+		// Live Firewall Monitor & Daily Shield Telemetry
 		defer func() {
 			ms := time.Since(reqStart).Milliseconds()
+			st := vm.Stats()
+			fullHistoryEst := int64(st.LedgerActiveCount) * 85
+			injectedEst := int64(EstimateTokens(recallBundle.RenderedPrefix))
+			savedTok := fullHistoryEst - injectedEst
+			if savedTok < 0 {
+				savedTok = 0
+			}
+			action := "PASSED"
+			detail := "clean"
+			if routedToLocal {
+				action = "HIJACKED"
+				detail = "private turn routed to local LLM"
+			} else if maskedCount > 0 {
+				action = "MASKED"
+				detail = fmt.Sprintf("masked %d secret/PII item(s)", maskedCount)
+			} else if recallBundle.SuppressedByPrivacyCount > 0 {
+				action = "HIDDEN"
+				detail = fmt.Sprintf("suppressed %d memories (%s)", recallBundle.SuppressedByPrivacyCount, exposureCtx)
+			}
+			snap := engine.Shield().Record(action, detail, maskedCount, routedToLocal, recallBundle.SuppressedByPrivacyCount, savedTok)
+
 			switch {
 			case routedToLocal:
-				log.Printf("🔒 HIJACKED [%s] private turn -> 🏠 local_private_llm (%dms, 0 bytes to cloud, routed=%s)", privLevel, ms, ingestRes.RoutedTo)
+				log.Printf("🔒 HIJACKED [%s] -> 🏠 local_private_llm (%dms, 0 bytes to cloud) | 今日已拦截 %d 次密钥/隐私外泄 · 累计省下 %d Tokens",
+					privLevel, ms, snap.SecretsBlockedToday+snap.PrivateTurnsHijacked, snap.TokensSavedTotal)
 			case maskedCount > 0:
-				log.Printf("🛡️ MASKED   %d PII -> ☁️ %s (%dms) -> ✅ restored locally (suppressed=%d)", maskedCount, routingTarget, ms, recallBundle.SuppressedByPrivacyCount)
+				log.Printf("🛡️ 挡枪成功！拦截 %d 项密钥/PII -> ☁️ %s (%dms) -> ✅ 本地已还原 | 今日已拦截 %d 次外泄 · 累计省下 %d Tokens",
+					maskedCount, routingTarget, ms, snap.SecretsBlockedToday+snap.PrivateTurnsHijacked, snap.TokensSavedTotal)
 			case recallBundle.SuppressedByPrivacyCount > 0:
-				log.Printf("📺 HIDDEN   %d private memories suppressed (%s) -> ☁️ %s (%dms)", recallBundle.SuppressedByPrivacyCount, exposureCtx, routingTarget, ms)
+				log.Printf("📺 HIDDEN   %d 条私密记忆已隐藏 (%s) -> ☁️ %s (%dms) | 今日累计省下 %d Tokens",
+					recallBundle.SuppressedByPrivacyCount, exposureCtx, routingTarget, ms, snap.TokensSavedTotal)
 			default:
-				log.Printf("✅ PASSED   [%s] -> ☁️ %s (%dms, routed=%s)", privLevel, routingTarget, ms, ingestRes.RoutedTo)
+				log.Printf("✅ PASSED   [%s] -> ☁️ %s (%dms) | 今日已拦截 %d 次外泄 · 累计省下 %d Tokens",
+					privLevel, routingTarget, ms, snap.SecretsBlockedToday+snap.PrivateTurnsHijacked, snap.TokensSavedTotal)
 			}
 		}()
 

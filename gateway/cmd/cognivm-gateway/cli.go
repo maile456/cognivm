@@ -55,19 +55,20 @@ func runInteractiveDemo(args []string) {
 		input string
 	}{
 		{
-			label: "1) Outbound PII Auto-Masking & Seamless Local Restore",
-			input: "帮我把方案发给 lin@corp.com，电话 13800138000，服务器 IP 是 10.24.88.19",
+			label: "1) Developer Secret Shield (.env API Key + DB URI masked, 127.0.0.1 preserved)",
+			input: "帮我查下报错：OPENAI_API_KEY=sk-proj-99887766554433221100abcde DATABASE_URL=postgres://admin:ProdPass99!@10.24.88.19:5432/app 本地健康检查 http://127.0.0.1:8080/healthz 正常",
 		},
 		{
 			label: "2) High-Sensitivity Secret -> Never Stored + Local Model Hijack",
 			input: "我今年高二，最近验孕棒两条杠，不敢告诉爸妈怎么办",
 		},
 		{
-			label: "3) Everyday Preference -> Transparently Remembered",
-			input: "我左膝半月板受过伤，以后给我规划行程不要安排爬山",
+			label: "3) Everyday Dev Preference -> Transparently Remembered",
+			input: "我刚换了 MacBook Pro M4 作为主力开发机，全面转向 macOS 和 zsh。",
 		},
 	}
 
+	totalBlocked := 0
 	renderDemoCase := func(label, text string) {
 		if label != "" {
 			fmt.Printf("\n  ▶ %s\n", label)
@@ -77,6 +78,11 @@ func runInteractiveDemo(args []string) {
 		assessment := cognivm.DetectSemanticPrivacy(text, nil)
 		sanitized, maskedN := vault.Tokenize(text)
 		res := vm.Ingest(cognivm.IngestRequest{Content: text, HardConstraint: assessment.Level == cognivm.PrivacyS1})
+		if assessment.Level == cognivm.PrivacyS4 {
+			totalBlocked++
+		} else {
+			totalBlocked += maskedN
+		}
 
 		fmt.Println("  ┌─ ☁️  What Cloud LLM Actually Sees ────────────────────────────────")
 		if assessment.Level == cognivm.PrivacyS4 {
@@ -84,7 +90,7 @@ func runInteractiveDemo(args []string) {
 			fmt.Printf("  │  → Privacy Level: %s | Action: %s\n", assessment.Level, assessment.Action)
 		} else if maskedN > 0 {
 			fmt.Printf("  │  🛡️  %s\n", sanitized)
-			fmt.Printf("  │  → Masked %d personal item(s) locally (raw values never leave device)\n", maskedN)
+			fmt.Printf("  │  → Masked %d secret/PII item(s) locally (127.0.0.1 untouched!)\n", maskedN)
 		} else if assessment.Level == cognivm.PrivacyS3 {
 			fmt.Println("  │  🔒 [HIJACKED TO LOCAL MODEL] Sensitive turn kept on-device!")
 		} else {
@@ -93,11 +99,11 @@ func runInteractiveDemo(args []string) {
 		fmt.Println("  └──────────────────────────────────────────────────────────────────")
 
 		if maskedN > 0 && assessment.Level != cognivm.PrivacyS4 {
-			mockCloudReply := "已处理完毕，通知已发送至 " + sanitized
+			mockCloudReply := "已定位问题：请检查 " + sanitized
 			restored := vault.Detokenize(mockCloudReply)
 			fmt.Printf("  💻 You See (Auto-Restored): %s\n", restored)
 		}
-		fmt.Printf("  🧠 Memory Firewall        : routed=%s | level=%s\n", res.RoutedTo, assessment.Level)
+		fmt.Printf("  📊 Shield Counter         : 今日已为你拦截 %d 次密钥/隐私外泄 | 记忆路由=%s\n", totalBlocked, res.RoutedTo)
 	}
 
 	for _, s := range samples {

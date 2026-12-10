@@ -135,6 +135,11 @@ func main() {
 		})
 	})
 
+	// Real-Time "Bullet-Dodging" Shield Dashboard Stats API
+	mux.HandleFunc("GET /v1/shield/stats", func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, http.StatusOK, engine.Shield().Snapshot())
+	})
+
 	// Full Inspector Snapshot & Demo Seeder
 	mux.HandleFunc("GET /v1/tenants/{tenant}/snapshot", func(w http.ResponseWriter, r *http.Request) {
 		vm := engine.GetOrCreate(r.PathValue("tenant"))
@@ -350,16 +355,22 @@ func main() {
 	}
 
 	go func() {
+		proxyURL := "http://localhost" + *addr + "/v1"
+		uiURL := "http://localhost" + *addr
 		log.Printf("\n  🛡️  CogniVM Local Privacy Firewall & Memory Active\n"+
-			"  ─────────────────────────────────────────────────────────────\n"+
-			"  • OpenAI Proxy URL : http://localhost%s/v1\n"+
-			"  • Visual Console   : http://localhost%s\n"+
-			"  • Cloud Upstream   : %s\n"+
-			"  • Local Private LLM: %s\n"+
-			"  • Persistent WAL   : %s\n"+
-			"  • Try 15s Demo     : cognivm-gateway demo\n"+
-			"  • Connect IDE      : cognivm-gateway connect cursor\n",
-			*addr, *addr, cloudSource, localSource, *dataDir)
+			"  ─────────────────────────────────────────────────────────────────────\n"+
+			"  • Visual Shield Dashboard : %s\n"+
+			"  • Cloud Upstream          : %s\n"+
+			"  • Local Private LLM       : %s\n"+
+			"  • Persistent WAL          : %s\n\n"+
+			"  📋 Copy-Paste 1-Line Integration (Zero Manual Config):\n"+
+			"    • Codex CLI     : OPENAI_BASE_URL=%s codex\n"+
+			"    • Cursor IDE    : cognivm-gateway connect cursor  (or Base URL: %s)\n"+
+			"    • Claude Code   : cognivm-gateway connect claude\n"+
+			"    • Cherry Studio : Settings -> OpenAI -> API Host = %s\n"+
+			"    • 10s Live Demo : cognivm-gateway demo\n",
+			uiURL, cloudSource, localSource, *dataDir,
+			proxyURL, proxyURL, proxyURL)
 		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			log.Fatalf("server error: %v", err)
 		}

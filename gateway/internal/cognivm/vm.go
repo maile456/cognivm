@@ -1102,17 +1102,24 @@ type MultiTenantEngine struct {
 	defaultL1Budget  int
 	local7b          *Local7BConfig
 	wal              *WALStore
+	shield           *ShieldStats
 }
 
 func NewMultiTenantEngine(defaultBaseModel string, defaultL1Budget int) *MultiTenantEngine {
 	e := &MultiTenantEngine{
 		defaultBaseModel: defaultBaseModel,
 		defaultL1Budget:  defaultL1Budget,
+		shield:           NewShieldStats(),
 	}
 	for i := 0; i < numShards; i++ {
 		e.shards[i].tenants = make(map[string]*TenantVM, 16)
 	}
 	return e
+}
+
+// Shield returns the real-time secret/privacy interception & token-savings telemetry.
+func (e *MultiTenantEngine) Shield() *ShieldStats {
+	return e.shield
 }
 
 // SetLocal7B attaches an optional on-device 7B LLM privacy classifier to all tenants.

@@ -271,6 +271,15 @@
 </header>
 
 <div class="container">
+  <div id="shieldBanner" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:14px;padding:12px 16px;border-radius:12px;background:#e6f2ee;border:1px solid #c2dfd6;color:#1c1917;">
+    <div style="display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:500;">
+      <span style="font-size:16px;">🛡️</span>
+      <span>今日已为你拦截 <strong id="shieldBlocked" style="color:#2b6b59;font-size:16px;font-variant-numeric:tabular-nums;">0</strong> 次密钥/隐私外泄 · 累计省下 <strong id="shieldTokens" style="color:#2b6b59;font-size:16px;font-variant-numeric:tabular-nums;">0</strong> Tokens</span>
+    </div>
+    <div style="font-size:12px;color:#44403c;font-family:var(--cc-mono);">
+      <span id="shieldLastEvent">防火墙守护中 · Proxy: http://localhost:8080/v1</span>
+    </div>
+  </div>
   <div class="kpi-grid">
     <div class="kpi" onclick="setTab('l1')">
       <div class="kpi-label">L1 常驻红线预算</div>
@@ -988,8 +997,25 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'n') { e.preventDefault(); openCreateModal(); }
 });
 
+async function refreshShieldStats() {
+  try {
+    const r = await fetch('/v1/shield/stats');
+    if (!r.ok) return;
+    const s = await r.json();
+    const totalBlocked = (s.secrets_blocked_today || 0) + (s.private_turns_hijacked || 0);
+    document.getElementById('shieldBlocked').textContent = totalBlocked.toLocaleString();
+    document.getElementById('shieldTokens').textContent = (s.tokens_saved_total || 0).toLocaleString();
+    if (s.recent_events && s.recent_events.length > 0) {
+      const last = s.recent_events[s.recent_events.length - 1];
+      document.getElementById('shieldLastEvent').textContent = `最近挡枪: [${last.action}] ${last.detail}`;
+    }
+  } catch {}
+}
+
 (async () => {
   await refresh();
+  await refreshShieldStats();
+  setInterval(refreshShieldStats, 4000);
   if (snapshot && snapshot.stats.ledger_total_count === 0 && currentTenant === 'demo-user') {
     await seedDemo();
   }
