@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>CogniVM — 大模型的认知虚拟内存操作系统</title>
 <meta name="description" content="CogniVM — 面向个人智能体隐私保护的可控记忆管理系统。L1 红线常驻、L2 行动换页、SPCS v1.0 端侧语义隐私防护、AES-256 零涟漪碎纸与 1.2M+ QPS Go 网关。" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="CogniVM — Cognitive Virtual Memory OS for LLMs" />
+<meta property="og:description" content="Privacy-first controllable memory OS for personal AI agents: Paged Prefix KV, SPCS v1.0 on-device semantic privacy, AES-256 zero-ripple unlearning & 1.2M+ QPS Go gateway." />
+<meta property="og:url" content="https://maile456.github.io/cognivm/" />
+<meta property="og:image" content="https://maile456.github.io/cognivm/assets/cognivm_banner.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="CogniVM — Cognitive Virtual Memory OS for LLMs" />
+<meta name="twitter:image" content="https://maile456.github.io/cognivm/assets/cognivm_banner.png" />
 <link rel="icon" type="image/png" href="assets/cognivm_logo.png" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -61,7 +69,48 @@
     -webkit-font-smoothing: antialiased;
     overflow-x: hidden;
   }
-  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+  .skip-link {
+    position: absolute; left: -9999px; top: 8px; z-index: 100;
+    background: var(--ink); color: #fff; padding: 8px 14px; border-radius: 8px;
+    font-size: 13px; text-decoration: none;
+  }
+  .skip-link:focus { left: 16px; }
+  .tabular { font-variant-numeric: tabular-nums; }
+
+  /* Mobile Nav Drawer */
+  .menu-btn {
+    display: none; width: 36px; height: 36px; border-radius: 9px;
+    background: var(--surface); border: 1px solid var(--border); color: var(--ink);
+    align-items: center; justify-content: center; cursor: pointer;
+  }
+  .mobile-drawer {
+    display: none; padding: 12px 24px 18px;
+    background: var(--bg-canvas); border-bottom: 1px solid var(--border);
+  }
+  .mobile-drawer.open { display: flex; flex-direction: column; gap: 10px; }
+  .mobile-drawer a { color: var(--ink-2); text-decoration: none; font-size: 14.5px; font-weight: 500; padding: 6px 0; }
+
+  /* Smooth FAQ Grid Accordion */
+  .faq-a-wrap {
+    display: grid; grid-template-rows: 0fr;
+    transition: grid-template-rows 240ms cubic-bezier(0.2, 0, 0, 1);
+  }
+  .faq-item.open .faq-a-wrap { grid-template-rows: 1fr; }
+  .faq-a-inner { overflow: hidden; }
+
+  /* Banner C Editorial Storytelling Frame */
+  .story-illus {
+    max-width: 720px; margin: 34px auto 0;
+    border-radius: 14px; overflow: hidden;
+    border: 1px solid var(--border); box-shadow: var(--shadow-md);
+    background: var(--bg-canvas);
+  }
+  .story-illus img { width: 100%; height: auto; display: block; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  }
 
   .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
 
@@ -376,8 +425,7 @@
   }
   .faq-q .plus { font-size: 22px; color: var(--muted); font-weight: 300; transition: transform 180ms ease; }
   .faq-item.open .faq-q .plus { transform: rotate(45deg); color: var(--ink); }
-  .faq-a { display: none; padding: 0 0 20px; font-size: 14.5px; color: var(--muted); line-height: 1.72; max-width: 780px; }
-  .faq-item.open .faq-a { display: block; }
+  .faq-a { padding: 0 0 20px; font-size: 14.5px; color: var(--muted); line-height: 1.72; max-width: 780px; }
 
   /* Footer */
   footer {
@@ -395,6 +443,7 @@
 
   @media (max-width: 960px) {
     .nav-links { display: none; }
+    .menu-btn { display: inline-flex; }
     .mac-body { grid-template-columns: 1fr; }
     .mac-side { display: none; }
     .mac-list { border-right: none; border-bottom: 1px solid var(--border); }
@@ -403,11 +452,12 @@
 </style>
 </head>
 <body>
+<a class="skip-link" href="#main-content">Skip to main content</a>
 
 <header>
   <div class="nav-inner">
     <a class="brand" href="#">
-      <img class="brand-logo" src="assets/cognivm_logo.png" alt="CogniVM" />
+      <img class="brand-logo" src="assets/cognivm_logo.png" width="30" height="30" alt="CogniVM" />
       <span>CogniVM</span>
     </a>
     <div class="nav-right">
@@ -420,12 +470,23 @@
         <a href="https://github.com/maile456/cognivm" target="_blank" rel="noopener">GitHub</a>
       </nav>
       <div class="nav-ctas">
-        <button class="pill pill-soft pill-sm" id="langBtn" onclick="toggleLang()">EN</button>
+        <button class="pill pill-soft pill-sm" id="langBtn" onclick="toggleLang()" aria-label="Switch language">EN</button>
         <a class="pill pill-primary pill-sm" href="#get-started" data-i18n="nav_cta">开始使用</a>
+        <button class="menu-btn" id="menuBtn" onclick="toggleMobileNav()" aria-label="Toggle navigation" aria-expanded="false">☰</button>
       </div>
     </div>
   </div>
+  <div class="mobile-drawer" id="mobileDrawer">
+    <a href="#how" onclick="toggleMobileNav(false)" data-i18n="nav_how">工作原理</a>
+    <a href="#architecture" onclick="toggleMobileNav(false)" data-i18n="nav_arch">架构格式</a>
+    <a href="#benchmarks" onclick="toggleMobileNav(false)" data-i18n="nav_bench">实测对比</a>
+    <a href="#get-started" onclick="toggleMobileNav(false)" data-i18n="nav_start">快速开始</a>
+    <a href="#faq" onclick="toggleMobileNav(false)">FAQ</a>
+    <a href="https://github.com/maile456/cognivm" target="_blank" rel="noopener">GitHub</a>
+  </div>
 </header>
+
+<main id="main-content">
 
 <!-- 1. Hero + Harmonious Warm-Paper 3-Pane Mockup + Works With -->
 <section class="band hero">
@@ -627,6 +688,9 @@
       CogniVM 结合 SPCS v1.0 语义隐私标准与 CMOS v3.0 虚拟内存架构，用不可变加密账本 + 行动约束分页 + Prefix KV 复用，让个性化不再以隐私泄露和错误累积为代价。
     </p>
     <a class="inline-link" href="https://github.com/maile456/cognivm/blob/main/PRIVACY_STANDARD.md" target="_blank" data-i18n="quote_link">阅读完整《AI 语义隐私分类分级标准》SPCS v1.0 ›</a>
+    <div class="story-illus">
+      <img src="assets/cognivm_banner.png" width="1536" height="1024" loading="lazy" alt="CogniVM Privacy-Gated Memory Sorting Illustration" />
+    </div>
   </div>
 </section>
 
@@ -798,24 +862,24 @@ go run ./cmd/cognivm-gateway -addr :8080</pre>
     <h2 data-i18n="faq_h">Questions</h2>
     <div class="faq-list">
       <div class="faq-item">
-        <button class="faq-q" onclick="toggleFaq(this)"><span data-i18n="q1">CogniVM 如何防止“小红场景”这种语义级隐私社死？</span><span class="plus">+</span></button>
-        <div class="faq-a" data-i18n="a1">双保险防护：写入端由 SPCS v1.0 端侧级联检测器（规则 + 本地 7B 模型）识别未成年人生殖健康/心理危机等 S4 极高敏内容，执行 NEVER_STORE 绝对不落盘；召回端即使对用户授权的 S3 记忆，也默认绑定“仅私密单人 + 禁止主动推送”策略，在公共屏幕或主动弹窗环境下自动静默拦截。</div>
+        <button class="faq-q" aria-expanded="false" onclick="toggleFaq(this)"><span data-i18n="q1">CogniVM 如何防止“小红场景”这种语义级隐私社死？</span><span class="plus" aria-hidden="true">+</span></button>
+        <div class="faq-a-wrap"><div class="faq-a-inner"><div class="faq-a" data-i18n="a1">双保险防护：写入端由 SPCS v1.0 端侧级联检测器（规则 + 本地 7B 模型）识别未成年人生殖健康/心理危机等 S4 极高敏内容，执行 NEVER_STORE 绝对不落盘；召回端即使对用户授权的 S3 记忆，也默认绑定“仅私密单人 + 禁止主动推送”策略，在公共屏幕或主动弹窗环境下自动静默拦截。</div></div></div>
       </div>
       <div class="faq-item">
-        <button class="faq-q" onclick="toggleFaq(this)"><span data-i18n="q2">CogniVM 和传统向量 RAG / Mem0 的本质区别是什么？</span><span class="plus">+</span></button>
-        <div class="faq-a" data-i18n="a2">传统 RAG 依赖字面或语义向量相似度，导致“日本旅游”搜不出“左膝半月板受过伤”。CogniVM 通过 L1 核心红线常驻 + L2 按“主体 × 行动影响域”分页换入，彻底解决零字面重叠的隐含约束召回，同时自带精确符号表、软污点沙箱和 LRU 防腐化淘汰。</div>
+        <button class="faq-q" aria-expanded="false" onclick="toggleFaq(this)"><span data-i18n="q2">CogniVM 和传统向量 RAG / Mem0 的本质区别是什么？</span><span class="plus" aria-hidden="true">+</span></button>
+        <div class="faq-a-wrap"><div class="faq-a-inner"><div class="faq-a" data-i18n="a2">传统 RAG 依赖字面或语义向量相似度，导致“日本旅游”搜不出“左膝半月板受过伤”。CogniVM 通过 L1 核心红线常驻 + L2 按“主体 × 行动影响域”分页换入，彻底解决零字面重叠的隐含约束召回，同时自带精确符号表、软污点沙箱和 LRU 防腐化淘汰。</div></div></div>
       </div>
       <div class="faq-item">
-        <button class="faq-q" onclick="toggleFaq(this)"><span data-i18n="q3">为什么不直接把记忆微调进 LoRA 权重里？</span><span class="plus">+</span></button>
-        <div class="faq-a" data-i18n="a3">权重记忆存在灾难性遗忘、精确数字幻觉、无法彻底做零涟漪遗忘，以及基座模型一升级旧权重全部报废四大硬伤。CogniVM 把真相层保持为 100% 模型无关的结构化认知页，通过现代 Prefix KV Caching 实现毫秒级执行与跨代永生。</div>
+        <button class="faq-q" aria-expanded="false" onclick="toggleFaq(this)"><span data-i18n="q3">为什么不直接把记忆微调进 LoRA 权重里？</span><span class="plus" aria-hidden="true">+</span></button>
+        <div class="faq-a-wrap"><div class="faq-a-inner"><div class="faq-a" data-i18n="a3">权重记忆存在灾难性遗忘、精确数字幻觉、无法彻底做零涟漪遗忘，以及基座模型一升级旧权重全部报废四大硬伤。CogniVM 把真相层保持为 100% 模型无关的结构化认知页，通过现代 Prefix KV Caching 实现毫秒级执行与跨代永生。</div></div></div>
       </div>
       <div class="faq-item">
-        <button class="faq-q" onclick="toggleFaq(this)"><span data-i18n="q4">Go 网关是如何做到 120 万+ QPS 的？</span><span class="plus">+</span></button>
-        <div class="faq-a" data-i18n="a4">采用 FNV-1a 256 分片锁条带路由消除全局锁竞争、租户级 sync.RWMutex 读快速路径、64-bit Bitmask 单指令影响域过滤以及硬件加速 AES-256-GCM。16 核实测 10,000 活跃租户仅占 132.2 MiB 堆内存，200,000 次并发 Recall 仅需 166 ms。</div>
+        <button class="faq-q" aria-expanded="false" onclick="toggleFaq(this)"><span data-i18n="q4">Go 网关是如何做到 120 万+ QPS 的？</span><span class="plus" aria-hidden="true">+</span></button>
+        <div class="faq-a-wrap"><div class="faq-a-inner"><div class="faq-a" data-i18n="a4">采用 FNV-1a 256 分片锁条带路由消除全局锁竞争、租户级 sync.RWMutex 读快速路径、64-bit Bitmask 单指令影响域过滤以及硬件加速 AES-256-GCM。16 核实测 10,000 活跃租户仅占 132.2 MiB 堆内存，200,000 次并发 Recall 仅需 166 ms。</div></div></div>
       </div>
       <div class="faq-item">
-        <button class="faq-q" onclick="toggleFaq(this)"><span data-i18n="q5">完全开源免费吗？</span><span class="plus">+</span></button>
-        <div class="faq-a" data-i18n="a5">是的，CogniVM 全部代码（SPCS v1.0 隐私标准、Python SDK、Go 高并发网关、内嵌可视化控制台与对抗评测集）均基于 MIT 协议开源，零外部依赖。</div>
+        <button class="faq-q" aria-expanded="false" onclick="toggleFaq(this)"><span data-i18n="q5">完全开源免费吗？</span><span class="plus" aria-hidden="true">+</span></button>
+        <div class="faq-a-wrap"><div class="faq-a-inner"><div class="faq-a" data-i18n="a5">是的，CogniVM 全部代码（SPCS v1.0 隐私标准、Python SDK、Go 高并发网关、内嵌可视化控制台与对抗评测集）均基于 MIT 协议开源，零外部依赖。</div></div></div>
       </div>
     </div>
   </div>
@@ -832,6 +896,8 @@ go run ./cmd/cognivm-gateway -addr :8080</pre>
     </div>
   </div>
 </section>
+
+</main>
 
 <footer>
   <div class="wrap">
@@ -1027,7 +1093,19 @@ function selectMock(idx) {
   `).join('');
 }
 
-function toggleFaq(btn) { btn.parentElement.classList.toggle('open'); }
+function toggleFaq(btn) {
+  const open = btn.parentElement.classList.toggle('open');
+  btn.setAttribute('aria-expanded', String(open));
+}
+
+function toggleMobileNav(force) {
+  const drawer = document.getElementById('mobileDrawer');
+  const btn = document.getElementById('menuBtn');
+  const open = typeof force === 'boolean' ? force : !drawer.classList.contains('open');
+  drawer.classList.toggle('open', open);
+  btn.setAttribute('aria-expanded', String(open));
+  btn.textContent = open ? '✕' : '☰';
+}
 
 async function copyHeroCmd() {
   const lbl = document.getElementById('heroCopy');

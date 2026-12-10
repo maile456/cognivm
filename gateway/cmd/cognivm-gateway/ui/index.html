@@ -11,25 +11,25 @@
 <style>
   [data-style="clearfolio"] {
     color-scheme: light;
-    --cc-bg: #fafafa;
+    --cc-bg: #faf9f6;
     --cc-surface: #ffffff;
-    --cc-surface-subtle: #f0f0ed;
-    --cc-ink: #262625;
-    --cc-muted: #777777;
-    --cc-line: #e7e7e5;
-    --cc-control-border: #c8c8c4;
-    --cc-accent: #333333;
+    --cc-surface-subtle: #f2f1ec;
+    --cc-ink: #1c1917;
+    --cc-muted: #6b665f;
+    --cc-line: #e6e4dd;
+    --cc-control-border: #d4d1c7;
+    --cc-accent: #2b6b59;
     --cc-on-accent: #ffffff;
-    --cc-accent-soft: #eeeeec;
-    --cc-paper-rose: #fbebf5;
-    --cc-paper-sage: #e6f3e8;
-    --cc-paper-sky: #e7f5fa;
-    --cc-paper-lemon: #fffddd;
-    --cc-danger: #b03945;
-    --cc-focus: #5b89b5;
-    --cc-radius-sm: 5px;
-    --cc-radius-md: 8px;
-    --cc-shadow-menu: 0 8px 24px rgb(0 0 0 / 8%);
+    --cc-accent-soft: #e6f2ee;
+    --cc-paper-rose: #f9eaf2;
+    --cc-paper-sage: #e8f4ea;
+    --cc-paper-sky: #e7f3f9;
+    --cc-paper-lemon: #fdfae2;
+    --cc-danger: #b5454e;
+    --cc-focus: #2b6b59;
+    --cc-radius-sm: 6px;
+    --cc-radius-md: 10px;
+    --cc-shadow-menu: 0 12px 32px rgba(28, 25, 23, 0.08);
     --cc-font-sans: "Inter", "PingFang SC", "Microsoft YaHei", sans-serif;
     --cc-font-serif: "Libre Caslon Display", "Songti SC", SimSun, serif;
     --cc-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -77,8 +77,8 @@
   button:hover { background: var(--cc-surface-subtle); border-color: var(--cc-control-border); }
   button:active { transform: scale(0.98); }
   button:disabled { opacity: 0.45; cursor: not-allowed; }
-  button.primary { background: var(--cc-accent); color: var(--cc-on-accent); border-color: var(--cc-accent); }
-  button.primary:hover { background: #444; border-color: #444; }
+  button.primary { background: var(--cc-ink); color: var(--cc-on-accent); border-color: var(--cc-ink); }
+  button.primary:hover { background: #332e2a; border-color: #332e2a; }
   button.danger { color: var(--cc-danger); border-color: #e4bcc0; background: #fdf5f6; }
   button.danger:hover { background: #fae6e8; border-color: var(--cc-danger); }
   button.success { color: #24663b; border-color: #b7dcbf; background: var(--cc-paper-sage); }
@@ -256,7 +256,7 @@
     <div class="panel">
       <div class="panel-head">
         <span>分层记忆纸页（实时增删改查）</span>
-        <input id="searchBox" placeholder="筛选内容 / 主体 / 影响域..." oninput="renderActiveTab()" style="width:210px;" />
+        <input id="searchBox" placeholder="筛选内容 / 主体 / 影响域 (按 / 聚焦)..." oninput="renderActiveTab()" style="width:240px;" />
       </div>
       <div class="tabs">
         <div class="tab active" data-tab="l1" onclick="setTab('l1')">L1 常驻红线 <span class="badge" id="cnt-l1">0</span></div>
@@ -418,7 +418,7 @@
   </div>
 </div>
 
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 let currentTenant = 'demo-user';
@@ -431,15 +431,28 @@ function toast(msg) {
   t.textContent = msg;
   t.style.display = 'block';
   clearTimeout(window._toastTimer);
-  window._toastTimer = setTimeout(() => t.style.display = 'none', 2500);
+  window._toastTimer = setTimeout(() => t.style.display = 'none', 2600);
 }
 
 async function api(path, opts = {}) {
-  const res = await fetch(`/v1/tenants/${encodeURIComponent(currentTenant)}${path}`, {
-    headers: { 'Content-Type': 'application/json' },
-    ...opts,
-  });
-  return res.json();
+  try {
+    const res = await fetch(`/v1/tenants/${encodeURIComponent(currentTenant)}${path}`, {
+      headers: { 'Content-Type': 'application/json' },
+      ...opts,
+    });
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}`);
+    }
+    return await res.json();
+  } catch (err) {
+    toast(`请求失败: ${err.message}，请检查本地网关是否运行`);
+    throw err;
+  }
+}
+
+function clearSearch() {
+  document.getElementById('searchBox').value = '';
+  renderActiveTab();
 }
 
 async function refresh() {
@@ -794,7 +807,13 @@ async function execUnlearning() {
   await refresh();
 }
 
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { closeModal(); closeTrace(); return; }
+  const tag = (document.activeElement?.tagName || '').toLowerCase();
+  if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+  if (e.key === '/') { e.preventDefault(); document.getElementById('searchBox').focus(); }
+  if (e.key === 'n') { e.preventDefault(); openCreateModal(); }
+});
 
 (async () => {
   await refresh();
