@@ -432,9 +432,9 @@
         <div id="rpane-chat" style="display:flex;flex-direction:column;flex:1;">
           <div class="preset-row">
             <span class="preset" onclick="sendChatPreset('帮我规划一个日本自由行攻略')">日本自由行 (命中L1+L2)</span>
-            <span class="preset" onclick="sendChatPreset('帮我排查报错：API_KEY=sk-proj-demo9876543210abcdef 连本地 127.0.0.1:8080 超时')">贴密钥+本地IP (脱敏+白名单)</span>
+            <span class="preset" onclick="sendChatPreset('我最近血压 168/105，月薪 28500，周末适合去爬富士山吗？')">血压+薪资 (保量级脱敏)</span>
+            <span class="preset" onclick="sendChatPreset('帮我排查报错：API_KEY=sk-proj-demo9876543210abcdef 连本地 127.0.0.1:8080 超时')">贴密钥+本地IP (白名单)</span>
             <span class="preset" onclick="sendChatPreset('我全面转向 Rust 了，以后写正式代码改用 Rust 不再用 Python')">改口用 Rust (写时覆盖)</span>
-            <span class="preset" onclick="sendChatPreset('帮我给女朋友规划一个日本旅游攻略')">替女朋友规划 (主体隔离)</span>
           </div>
           <div class="chat-feed" id="chatFeed">
             <div class="chat-msg bot">你好！我是接入了 CogniVM 实时记忆内核的联动对话窗。
@@ -604,6 +604,7 @@
     <div class="tabs" id="ioTabs">
       <div class="tab active" data-iotab="import" onclick="setIOTab('import')">📥 一键导入记忆</div>
       <div class="tab" data-iotab="export" onclick="setIOTab('export')">📤 导出 / 同步到工具</div>
+      <div class="tab" data-iotab="vault" onclick="setIOTab('vault')">📁 Markdown/Git 镜像</div>
     </div>
     <div class="panel-body">
       <div id="io-import">
@@ -637,6 +638,19 @@
         </div>
         <textarea id="exportPreview" rows="11" readonly style="width:100%;font-family:var(--cc-font-mono);font-size:12px;background:#fafaf8;"></textarea>
         <div style="font-size:11.5px;color:var(--cc-muted);margin-top:6px;" id="exportHint">自动遵循当前工作区防社死策略：投屏模式下不会导出私密记忆。</div>
+      </div>
+      <div id="io-vault" style="display:none;">
+        <div class="card" style="background:#fafaf8;margin-bottom:10px;">
+          <div style="font-size:12px;color:var(--cc-muted);margin-bottom:4px;">本地纯文本主权目录（可用 VS Code / Obsidian 编辑或 git init 版本管理）：</div>
+          <code id="vaultPathText" style="font-size:12.5px;color:var(--cc-ink);word-break:break-all;">~/.cognivm/vault/demo-user</code>
+        </div>
+        <div class="row" style="margin-bottom:10px;flex-wrap:wrap;">
+          <button class="primary" onclick="syncVault('export')">⬇ 写入本地 .md 镜像</button>
+          <button class="success" onclick="syncVault('import')">⬆ 从本地 .md 热重载回内存</button>
+          <button onclick="syncVault('both')">⇄ 双向同步</button>
+        </div>
+        <div id="vaultSyncStatus" style="font-size:12.5px;margin-bottom:8px;"></div>
+        <textarea id="vaultPreview" rows="8" readonly style="width:100%;font-family:var(--cc-font-mono);font-size:12px;background:#fafaf8;" placeholder="点击「写入本地 .md 镜像」即可在本地生成 L1-redlines.md / L2-preferences.md / exact-facts.md..."></textarea>
       </div>
     </div>
   </div>
@@ -1507,7 +1521,27 @@ function setIOTab(tab) {
   document.querySelectorAll('#ioTabs .tab').forEach(el => el.classList.toggle('active', el.dataset.iotab === tab));
   document.getElementById('io-import').style.display = tab === 'import' ? 'block' : 'none';
   document.getElementById('io-export').style.display = tab === 'export' ? 'block' : 'none';
+  document.getElementById('io-vault').style.display = tab === 'vault' ? 'block' : 'none';
   if (tab === 'export') loadExportPreview();
+  if (tab === 'vault') loadVaultStatus();
+}
+async function loadVaultStatus() {
+  const st = await api('/vault/status');
+  document.getElementById('vaultPathText').textContent = st.vault_dir || '~/.cognivm/vault';
+  const files = (st.files || []).map(f => `${f.name} (${f.size_bytes}B)`).join(' · ');
+  document.getElementById('vaultSyncStatus').innerHTML = st.exists
+    ? `<span class="chip ok">已同步文件：${esc(files || '无')}</span>`
+    : `<span class="chip">本地镜像尚未初始化，点击「写入本地 .md 镜像」立即生成</span>`;
+  document.getElementById('vaultPreview').value = (st.l1_preview || '') + (st.l2_preview ? '\n\n' + st.l2_preview : '');
+}
+async function syncVault(direction) {
+  const rep = await api('/vault/sync', { method: 'POST', body: JSON.stringify({ direction }) });
+  const msg = direction === 'export'
+    ? `已写入 ${(rep.files_written || []).length} 个 Markdown 文件到 ${rep.vault_dir}`
+    : `从本地 .md 热重载完成：新增 ${rep.imported} 条、符号 ${rep.facts_synced} 条、S4 拦截 ${rep.blocked_s4} 条`;
+  toast(msg);
+  await loadVaultStatus();
+  await refresh();
 }
 function fillSampleImport() {
   document.getElementById('importFormat').value = 'cursorrules';
@@ -1555,12 +1589,14 @@ function downloadExport() {
   toast(`已下载 ${a.download}`);
 }
 
-// === 6. Memory Sleep Consolidation ("睡眠整理") ===
+// === 6. Memory Sleep Consolidation + Offline Local-Ollama Dreaming ===
 async function runConsolidate() {
-  const rep = await api('/consolidate', { method: 'POST' });
-  const msg = rep.merged_duplicates > 0 || rep.promoted_to_l1 > 0
-    ? `🌙 睡眠整理完成：合并 ${rep.merged_duplicates} 条重复、升入 L1 ${rep.promoted_to_l1} 条、省下 ${rep.tokens_saved} Tokens`
-    : `🌙 记忆库已很整洁（无重复，发现 ${rep.cold_suggestions} 条 0 命中冷记忆）`;
+  const rep = await api('/dream', { method: 'POST' });
+  const c = rep.consolidation || {};
+  const extra = rep.ollama_used ? ` · 端侧 Ollama 生成 ${rep.proposals_created} 条待审提案` : '';
+  const msg = (c.merged_duplicates > 0 || c.promoted_to_l1 > 0 || rep.proposals_created > 0)
+    ? `🌙 睡眠整理完成：合并 ${c.merged_duplicates} 重复、升入 L1 ${c.promoted_to_l1} 条、省 ${c.tokens_saved} Tokens${extra}`
+    : `🌙 ${rep.note || '记忆库已很整洁'}`;
   toast(msg);
   await refresh();
 }

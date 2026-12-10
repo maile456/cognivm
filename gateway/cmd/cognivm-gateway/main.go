@@ -42,6 +42,7 @@ func main() {
 	cloudFlag := flag.String("cloud", "", "Cloud OpenAI-compatible LLM URL (e.g. https://api.openai.com/v1)")
 	localFlag := flag.String("local", "", "Local private LLM URL for sensitive turns (e.g. http://127.0.0.1:11434/v1)")
 	dataFlag := flag.String("data", "", "Directory to persist local memory across restarts (default: ~/.cognivm/data)")
+	vaultFlag := flag.String("vault", "", "Directory for bidirectional Markdown/Git Vault mirror (default: ~/.cognivm/vault)")
 	noPersist := flag.Bool("no-persist", false, "Run purely in memory without WAL persistence")
 	baseModel := flag.String("base-model", "gemini-4-v1", "Default base LLM version")
 	l1Budget := flag.Int("l1-budget", 2000, "Default L1 Core Resident token budget")
@@ -322,6 +323,72 @@ func main() {
 	mux.HandleFunc("POST /v1/tenants/{tenant}/consolidate", func(w http.ResponseWriter, r *http.Request) {
 		vm := engine.GetOrCreate(r.PathValue("tenant"))
 		writeJSON(w, http.StatusOK, vm.Consolidate())
+	})
+
+	mux.HandleFunc("POST /v1/tenants/{tenant}/dream", func(w http.ResponseWriter, r *http.Request) {
+		vm := engine.GetOrCreate(r.PathValue("tenant"))
+		model := *localLLMModel
+		if model == "" {
+			model = *local7bModel
+		}
+		writeJSON(w, http.StatusOK, vm.DreamConsolidate(*localLLMURL, model))
+	})
+
+	mux.HandleFunc("GET /v1/tenants/{tenant}/search/bm25", func(w http.ResponseWriter, r *http.Request) {
+		vm := engine.GetOrCreate(r.PathValue("tenant"))
+		q := r.URL.Query().Get("q")
+		ent := r.URL.Query().Get("entity")
+		expCtx := r.URL.Query().Get("exposure")
+		writeJSON(w, http.StatusOK, map[string]any{
+			"query":   q,
+			"results": vm.BM25Search(q, ent, expCtx, 8),
+		})
+	})
+
+	mux.HandleFunc("GET /v1/tenants/{tenant}/vault/status", func(w http.ResponseWriter, r *http.Request) {
+		vm := engine.GetOrCreate(r.PathValue("tenant"))
+		writeJSON(w, http.StatusOK, vm.VaultStatus(*vaultFlag))
+	})
+
+	mux.HandleFunc("POST /v1/tenants/{tenant}/vault/sync", func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Direction string `json:"direction"` // export | import | both
+		}
+		_ = json.NewDecoder(r.Body).Decode(&req)
+		if req.Direction == "" {
+			req.Direction = "export"
+		}
+		vm := engine.GetOrCreate(r.PathValue("tenant"))
+		switch req.Direction {
+		case "import":
+			rep, err := vm.SyncFromVault(*vaultFlag)
+			if err != nil {
+				writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+				return
+			}
+			writeJSON(w, http.StatusOK, rep)
+		case "both":
+			impRep, err := vm.SyncFromVault(*vaultFlag)
+			if err != nil {
+				writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+				return
+			}
+			expRep, err := vm.ExportToVault(*vaultFlag)
+			if err != nil {
+				writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+				return
+			}
+			impRep.Direction = "both"
+			impRep.FilesWritten = expRep.FilesWritten
+			writeJSON(w, http.StatusOK, impRep)
+		default:
+			rep, err := vm.ExportToVault(*vaultFlag)
+			if err != nil {
+				writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+				return
+			}
+			writeJSON(w, http.StatusOK, rep)
+		}
 	})
 
 	mux.HandleFunc("POST /v1/tenants/{tenant}/timeline/{id}/rollback", func(w http.ResponseWriter, r *http.Request) {

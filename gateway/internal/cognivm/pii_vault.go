@@ -209,8 +209,9 @@ func (v *PIIVault) Tokenize(text string) (string, int) {
 	needID := maxDigitRun >= 17
 	needTel := maxDigitRun >= 11
 	needIP := hasDot && maxDigitRun >= 1
+	needBucket := maxDigitRun >= 2 && hasBucketHint(text)
 
-	if !hasPEM && !hasURI && !hasColon && !hasEq && !hasKeyHint && !hasJWT && !needEmail && !needID && !needTel && !needIP {
+	if !hasPEM && !hasURI && !hasColon && !hasEq && !hasKeyHint && !hasJWT && !needEmail && !needID && !needTel && !needIP && !needBucket {
 		return text, 0
 	}
 
@@ -298,6 +299,11 @@ func (v *PIIVault) Tokenize(text string) (string, int) {
 				count += ipMasked
 			}
 		}
+	}
+	if needBucket {
+		var bn int
+		out, bn = tokenizeBucketedSensitive(out, v)
+		count += bn
 	}
 	return out, count
 }
