@@ -100,26 +100,36 @@
   .bar-bg { height: 5px; background: var(--cc-surface-subtle); border-radius: 999px; overflow: hidden; margin: 6px 0 4px; }
   .bar-fill { height: 100%; background: var(--cc-ink); transition: width 250ms ease; }
 
-  .main-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px; align-items: start; }
+  .main-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px; align-items: stretch; }
   .panel {
     background: var(--cc-surface); border: 1px solid var(--cc-line);
     border-radius: var(--cc-radius-md); overflow: hidden;
   }
+  .panel.memory-panel { display: flex; flex-direction: column; }
+  .panel.memory-panel > .panel-body { flex: 1; display: flex; flex-direction: column; min-height: 0; }
   .panel-head {
     display: flex; align-items: center; justify-content: space-between; gap: 10px;
     padding: 12px 16px; border-bottom: 1px solid var(--cc-line);
     background: #fafaf8; font-weight: 600; font-size: 13.5px;
   }
   .panel-body { padding: 14px 16px; }
+  .panel-foot {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 9px 16px; border-top: 1px solid var(--cc-line);
+    background: #fafaf8; font-size: 11.5px; color: var(--cc-muted);
+    font-family: var(--cc-font-mono);
+  }
 
   .tabs {
-    display: flex; gap: 4px; flex-wrap: wrap;
-    padding: 10px 14px 0; border-bottom: 1px solid var(--cc-line); background: #fafaf8;
+    display: flex; gap: 2px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
+    padding: 9px 12px 0; border-bottom: 1px solid var(--cc-line); background: #fafaf8;
   }
+  .tabs::-webkit-scrollbar { display: none; }
   .tab {
-    padding: 7px 12px; border-radius: 6px 6px 0 0;
+    padding: 7px 10px; border-radius: 6px 6px 0 0;
     border: 1px solid transparent; border-bottom: none;
     color: var(--cc-muted); cursor: pointer; font-size: 12.5px; font-weight: 500;
+    white-space: nowrap; flex-shrink: 0;
   }
   .tab:hover { color: var(--cc-ink); }
   .tab.active {
@@ -131,7 +141,15 @@
     border-radius: 999px; background: var(--cc-surface-subtle); color: var(--cc-muted); margin-left: 4px;
   }
 
-  .entry-list { display: flex; flex-direction: column; gap: 10px; max-height: 540px; overflow-y: auto; }
+  .entry-list { display: flex; flex-direction: column; gap: 10px; flex: 1; min-height: 320px; max-height: 680px; overflow-y: auto; }
+  .add-ghost {
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 13px 14px; border-radius: var(--cc-radius-md);
+    border: 1.5px dashed var(--cc-control-border); background: #fcfbf8;
+    color: var(--cc-muted); font-size: 12.5px; font-weight: 500; cursor: pointer;
+    transition: all 150ms ease;
+  }
+  .add-ghost:hover { border-color: var(--cc-accent); color: var(--cc-accent); background: var(--cc-accent-soft); }
   .card {
     border-radius: var(--cc-radius-md); padding: 12px 14px;
     border: 1px solid var(--cc-line); background: var(--cc-surface);
@@ -305,18 +323,18 @@
   </div>
 
   <div class="main-grid">
-    <div class="panel">
+    <div class="panel memory-panel">
       <div class="panel-head">
         <span>分层记忆纸页（实时增删改查）</span>
         <input id="searchBox" placeholder="筛选内容 / 主体 / 影响域 (按 / 聚焦)..." oninput="renderActiveTab()" style="width:240px;" />
       </div>
       <div class="tabs">
-        <div class="tab active" data-tab="l1" onclick="setTab('l1')">L1 常驻红线 <span class="badge" id="cnt-l1">0</span></div>
-        <div class="tab" data-tab="l2" onclick="setTab('l2')">L2 按需分页 <span class="badge" id="cnt-l2">0</span></div>
-        <div class="tab" data-tab="tentative" onclick="setTab('tentative')">待验证假设 <span class="badge" id="cnt-tentative">0</span></div>
-        <div class="tab" data-tab="facts" onclick="setTab('facts')">精确符号表 <span class="badge" id="cnt-facts">0</span></div>
-        <div class="tab" data-tab="scratchpad" onclick="setTab('scratchpad')">软污点沙箱 <span class="badge" id="cnt-scratchpad">0</span></div>
-        <div class="tab" data-tab="ledger" onclick="setTab('ledger')">L3 冷日志 <span class="badge" id="cnt-ledger">0</span></div>
+        <div class="tab active" data-tab="l1" onclick="setTab('l1')">L1 红线 <span class="badge" id="cnt-l1">0</span></div>
+        <div class="tab" data-tab="l2" onclick="setTab('l2')">L2 分页 <span class="badge" id="cnt-l2">0</span></div>
+        <div class="tab" data-tab="tentative" onclick="setTab('tentative')">待审假设 <span class="badge" id="cnt-tentative">0</span></div>
+        <div class="tab" data-tab="facts" onclick="setTab('facts')">符号表 <span class="badge" id="cnt-facts">0</span></div>
+        <div class="tab" data-tab="scratchpad" onclick="setTab('scratchpad')">沙箱 <span class="badge" id="cnt-scratchpad">0</span></div>
+        <div class="tab" data-tab="ledger" onclick="setTab('ledger')">L3 日志 <span class="badge" id="cnt-ledger">0</span></div>
       </div>
       <div class="panel-body">
         <div id="factQuickAdd" style="display:none;margin-bottom:12px;" class="row">
@@ -326,6 +344,10 @@
           <button class="primary" onclick="addExactFact()">写入符号表</button>
         </div>
         <div class="entry-list" id="entryList"></div>
+      </div>
+      <div class="panel-foot">
+        <span id="panelFootInfo">当前展示 0 条记忆</span>
+        <span>/ 搜索 · N 新增 · ⌘K 命令</span>
       </div>
     </div>
 
@@ -568,7 +590,12 @@ function renderActiveTab() {
 
   if (currentTab === 'l1' || currentTab === 'l2') {
     const items = (currentTab === 'l1' ? snapshot.l1_entries : snapshot.l2_entries).filter(e => match(e.content + e.scope.entity_id + e.impact_tags.join(' ')));
+    const footEl = document.getElementById('panelFootInfo');
+    if (footEl) footEl.textContent = `当前层级：${currentTab === 'l1' ? 'L1 红线' : 'L2 分页'} · 共 ${items.length} 条`;
     if (!items.length) { listEl.innerHTML = emptyFiltered; return; }
+    const ghostAdd = (!q && items.length <= 2)
+      ? `<button class="add-ghost" onclick="openCreateModal()">+ 快速新增一条${currentTab === 'l1' ? ' L1 常驻红线' : ' L2 记忆'}</button>`
+      : '';
     listEl.innerHTML = items.map(e => {
       const paperCls = currentTab === 'l1' ? 'paper-rose' : (e.scope.entity_id === 'user:self' ? 'paper-sage' : 'paper-sky');
       const flashCls = e.entry_id === lastTouchedId ? 'card-flash' : '';
@@ -604,7 +631,7 @@ function renderActiveTab() {
           ${tierBtn}
         </div>
       </div>`;
-    }).join('');
+    }).join('') + ghostAdd;
   } else if (currentTab === 'tentative') {
     const items = snapshot.tentative_entries.filter(e => match(e.content));
     if (!items.length) { listEl.innerHTML = '<div class="empty">暂无待验证假设</div>'; return; }
