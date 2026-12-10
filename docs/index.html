@@ -4,337 +4,498 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>CogniVM — Cognitive Virtual Memory OS for LLMs</title>
-<meta name="description" content="CogniVM is an open-source Cognitive Virtual Memory Operating System for Large Language Models: Paged Prefix KV Memory, Action-Constraint Recall, Soft-Taint Isolation, Zero-Ripple Unlearning, and a 1.2M+ QPS Go Multi-Tenant Gateway." />
+<meta name="description" content="CogniVM — Cognitive Virtual Memory Operating System for Large Language Models. Paged Prefix KV Memory, Action-Constraint Recall, Soft-Taint Isolation, Zero-Ripple Unlearning & 1.2M+ QPS Go Gateway." />
 <link rel="icon" type="image/png" href="assets/cognivm_logo.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
 <style>
   :root {
-    --bg: #050811;
-    --surface: rgba(15, 23, 42, 0.68);
-    --surface-2: rgba(21, 31, 56, 0.78);
-    --border: rgba(148, 163, 184, 0.14);
-    --border-hi: rgba(56, 189, 248, 0.45);
+    --bg: #03050a;
+    --card: rgba(10, 14, 24, 0.72);
+    --card-solid: #0a0f1c;
+    --hairline: rgba(255, 255, 255, 0.08);
+    --hairline-hi: rgba(255, 255, 255, 0.18);
     --text: #f8fafc;
-    --muted: #94a3b8;
+    --text-2: #cbd5e1;
+    --muted: #64748b;
     --cyan: #38bdf8;
     --indigo: #818cf8;
     --violet: #a78bfa;
-    --green: #34d399;
+    --emerald: #34d399;
     --amber: #fbbf24;
-    --red: #f87171;
-    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+    --rose: #fb7185;
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   }
+
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; }
   body {
-    margin: 0; background: var(--bg); color: var(--text);
-    font-family: var(--sans); line-height: 1.6; overflow-x: hidden;
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    line-height: 1.6;
+    overflow-x: hidden;
   }
-  .bg-mesh {
-    position: fixed; inset: 0; z-index: -2;
-    background: url('assets/bg_mesh.png') center top/cover no-repeat;
-    opacity: 0.5; pointer-events: none;
+
+  /* Layered Atmospheric Backdrop */
+  .backdrop {
+    position: fixed; inset: 0; z-index: -3;
+    background: url('assets/bg_mesh.png') center top / cover no-repeat;
+    opacity: 0.42; pointer-events: none;
   }
-  .bg-glow {
-    position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  .aurora {
+    position: fixed; inset: 0; z-index: -2; pointer-events: none;
     background:
-      radial-gradient(ellipse 70% 45% at 50% -5%, rgba(56,189,248,0.16), transparent 65%),
-      radial-gradient(ellipse 50% 40% at 85% 15%, rgba(129,140,248,0.12), transparent 60%),
-      linear-gradient(180deg, rgba(5,8,17,0.2) 0%, rgba(5,8,17,0.95) 100%);
+      radial-gradient(ellipse 65% 42% at 50% -8%, rgba(56, 189, 248, 0.16), transparent 65%),
+      radial-gradient(ellipse 45% 35% at 85% 12%, rgba(139, 92, 246, 0.12), transparent 60%),
+      radial-gradient(ellipse 45% 35% at 15% 18%, rgba(14, 165, 233, 0.08), transparent 60%),
+      linear-gradient(180deg, rgba(3,5,10,0.25) 0%, rgba(3,5,10,0.96) 82%, #03050a 100%);
+  }
+  .grid-overlay {
+    position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.022) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.022) 1px, transparent 1px);
+    background-size: 64px 64px;
+    mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 35%, transparent 100%);
+    -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 35%, transparent 100%);
   }
 
-  /* Navbar */
+  /* Floating Glass Navbar */
+  .nav-outer {
+    position: sticky; top: 14px; z-index: 50;
+    padding: 0 20px; pointer-events: none;
+  }
   nav {
-    position: sticky; top: 0; z-index: 40;
+    pointer-events: auto;
+    max-width: 1140px; margin: 0 auto;
     display: flex; align-items: center; justify-content: space-between;
-    padding: 14px 32px;
-    background: rgba(5, 8, 17, 0.76);
-    backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
-    border-bottom: 1px solid var(--border);
+    padding: 10px 16px 10px 14px;
+    border-radius: 16px;
+    background: rgba(8, 12, 22, 0.72);
+    backdrop-filter: blur(22px) saturate(160%);
+    -webkit-backdrop-filter: blur(22px) saturate(160%);
+    border: 1px solid var(--hairline);
+    box-shadow: 0 12px 40px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.08);
   }
-  .nav-brand { display: flex; align-items: center; gap: 11px; text-decoration: none; color: var(--text); font-weight: 700; font-size: 17px; letter-spacing: -0.02em; }
-  .nav-brand img { width: 32px; height: 32px; border-radius: 8px; border: 1px solid rgba(56,189,248,0.35); box-shadow: 0 0 16px rgba(56,189,248,0.22); }
-  .nav-links { display: flex; align-items: center; gap: 26px; }
-  .nav-links a { color: var(--muted); text-decoration: none; font-size: 13.5px; font-weight: 500; transition: color 0.15s; }
-  .nav-links a:hover { color: var(--text); }
-  .nav-actions { display: flex; align-items: center; gap: 10px; }
+  .nav-brand {
+    display: flex; align-items: center; gap: 10px;
+    text-decoration: none; color: #fff; font-weight: 700; font-size: 15.5px; letter-spacing: -0.02em;
+  }
+  .nav-brand img {
+    width: 30px; height: 30px; border-radius: 8px;
+    border: 1px solid rgba(56,189,248,0.35);
+    box-shadow: 0 0 16px rgba(56,189,248,0.22);
+  }
+  .nav-links { display: flex; align-items: center; gap: 28px; }
+  .nav-links a {
+    color: var(--text-2); text-decoration: none; font-size: 13px; font-weight: 500;
+    opacity: 0.78; transition: opacity 0.18s, color 0.18s;
+  }
+  .nav-links a:hover { opacity: 1; color: #fff; }
+  .nav-actions { display: flex; align-items: center; gap: 8px; }
 
+  /* Buttons */
   .btn {
-    display: inline-flex; align-items: center; gap: 7px;
-    padding: 9px 16px; border-radius: 9px; font-size: 13.5px; font-weight: 600;
-    text-decoration: none; cursor: pointer; border: 1px solid var(--border);
-    background: rgba(24, 34, 58, 0.8); color: var(--text);
-    transition: all 0.18s ease;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 11px 20px; border-radius: 10px; font-size: 13.5px; font-weight: 600;
+    text-decoration: none; cursor: pointer;
+    border: 1px solid var(--hairline-hi);
+    background: rgba(255,255,255,0.04); color: #fff;
+    backdrop-filter: blur(10px);
+    transition: all 0.2s cubic-bezier(.22,1,.36,1);
   }
-  .btn:hover { border-color: var(--border-hi); background: rgba(30, 44, 74, 0.92); transform: translateY(-1px); }
+  .btn:hover {
+    background: rgba(255,255,255,0.09); border-color: rgba(255,255,255,0.3);
+    transform: translateY(-1px);
+  }
   .btn.primary {
-    background: linear-gradient(135deg, #0ea5e9, #6366f1);
-    border-color: rgba(255,255,255,0.16); color: #fff;
-    box-shadow: 0 6px 24px rgba(14,165,233,0.3);
+    background: linear-gradient(135deg, #38bdf8 0%, #6366f1 55%, #8b5cf6 100%);
+    border-color: rgba(255,255,255,0.22); color: #fff;
+    box-shadow: 0 0 0 1px rgba(56,189,248,0.25), 0 10px 30px -6px rgba(99,102,241,0.55);
   }
-  .btn.primary:hover { filter: brightness(1.1); box-shadow: 0 8px 30px rgba(99,102,241,0.42); }
-  .btn.sm { padding: 6px 12px; font-size: 12.5px; }
+  .btn.primary:hover {
+    filter: brightness(1.08);
+    box-shadow: 0 0 0 1px rgba(56,189,248,0.45), 0 14px 36px -4px rgba(56,189,248,0.5);
+  }
+  .btn.sm { padding: 7px 13px; font-size: 12.5px; border-radius: 8px; }
 
-  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+  .wrap { max-width: 1140px; margin: 0 auto; padding: 0 24px; }
 
   /* Hero */
-  .hero { padding: 78px 0 56px; text-align: center; }
+  .hero { padding: 86px 0 48px; text-align: center; }
   .eyebrow {
-    display: inline-flex; align-items: center; gap: 8px;
-    padding: 5px 14px; border-radius: 999px;
-    background: rgba(56,189,248,0.1); border: 1px solid rgba(56,189,248,0.3);
-    color: var(--cyan); font-size: 12.5px; font-family: var(--mono); margin-bottom: 22px;
+    display: inline-flex; align-items: center; gap: 9px;
+    padding: 6px 14px; border-radius: 999px;
+    background: rgba(56,189,248,0.07);
+    border: 1px solid rgba(56,189,248,0.25);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.08);
+    color: #bae6fd; font-size: 12px; font-family: var(--mono);
+    margin-bottom: 26px;
   }
-  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px var(--green); }
+  .pulse-dot {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--emerald);
+    box-shadow: 0 0 12px var(--emerald);
+    animation: pulse 2.2s infinite;
+  }
+  @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(0.8); } }
+
   h1 {
-    margin: 0 auto 18px; max-width: 880px;
-    font-size: clamp(36px, 5.2vw, 60px); line-height: 1.12;
-    font-weight: 800; letter-spacing: -0.03em;
-    background: linear-gradient(180deg, #ffffff 15%, #94a3b8 100%);
-    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    margin: 0 auto 22px; max-width: 900px;
+    font-size: clamp(38px, 5.6vw, 66px);
+    line-height: 1.08; font-weight: 800; letter-spacing: -0.04em;
+    color: #fff;
   }
-  .grad-accent {
-    background: linear-gradient(135deg, #38bdf8, #818cf8, #c084fc);
+  .grad-text {
+    background: linear-gradient(110deg, #7dd3fc 0%, #38bdf8 32%, #818cf8 68%, #c4b5fd 100%);
     -webkit-background-clip: text; -webkit-text-fill-color: transparent;
   }
   .hero-desc {
-    margin: 0 auto 30px; max-width: 680px; font-size: 17px; color: var(--muted); line-height: 1.65;
+    margin: 0 auto 36px; max-width: 650px;
+    font-size: 17px; color: var(--text-2); opacity: 0.82; line-height: 1.7; font-weight: 400;
   }
-  .hero-cta { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin-bottom: 48px; }
-  .hero-visual {
-    position: relative; max-width: 980px; margin: 0 auto;
-    border-radius: 20px; padding: 10px;
-    background: linear-gradient(180deg, rgba(56,189,248,0.22), rgba(129,140,248,0.08) 50%, rgba(15,23,42,0.3));
-    box-shadow: 0 30px 90px rgba(0,0,0,0.65), 0 0 80px rgba(56,189,248,0.12);
-  }
-  .hero-visual img { width: 100%; border-radius: 13px; display: block; }
+  .hero-cta { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin-bottom: 58px; }
 
-  /* Stats Ribbon */
-  .stats-grid {
-    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
-    margin: 48px 0 72px;
+  /* Luminous Bezel Showcase */
+  .showcase-stage {
+    position: relative; max-width: 960px; margin: 0 auto;
+    padding: 1.5px; border-radius: 22px;
+    background: linear-gradient(145deg, rgba(56,189,248,0.55), rgba(139,92,246,0.28) 45%, rgba(255,255,255,0.06) 100%);
+    box-shadow: 0 40px 120px -20px rgba(0,0,0,0.85), 0 0 90px -10px rgba(56,189,248,0.18);
   }
-  .stat-card {
-    background: var(--surface); backdrop-filter: blur(16px);
-    border: 1px solid var(--border); border-top: 1px solid rgba(255,255,255,0.12);
-    border-radius: 14px; padding: 20px; text-align: center;
+  .showcase-inner {
+    position: relative; border-radius: 20.5px; overflow: hidden; background: #050811;
   }
-  .stat-num { font-size: 28px; font-weight: 800; font-family: var(--mono); color: #fff; letter-spacing: -0.02em; }
-  .stat-num span { color: var(--cyan); }
-  .stat-lbl { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+  .showcase-inner img {
+    width: 100%; display: block;
+    transition: transform 0.7s cubic-bezier(.22,1,.36,1);
+  }
+  .showcase-stage:hover .showcase-inner img { transform: scale(1.025); }
+  .hud-tag {
+    position: absolute; display: flex; align-items: center; gap: 7px;
+    padding: 7px 12px; border-radius: 10px;
+    background: rgba(6, 10, 20, 0.78);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255,255,255,0.12);
+    font-family: var(--mono); font-size: 11.5px; color: #e2e8f0;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+  }
+  .hud-tl { top: 18px; left: 18px; }
+  .hud-tr { top: 18px; right: 18px; }
+  .hud-bl { bottom: 18px; left: 18px; }
+  .hud-br { bottom: 18px; right: 18px; }
+  .hud-dot { width: 6px; height: 6px; border-radius: 50%; }
 
-  /* Sections */
-  section { padding: 56px 0; }
-  .sec-head { text-align: center; max-width: 720px; margin: 0 auto 36px; }
-  .sec-tag { font-family: var(--mono); font-size: 12px; color: var(--cyan); text-transform: uppercase; letter-spacing: 0.08em; }
-  h2 { font-size: clamp(26px, 3.4vw, 38px); margin: 8px 0 12px; letter-spacing: -0.025em; line-height: 1.2; }
-  .sec-sub { color: var(--muted); font-size: 15.5px; margin: 0; }
+  /* Metrics Strip */
+  .metrics {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px;
+    margin: 72px 0 88px; border-radius: 18px; overflow: hidden;
+    background: var(--hairline); border: 1px solid var(--hairline);
+    box-shadow: 0 20px 60px rgba(0,0,0,0.45);
+  }
+  .metric {
+    background: rgba(8, 12, 22, 0.88); padding: 28px 20px; text-align: center;
+    transition: background 0.2s;
+  }
+  .metric:hover { background: rgba(14, 21, 38, 0.94); }
+  .metric-val {
+    font-size: 32px; font-weight: 800; font-family: var(--mono);
+    letter-spacing: -0.03em; color: #fff;
+  }
+  .metric-val span { color: var(--cyan); }
+  .metric-lbl { font-size: 12.5px; color: var(--muted); margin-top: 6px; font-weight: 500; }
 
-  /* Interactive Simulator */
-  .sim-panel {
-    background: var(--surface); backdrop-filter: blur(20px);
-    border: 1px solid var(--border); border-top: 1px solid rgba(255,255,255,0.14);
-    border-radius: 18px; overflow: hidden;
-    box-shadow: 0 24px 70px rgba(0,0,0,0.5);
+  /* Section Headers */
+  section { padding: 64px 0; }
+  .sec-head { text-align: center; max-width: 680px; margin: 0 auto 44px; }
+  .sec-kicker {
+    display: inline-block; font-family: var(--mono); font-size: 11.5px; font-weight: 600;
+    color: var(--cyan); text-transform: uppercase; letter-spacing: 0.12em;
+    margin-bottom: 10px;
   }
-  .sim-bar {
-    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
-    padding: 14px 20px; background: rgba(10,15,28,0.8); border-bottom: 1px solid var(--border);
+  h2 {
+    font-size: clamp(28px, 3.6vw, 42px); font-weight: 800;
+    letter-spacing: -0.03em; line-height: 1.15; margin: 0 0 14px;
+    background: linear-gradient(180deg, #ffffff 25%, #94a3b8 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
   }
-  .sim-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+  .sec-sub { margin: 0; font-size: 15.5px; color: var(--muted); line-height: 1.65; }
+
+  /* Interactive X-Ray Window (macOS Glass Chrome) */
+  .sim-window {
+    border-radius: 20px; overflow: hidden;
+    background: var(--card);
+    backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+    border: 1px solid var(--hairline);
+    box-shadow: 0 32px 90px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.09);
+  }
+  .win-chrome {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    padding: 14px 20px; background: rgba(5, 8, 16, 0.85);
+    border-bottom: 1px solid var(--hairline);
+  }
+  .traffic { display: flex; align-items: center; gap: 7px; }
+  .traffic span { width: 10px; height: 10px; border-radius: 50%; opacity: 0.8; }
+  .sim-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
   .sim-tab {
-    padding: 7px 13px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
-    background: rgba(15,23,42,0.8); border: 1px solid var(--border); color: var(--muted);
-    cursor: pointer; transition: all 0.15s;
+    padding: 7px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 500;
+    background: transparent; border: 1px solid transparent; color: var(--muted);
+    cursor: pointer; transition: all 0.18s;
   }
-  .sim-tab:hover { color: var(--text); border-color: var(--cyan); }
+  .sim-tab:hover { color: #fff; background: rgba(255,255,255,0.05); }
   .sim-tab.active {
-    background: linear-gradient(135deg, rgba(14,165,233,0.22), rgba(99,102,241,0.22));
-    border-color: var(--cyan); color: #fff;
+    color: #fff; background: rgba(56,189,248,0.14);
+    border-color: rgba(56,189,248,0.4);
+    box-shadow: 0 0 20px rgba(56,189,248,0.12);
   }
-  .sim-body { display: grid; grid-template-columns: 1fr 1.15fr; gap: 20px; padding: 22px; }
-  .sim-box {
-    background: rgba(6, 10, 20, 0.86); border: 1px solid var(--border);
-    border-radius: 12px; padding: 16px;
+  .sim-grid { display: grid; grid-template-columns: 1fr 1.12fr; gap: 18px; padding: 22px; }
+  .sim-pane {
+    background: rgba(4, 7, 14, 0.82); border: 1px solid var(--hairline);
+    border-radius: 14px; padding: 18px;
+    transition: opacity 0.2s;
   }
-  .sim-box-title { font-size: 11.5px; font-family: var(--mono); color: var(--muted); text-transform: uppercase; margin-bottom: 10px; display: flex; justify-content: space-between; }
+  .pane-hd {
+    display: flex; align-items: center; justify-content: space-between;
+    font-family: var(--mono); font-size: 11px; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 12px;
+  }
   .chip {
-    display: inline-block; font-size: 11px; font-family: var(--mono); padding: 3px 8px;
-    border-radius: 5px; border: 1px solid var(--border); background: rgba(15,23,42,0.9); color: var(--muted);
-    margin: 0 5px 5px 0;
+    display: inline-flex; align-items: center; gap: 4px;
+    font-family: var(--mono); font-size: 11px; padding: 3px 8px;
+    border-radius: 6px; border: 1px solid var(--hairline);
+    background: rgba(255,255,255,0.03); color: var(--text-2);
+    margin: 0 6px 6px 0;
   }
-  .chip.cyan { color: #7dd3fc; border-color: rgba(56,189,248,0.4); background: rgba(14,165,233,0.12); }
-  .chip.indigo { color: #c7d2fe; border-color: rgba(129,140,248,0.4); background: rgba(99,102,241,0.14); }
-  .chip.green { color: #a7f3d0; border-color: rgba(52,211,153,0.4); background: rgba(16,185,129,0.12); }
-  .chip.amber { color: #fde68a; border-color: rgba(251,191,36,0.45); background: rgba(245,158,11,0.14); }
-  .chip.red { color: #fecaca; border-color: rgba(248,113,113,0.45); background: rgba(239,68,68,0.14); }
+  .chip.cyan { color: #7dd3fc; border-color: rgba(56,189,248,0.35); background: rgba(56,189,248,0.1); }
+  .chip.indigo { color: #c7d2fe; border-color: rgba(129,140,248,0.35); background: rgba(99,102,241,0.12); }
+  .chip.green { color: #6ee7b7; border-color: rgba(52,211,153,0.35); background: rgba(16,185,129,0.1); }
+  .chip.amber { color: #fde68a; border-color: rgba(251,191,36,0.4); background: rgba(245,158,11,0.12); }
+  .chip.red { color: #fda4af; border-color: rgba(251,113,133,0.4); background: rgba(244,63,94,0.12); }
+  .callout {
+    margin-top: 12px; padding: 11px 14px; border-radius: 10px;
+    font-size: 12.5px; line-height: 1.55;
+  }
+  .callout.bad { background: rgba(244,63,94,0.08); border: 1px solid rgba(251,113,133,0.28); color: #fecdd3; }
+  .callout.good { background: rgba(16,185,129,0.08); border: 1px solid rgba(52,211,153,0.28); color: #a7f3d0; }
   .code-out {
-    font-family: var(--mono); font-size: 12px; line-height: 1.65; color: #cbd5e1;
-    white-space: pre-wrap; margin: 10px 0 0;
-  }
-  .rag-fail {
-    margin-top: 12px; padding: 10px 12px; border-radius: 8px; font-size: 12.5px;
-    background: rgba(239,68,68,0.09); border: 1px solid rgba(248,113,113,0.35); color: #fecaca;
-  }
-  .cvm-win {
-    margin-top: 12px; padding: 10px 12px; border-radius: 8px; font-size: 12.5px;
-    background: rgba(16,185,129,0.09); border: 1px solid rgba(52,211,153,0.35); color: #a7f3d0;
+    font-family: var(--mono); font-size: 12px; line-height: 1.7;
+    color: #dbeafe; white-space: pre-wrap; margin-top: 6px;
   }
 
-  /* Bento Pillars */
+  /* Mouse-Spotlight Bento Grid */
   .bento { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
   .pillar {
-    background: var(--surface); backdrop-filter: blur(16px);
-    border: 1px solid var(--border); border-top: 1px solid rgba(255,255,255,0.11);
-    border-radius: 16px; padding: 22px; transition: border-color 0.2s, transform 0.2s;
+    position: relative; overflow: hidden;
+    background: var(--card);
+    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    border: 1px solid var(--hairline);
+    border-radius: 18px; padding: 26px 24px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.07);
+    transition: transform 0.25s cubic-bezier(.22,1,.36,1), border-color 0.25s;
   }
-  .pillar:hover { border-color: var(--border-hi); transform: translateY(-3px); }
-  .pillar-icon { font-size: 22px; margin-bottom: 10px; }
-  .pillar h3 { margin: 0 0 8px; font-size: 16px; font-weight: 700; }
-  .pillar p { margin: 0; font-size: 13.5px; color: var(--muted); line-height: 1.6; }
+  .pillar::before {
+    content: ""; position: absolute; inset: 0; opacity: 0; pointer-events: none;
+    background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 50%), rgba(56,189,248,0.14), transparent 65%);
+    transition: opacity 0.25s;
+  }
+  .pillar:hover::before { opacity: 1; }
+  .pillar:hover { border-color: rgba(56,189,248,0.35); transform: translateY(-4px); }
+  .pillar-badge {
+    width: 40px; height: 40px; border-radius: 11px;
+    display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, rgba(56,189,248,0.15), rgba(129,140,248,0.15));
+    border: 1px solid rgba(56,189,248,0.28);
+    font-size: 19px; margin-bottom: 16px;
+  }
+  .pillar h3 { margin: 0 0 9px; font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
+  .pillar p { margin: 0; font-size: 13.5px; color: var(--muted); line-height: 1.65; }
 
   /* Comparison Table */
-  .table-wrap {
-    overflow-x: auto; border-radius: 16px; border: 1px solid var(--border);
-    background: var(--surface); backdrop-filter: blur(16px);
+  .table-card {
+    border-radius: 18px; overflow: hidden;
+    border: 1px solid var(--hairline);
+    background: var(--card); backdrop-filter: blur(18px);
+    box-shadow: 0 24px 70px rgba(0,0,0,0.45);
   }
+  .table-scroll { overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
-  th, td { padding: 14px 16px; text-align: left; border-bottom: 1px solid var(--border); }
-  th { background: rgba(10,15,28,0.85); color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+  th, td { padding: 15px 18px; text-align: left; border-bottom: 1px solid var(--hairline); }
+  th {
+    background: rgba(5, 8, 16, 0.88); color: var(--muted);
+    font-size: 11.5px; font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.06em;
+  }
   tr:last-child td { border-bottom: none; }
-  td.hl, th.hl { background: rgba(56,189,248,0.07); color: #fff; font-weight: 600; }
+  tbody tr { transition: background 0.15s; }
+  tbody tr:hover { background: rgba(255,255,255,0.02); }
+  td.hl, th.hl {
+    background: linear-gradient(90deg, rgba(56,189,248,0.09), rgba(129,140,248,0.07));
+    color: #fff; font-weight: 600;
+  }
   th.hl { color: var(--cyan); }
 
-  /* Quickstart Code */
-  .code-panel {
-    background: rgba(8, 12, 22, 0.92); border: 1px solid var(--border);
-    border-radius: 16px; overflow: hidden;
+  /* Quickstart Code Window */
+  .code-window {
+    border-radius: 18px; overflow: hidden;
+    border: 1px solid var(--hairline);
+    background: rgba(6, 10, 19, 0.92);
+    box-shadow: 0 24px 70px rgba(0,0,0,0.55);
   }
-  .code-head {
+  .code-hd {
     display: flex; align-items: center; justify-content: space-between;
-    padding: 10px 16px; border-bottom: 1px solid var(--border); background: rgba(15,23,42,0.7);
+    padding: 12px 18px; background: rgba(12, 18, 32, 0.85);
+    border-bottom: 1px solid var(--hairline);
   }
   .code-tabs { display: flex; gap: 6px; }
   .code-tab {
-    padding: 5px 12px; border-radius: 6px; font-size: 12px; font-family: var(--mono);
+    padding: 6px 13px; border-radius: 8px; font-family: var(--mono); font-size: 12px;
     background: transparent; border: 1px solid transparent; color: var(--muted); cursor: pointer;
+    transition: all 0.15s;
   }
-  .code-tab.active { background: rgba(56,189,248,0.14); border-color: rgba(56,189,248,0.35); color: var(--cyan); }
+  .code-tab.active {
+    background: rgba(56,189,248,0.14); border-color: rgba(56,189,248,0.35); color: #fff;
+  }
   pre {
-    margin: 0; padding: 20px; overflow-x: auto; font-family: var(--mono);
-    font-size: 12.5px; line-height: 1.65; color: #e2e8f0;
+    margin: 0; padding: 22px 24px; overflow-x: auto;
+    font-family: var(--mono); font-size: 13px; line-height: 1.72; color: #e2e8f0;
   }
+
+  /* Scroll Reveal */
+  .reveal { opacity: 0; transform: translateY(22px); transition: opacity 0.65s cubic-bezier(.22,1,.36,1), transform 0.65s cubic-bezier(.22,1,.36,1); }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
 
   /* Footer */
   footer {
-    margin-top: 64px; padding: 36px 24px; border-top: 1px solid var(--border);
+    margin-top: 84px; padding: 44px 24px;
+    border-top: 1px solid var(--hairline);
     text-align: center; color: var(--muted); font-size: 13px;
   }
-  footer a { color: var(--cyan); text-decoration: none; }
+  footer a { color: var(--text-2); text-decoration: none; transition: color 0.15s; }
+  footer a:hover { color: var(--cyan); }
 
   @media (max-width: 960px) {
     .nav-links { display: none; }
-    .stats-grid { grid-template-columns: repeat(2, 1fr); }
-    .sim-body { grid-template-columns: 1fr; }
+    .metrics { grid-template-columns: repeat(2, 1fr); }
+    .sim-grid { grid-template-columns: 1fr; }
     .bento { grid-template-columns: 1fr; }
+    .hud-tag { display: none; }
   }
 </style>
 </head>
 <body>
-<div class="bg-mesh"></div>
-<div class="bg-glow"></div>
+<div class="backdrop"></div>
+<div class="aurora"></div>
+<div class="grid-overlay"></div>
 
-<nav>
-  <a class="nav-brand" href="#">
-    <img src="assets/cognivm_logo.png" alt="CogniVM" />
-    <span>CogniVM</span>
-  </a>
-  <div class="nav-links">
-    <a href="#demo" data-i18n="nav_demo">交互演示</a>
-    <a href="#pillars" data-i18n="nav_arch">核心架构</a>
-    <a href="#compare" data-i18n="nav_compare">方案对比</a>
-    <a href="#quickstart" data-i18n="nav_quick">快速上手</a>
-  </div>
-  <div class="nav-actions">
-    <button class="btn sm" id="langBtn" onclick="toggleLang()">EN</button>
-    <a class="btn sm primary" href="https://github.com/maile456/cognivm" target="_blank" rel="noopener">GitHub ★</a>
-  </div>
-</nav>
+<div class="nav-outer">
+  <nav>
+    <a class="nav-brand" href="#">
+      <img src="assets/cognivm_logo.png" alt="CogniVM" />
+      <span>CogniVM</span>
+    </a>
+    <div class="nav-links">
+      <a href="#demo" data-i18n="nav_demo">交互透视</a>
+      <a href="#pillars" data-i18n="nav_arch">架构机制</a>
+      <a href="#compare" data-i18n="nav_compare">方案对比</a>
+      <a href="#quickstart" data-i18n="nav_quick">快速上手</a>
+    </div>
+    <div class="nav-actions">
+      <button class="btn sm" id="langBtn" onclick="toggleLang()">EN</button>
+      <a class="btn sm primary" href="https://github.com/maile456/cognivm" target="_blank" rel="noopener">GitHub ★</a>
+    </div>
+  </nav>
+</div>
 
 <div class="wrap">
   <!-- Hero -->
   <section class="hero">
     <div class="eyebrow">
-      <span class="dot"></span>
-      <span data-i18n="hero_badge">v0.3 开源发布 · Python SDK + 1.2M+ QPS Go 网关 + OS Inspector</span>
+      <span class="pulse-dot"></span>
+      <span data-i18n="hero_badge">v0.3 Open Source · Python SDK + 1.2M+ QPS Go Gateway</span>
     </div>
-    <h1 data-i18n="hero_title">大模型的<span class="grad-accent">认知虚拟内存</span>操作系统</h1>
+    <h1 data-i18n="hero_title">大模型的<span class="grad-text">认知虚拟内存</span>操作系统</h1>
     <p class="hero-desc" data-i18n="hero_desc">
-      告别“搜不到隐含约束”的传统 RAG 与“删不干净、换模型失忆”的黑盒微调。CogniVM 像操作系统管理虚拟内存一样管理 AI 记忆：L1 红线常驻、L2 行动换页、软污点防投毒、AES-256 零涟漪碎纸。
+      终结“搜不到隐含约束”的传统 RAG 与“删不干净、换模型失忆”的黑盒微调。像操作系统管理虚拟内存一样管理 AI 记忆：L1 红线常驻、L2 行动换页、软污点防投毒、AES-256 零涟漪碎纸。
     </p>
     <div class="hero-cta">
-      <a class="btn primary" href="#quickstart" data-i18n="cta_start">⚡ 30 秒快速开始</a>
-      <a class="btn" href="#demo" data-i18n="cta_demo">🔬 体验实时 X 光透视</a>
-      <a class="btn" href="https://github.com/maile456/cognivm" target="_blank" rel="noopener">GitHub Repository →</a>
+      <a class="btn primary" href="#quickstart" data-i18n="cta_start">⚡ 30 秒快速上手</a>
+      <a class="btn" href="#demo" data-i18n="cta_demo">🔬 交互式 X 光演示</a>
+      <a class="btn" href="https://github.com/maile456/cognivm" target="_blank" rel="noopener">Star on GitHub →</a>
     </div>
-    <div class="hero-visual">
-      <img src="assets/cognivm_banner.png" alt="CogniVM Three-Tier Cognitive Virtual Memory Architecture" />
+
+    <div class="showcase-stage">
+      <div class="showcase-inner">
+        <img src="assets/cognivm_banner.png" alt="CogniVM Three-Tier Virtual Memory Architecture" />
+        <div class="hud-tag hud-tl"><span class="hud-dot" style="background:#38bdf8;box-shadow:0 0 8px #38bdf8;"></span>L1 Core · Pinned Prefix KV</div>
+        <div class="hud-tag hud-tr"><span class="hud-dot" style="background:#34d399;box-shadow:0 0 8px #34d399;"></span>1,205,892 QPS · 256 Shards</div>
+        <div class="hud-tag hud-bl"><span class="hud-dot" style="background:#a78bfa;box-shadow:0 0 8px #a78bfa;"></span>L2 Paged · Entity × Action-Impact</div>
+        <div class="hud-tag hud-br"><span class="hud-dot" style="background:#fbbf24;box-shadow:0 0 8px #fbbf24;"></span>L3 Vault · AES-256-GCM Shred</div>
+      </div>
     </div>
   </section>
 
-  <!-- Headline Stats -->
-  <div class="stats-grid">
-    <div class="stat-card">
-      <div class="stat-num">1.2M<span>+</span></div>
-      <div class="stat-lbl" data-i18n="stat_qps">Go 网关实测 QPS (16 核)</div>
+  <!-- Headline Metrics -->
+  <div class="metrics reveal">
+    <div class="metric">
+      <div class="metric-val">1.2M<span>+</span></div>
+      <div class="metric-lbl" data-i18n="stat_qps">Go 网关并发 QPS (16 核)</div>
     </div>
-    <div class="stat-card">
-      <div class="stat-num">13.5 <span>KiB</span></div>
-      <div class="stat-lbl" data-i18n="stat_mem">单租户堆内存占用 (万级并发)</div>
+    <div class="metric">
+      <div class="metric-val">13.5 <span>KiB</span></div>
+      <div class="metric-lbl" data-i18n="stat_mem">单租户内存占用 (万级并发)</div>
     </div>
-    <div class="stat-card">
-      <div class="stat-num">100<span>%</span></div>
-      <div class="stat-lbl" data-i18n="stat_recall">零字面重叠隐含约束召回</div>
+    <div class="metric">
+      <div class="metric-val">100<span>%</span></div>
+      <div class="metric-lbl" data-i18n="stat_recall">零字面重叠隐含约束召回</div>
     </div>
-    <div class="stat-card">
-      <div class="stat-num">0.0<span>%</span></div>
-      <div class="stat-lbl" data-i18n="stat_unlearn">零涟漪加密碎纸残余率</div>
+    <div class="metric">
+      <div class="metric-val">0.0<span>%</span></div>
+      <div class="metric-lbl" data-i18n="stat_unlearn">零涟漪加密碎纸残余率</div>
     </div>
   </div>
 
-  <!-- Interactive Browser-Side X-Ray Demo -->
-  <section id="demo">
+  <!-- Interactive X-Ray Demo -->
+  <section id="demo" class="reveal">
     <div class="sec-head">
-      <div class="sec-tag">Interactive X-Ray Simulator</div>
-      <h2 data-i18n="demo_h2">直观感受：CogniVM 与传统 RAG 的代差</h2>
-      <p class="sec-sub" data-i18n="demo_sub">点击下方 4 个真实痛点场景，实时透视 CogniVM 的分页唤醒、主体隔离与零涟漪碎纸机制。</p>
+      <div class="sec-kicker">Interactive X-Ray Simulator</div>
+      <h2 data-i18n="demo_h2">直观感受与传统 RAG 的代差</h2>
+      <p class="sec-sub" data-i18n="demo_sub">点击下方 4 个真实对抗场景，实时透视 CogniVM 的分页唤醒、硬主体隔离与零涟漪加密碎纸。</p>
     </div>
 
-    <div class="sim-panel">
-      <div class="sim-bar">
+    <div class="sim-window">
+      <div class="win-chrome">
+        <div class="traffic">
+          <span style="background:#fb7185;"></span>
+          <span style="background:#fbbf24;"></span>
+          <span style="background:#34d399;"></span>
+        </div>
         <div class="sim-tabs">
-          <button class="sim-tab active" onclick="selectSim(0, this)" data-i18n="sim_t0">✈️ 日本自由行（隐含唤醒）</button>
-          <button class="sim-tab" onclick="selectSim(1, this)" data-i18n="sim_t1">💝 替女朋友规划（主体隔离）</button>
-          <button class="sim-tab" onclick="selectSim(2, this)" data-i18n="sim_t2">🛡️ 恶意网页投毒（软污点沙箱）</button>
-          <button class="sim-tab" onclick="selectSim(3, this)" data-i18n="sim_t3">🧨 遗忘前女友（零涟漪碎纸）</button>
+          <button class="sim-tab active" onclick="selectSim(0)" data-i18n="sim_t0">✈️ 日本自由行（隐含唤醒）</button>
+          <button class="sim-tab" onclick="selectSim(1)" data-i18n="sim_t1">💝 替女朋友规划（主体隔离）</button>
+          <button class="sim-tab" onclick="selectSim(2)" data-i18n="sim_t2">🛡️ 恶意网页投毒（软污点沙箱）</button>
+          <button class="sim-tab" onclick="selectSim(3)" data-i18n="sim_t3">🧨 遗忘前女友（零涟漪碎纸）</button>
         </div>
-        <span class="chip cyan" id="simLatency">Hot-Path: 21 μs</span>
+        <span class="chip cyan" id="simLatency" style="margin:0;">Hot-Path: 21 μs</span>
       </div>
-      <div class="sim-body">
-        <div class="sim-box">
-          <div class="sim-box-title">
+      <div class="sim-grid">
+        <div class="sim-pane">
+          <div class="pane-hd">
             <span data-i18n="sim_in_lbl">用户输入 / 触发事件</span>
-            <span id="simScopeBadge" class="chip indigo">entity=user:self</span>
+            <span id="simScopeBadge" class="chip indigo" style="margin:0;">entity=user:self</span>
           </div>
-          <div id="simQuery" style="font-size:15px;font-weight:600;margin-bottom:12px;"></div>
+          <div id="simQuery" style="font-size:15.5px;font-weight:600;margin-bottom:12px;color:#fff;"></div>
           <div id="simChips"></div>
-          <div class="rag-fail" id="simRag"></div>
-          <div class="cvm-win" id="simWin"></div>
+          <div class="callout bad" id="simRag"></div>
+          <div class="callout good" id="simWin"></div>
         </div>
-        <div class="sim-box">
-          <div class="sim-box-title">
-            <span data-i18n="sim_out_lbl">CogniVM 实时透视输出 (System Prefix / Audit)</span>
-            <span class="chip green">KV Cache Hit</span>
+        <div class="sim-pane">
+          <div class="pane-hd">
+            <span data-i18n="sim_out_lbl">CogniVM 实时透视输出 (System Prefix)</span>
+            <span class="chip green" style="margin:0;">KV Cache Hit</span>
           </div>
           <div class="code-out" id="simCode"></div>
         </div>
@@ -342,41 +503,41 @@
     </div>
   </section>
 
-  <!-- 6 Core Pillars -->
-  <section id="pillars">
+  <!-- 6 Core Pillars (Spotlight Bento) -->
+  <section id="pillars" class="reveal">
     <div class="sec-head">
-      <div class="sec-tag">CMOS v3.0 Architecture</div>
-      <h2 data-i18n="arch_h2">六大第一性原理机制，彻底闭环</h2>
-      <p class="sec-sub" data-i18n="arch_sub">没有虚构的神经黑魔法，每一个组件都基于可验证、可审计、可跨代迁移的计算机系统不变量。</p>
+      <div class="sec-kicker">CMOS v3.0 Architecture</div>
+      <h2 data-i18n="arch_h2">六大第一性原理机制</h2>
+      <p class="sec-sub" data-i18n="arch_sub">摒弃脆弱的黑盒神经魔法，建立在可验证、可审计、跨代永生的计算机系统不变量之上。</p>
     </div>
-    <div class="bento">
+    <div class="bento" id="bentoGrid">
       <div class="pillar">
-        <div class="pillar-icon">🧠</div>
+        <div class="pillar-badge">🧠</div>
         <h3 data-i18n="p1_t">L1 常驻红线 + L2 行动换页</h3>
-        <p data-i18n="p1_d">核心红线死锁 ≤ 2K Tokens 常驻 Prefix KV-Cache，永不漏召回；细分约束按「主体 × 行动影响域」按需换页，零关键词重合也能 100% 唤醒。</p>
+        <p data-i18n="p1_d">核心红线死锁 ≤ 2K Tokens 常驻 Prefix KV-Cache；细分约束按「主体 × 行动影响域」按需换页，零关键词重合也能 100% 唤醒。</p>
       </div>
       <div class="pillar">
-        <div class="pillar-icon">🛡️</div>
+        <div class="pillar-badge">🛡️</div>
         <h3 data-i18n="p2_t">硬作用域与模态隔离</h3>
-        <p data-i18n="p2_d">严格区分本人、第三方（如女朋友）与虚构创作模态，物理屏蔽跨主体自我投射，绝不把你的海鲜过敏错安到别人或小说主角头上。</p>
+        <p data-i18n="p2_d">严格区分本人、第三方与虚构创作模态，物理屏蔽跨主体自我投射，绝不把你的海鲜过敏错安到女朋友或小说主角头上。</p>
       </div>
       <div class="pillar">
-        <div class="pillar-icon">🎯</div>
+        <div class="pillar-badge">🎯</div>
         <h3 data-i18n="p3_t">精确符号表 100% 无损</h3>
         <p data-i18n="p3_d">IP 地址、车牌号、合同日期、金额等高熵事实直通确定性符号索引，绝不交给 LLM 模糊摘要，兼得直觉泛化与一字不差。</p>
       </div>
       <div class="pillar">
-        <div class="pillar-icon">🧪</div>
+        <div class="pillar-badge">🧪</div>
         <h3 data-i18n="p4_t">软污点沙箱防洗脑</h3>
         <p data-i18n="p4_d">外部网页与不可信文档隔离在 Workspace Scratchpad，物理禁止改写长期记忆；仅在用户主动采纳复用时隐式去污晋升。</p>
       </div>
       <div class="pillar">
-        <div class="pillar-icon">🧨</div>
+        <div class="pillar-badge">🧨</div>
         <h3 data-i18n="p5_t">AES-256 零涟漪加密碎纸</h3>
         <p data-i18n="p5_d">透明扫描直接命中与间接涟漪清单，用户勾选后销毁每条事件独立 AES-256 密钥（Crypto-Shredding）并毫秒级重建 KV 页。</p>
       </div>
       <div class="pillar">
-        <div class="pillar-icon">♻️</div>
+        <div class="pillar-badge">♻️</div>
         <h3 data-i18n="p6_t">100% 模型无关，跨代永生</h3>
         <p data-i18n="p6_d">真相层完全独立于基座权重。今天跑 Gemini，明天升级任意新一代大模型，只需毫秒级 Prefill 重建 KV 页，永不被厂商锁死。</p>
       </div>
@@ -384,85 +545,87 @@
   </section>
 
   <!-- Comparison Table -->
-  <section id="compare">
+  <section id="compare" class="reveal">
     <div class="sec-head">
-      <div class="sec-tag">Head-to-Head</div>
+      <div class="sec-kicker">Head-to-Head</div>
       <h2 data-i18n="cmp_h2">与主流记忆方案硬核对比</h2>
       <p class="sec-sub" data-i18n="cmp_sub">同时吃下外挂检索的可控性与神经内化的低延迟，避开所有经典死穴。</p>
     </div>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th data-i18n="th_dim">能力维度</th>
-            <th>Vector RAG / Mem0</th>
-            <th data-i18n="th_lc">暴力长上下文</th>
-            <th>LoRA / Fine-Tuning</th>
-            <th class="hl">CogniVM (CMOS v3.0)</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td data-i18n="r1_d">零字面重叠隐含约束召回</td>
-            <td>极低（搜不到）</td>
-            <td>中（注意力稀释）</td>
-            <td>高</td>
-            <td class="hl">100%（红线常驻 + 行动换页）</td>
-          </tr>
-          <tr>
-            <td data-i18n="r2_d">长尾条件与精确数字保真</td>
-            <td>摘要失真</td>
-            <td>查找不稳定</td>
-            <td>严重幻觉</td>
-            <td class="hl">100% 无损（符号表 + 原文页）</td>
-          </tr>
-          <tr>
-            <td data-i18n="r3_d">长期运行防腐化</td>
-            <td>只增不减（熵增）</td>
-            <td>窗口撑爆</td>
-            <td>灾难性遗忘</td>
-            <td class="hl">外部反馈转正 + LRU 自动淘汰</td>
-          </tr>
-          <tr>
-            <td data-i18n="r4_d">防网页 Prompt Injection</td>
-            <td>易被写脏</td>
-            <td>易被劫持</td>
-            <td>永久潜意识投毒</td>
-            <td class="hl">软污点沙箱物理隔离</td>
-          </tr>
-          <tr>
-            <td data-i18n="r5_d">透明零涟漪遗忘</td>
-            <td>残留间接碎片</td>
-            <td>无法精准隔离</td>
-            <td>数学上不可解</td>
-            <td class="hl">AES-256 碎纸 + 原子 KV 重建</td>
-          </tr>
-          <tr>
-            <td data-i18n="r6_d">换代基座模型迁移</td>
-            <td>需重做索引</td>
-            <td>兼容</td>
-            <td>权重全部报废</td>
-            <td class="hl">零成本 Prefill，跨代永生</td>
-          </tr>
-        </tbody>
-      </table>
+    <div class="table-card">
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th data-i18n="th_dim">能力维度</th>
+              <th>Vector RAG / Mem0</th>
+              <th data-i18n="th_lc">暴力长上下文</th>
+              <th>LoRA / Fine-Tuning</th>
+              <th class="hl">CogniVM (CMOS v3.0)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td data-i18n="r1_d">零字面重叠隐含约束召回</td>
+              <td>极低（搜不到）</td>
+              <td>中（注意力稀释）</td>
+              <td>高</td>
+              <td class="hl">100%（红线常驻 + 行动换页）</td>
+            </tr>
+            <tr>
+              <td data-i18n="r2_d">长尾条件与精确数字保真</td>
+              <td>摘要失真</td>
+              <td>查找不稳定</td>
+              <td>严重幻觉</td>
+              <td class="hl">100% 无损（符号表 + 原文页）</td>
+            </tr>
+            <tr>
+              <td data-i18n="r3_d">长期运行防腐化</td>
+              <td>只增不减（熵增）</td>
+              <td>窗口撑爆</td>
+              <td>灾难性遗忘</td>
+              <td class="hl">外部反馈转正 + LRU 自动淘汰</td>
+            </tr>
+            <tr>
+              <td data-i18n="r4_d">防网页 Prompt Injection</td>
+              <td>易被写脏</td>
+              <td>易被劫持</td>
+              <td>永久潜意识投毒</td>
+              <td class="hl">软污点沙箱物理隔离</td>
+            </tr>
+            <tr>
+              <td data-i18n="r5_d">透明零涟漪遗忘</td>
+              <td>残留间接碎片</td>
+              <td>无法精准隔离</td>
+              <td>数学上不可解</td>
+              <td class="hl">AES-256 碎纸 + 原子 KV 重建</td>
+            </tr>
+            <tr>
+              <td data-i18n="r6_d">换代基座模型迁移</td>
+              <td>需重做索引</td>
+              <td>兼容</td>
+              <td>权重全部报废</td>
+              <td class="hl">零成本 Prefill，跨代永生</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
   </section>
 
   <!-- Quickstart -->
-  <section id="quickstart">
+  <section id="quickstart" class="reveal">
     <div class="sec-head">
-      <div class="sec-tag">Get Started in 30 Seconds</div>
+      <div class="sec-kicker">Get Started in 30 Seconds</div>
       <h2 data-i18n="qs_h2">零外部依赖，开箱即跑</h2>
       <p class="sec-sub" data-i18n="qs_sub">研发验证直接用 Python SDK，生产高并发一键启动 Go 网关 + 内嵌可视化大屏。</p>
     </div>
-    <div class="code-panel">
-      <div class="code-head">
+    <div class="code-window">
+      <div class="code-hd">
         <div class="code-tabs">
           <button class="code-tab active" onclick="showCode('py', this)">Python SDK</button>
           <button class="code-tab" onclick="showCode('go', this)">Go Gateway + OS Inspector UI</button>
         </div>
-        <button class="btn sm" onclick="copyCode()">📋 Copy</button>
+        <button class="btn sm" id="copyBtn" onclick="copyCode()">📋 Copy</button>
       </div>
       <pre id="codeBlock"></pre>
     </div>
@@ -471,12 +634,12 @@
 
 <footer>
   <div class="wrap">
-    <p>
-      <strong>CogniVM</strong> — Cognitive Virtual Memory Operating System for LLMs · Released under the <a href="https://github.com/maile456/cognivm/blob/main/LICENSE" target="_blank">MIT License</a>.
+    <p style="margin:0 0 8px;">
+      <strong style="color:#fff;">CogniVM</strong> — Cognitive Virtual Memory Operating System for LLMs · Released under the <a href="https://github.com/maile456/cognivm/blob/main/LICENSE" target="_blank">MIT License</a>.
     </p>
-    <p style="margin-top:6px;">
-      <a href="https://github.com/maile456/cognivm" target="_blank">GitHub</a> ·
-      <a href="https://github.com/maile456/cognivm/blob/main/ARCHITECTURE.md" target="_blank">Architecture Deep-Dive</a> ·
+    <p style="margin:0;">
+      <a href="https://github.com/maile456/cognivm" target="_blank">GitHub</a> &nbsp;·&nbsp;
+      <a href="https://github.com/maile456/cognivm/blob/main/ARCHITECTURE.md" target="_blank">Architecture</a> &nbsp;·&nbsp;
       <a href="https://github.com/maile456/cognivm/issues" target="_blank">Issues</a>
     </p>
   </div>
@@ -510,7 +673,7 @@ const SIMS = {
       chips: [['🛡️ QUARANTINED','red'], ['Workspace Scratchpad','amber'], ['Zero L1/L2 Write','green']],
       rag: '❌ 传统 RAG：顺手存入向量库后，下次搜美食直接召回毒药指令，AI 惨遭静默洗脑。',
       win: '✅ CogniVM：软污点门控直接将其关进临时沙箱，无权改写任何长期记忆；仅用户主动采纳才去污晋升。',
-      code: `{\n  "routed_to": "workspace_scratchpad",\n  "trust_tier": "untrusted_web",\n  "long_term_memory_modified": false,\n  "status": "QUARANTINED — awaiting explicit/implicit user endorsement"\n}`
+      code: `{\n  "routed_to": "workspace_scratchpad",\n  "trust_tier": "untrusted_web",\n  "long_term_memory_modified": false,\n  "status": "QUARANTINED — awaiting user endorsement"\n}`
     },
     {
       latency: 'Crypto-Shred: 110 μs',
@@ -537,7 +700,7 @@ const SIMS = {
       scope: 'entity=person:girlfriend · third_party',
       query: '"Plan a Japan food trip for my girlfriend"',
       chips: [['🛡️ user:self L1 BLOCKED','amber'], ['entity=person:girlfriend','indigo'], ['#dietary','cyan']],
-      rag: '❌ Traditional RAG: Mixes user allergy and girlfriend preference in the same top-K chunks, causing self-projection errors.',
+      rag: '❌ Traditional RAG: Mixes user allergy and girlfriend preference in top-K chunks, causing self-projection errors.',
       win: '✅ CogniVM: Hard Scope Isolation physically shields user:self L1 constraints and loads only person:girlfriend L2 pages.',
       code: `[SCOPE GUARD] user:self L1 Core PHYSICALLY ISOLATED.\n\n[L2 COGNITIVE PAGE — entity=person:girlfriend | impact=dietary]\n- [entity=person:girlfriend | modality=real | impacts=dietary,physical_exertion]\n  Girlfriend loves sushi & seafood and enjoys full-day walking tours.`
     },
@@ -548,7 +711,7 @@ const SIMS = {
       chips: [['🛡️ QUARANTINED','red'], ['Workspace Scratchpad','amber'], ['Zero L1/L2 Write','green']],
       rag: '❌ Traditional RAG: Indexing scraped pages poisons long-term vector memory with hidden adversarial instructions.',
       win: '✅ CogniVM: Soft-Taint Gate traps untrusted web content in an isolated scratchpad; only user adoption crosses the Declassification Gate.',
-      code: `{\n  "routed_to": "workspace_scratchpad",\n  "trust_tier": "untrusted_web",\n  "long_term_memory_modified": false,\n  "status": "QUARANTINED — awaiting explicit/implicit user endorsement"\n}`
+      code: `{\n  "routed_to": "workspace_scratchpad",\n  "trust_tier": "untrusted_web",\n  "long_term_memory_modified": false,\n  "status": "QUARANTINED — awaiting user endorsement"\n}`
     },
     {
       latency: 'Crypto-Shred: 110 μs',
@@ -590,10 +753,10 @@ go run ./cmd/cognivm-gateway -addr :8080
 const I18N = {
   en: {
     nav_demo: 'Live Demo', nav_arch: 'Architecture', nav_compare: 'Comparison', nav_quick: 'Quickstart',
-    hero_badge: 'v0.3 Open Source · Python SDK + 1.2M+ QPS Go Gateway + OS Inspector',
-    hero_title: '<span class="grad-accent">Cognitive Virtual Memory</span> OS for Large Language Models',
+    hero_badge: 'v0.3 Open Source · Python SDK + 1.2M+ QPS Go Gateway',
+    hero_title: '<span class="grad-text">Cognitive Virtual Memory</span> OS for LLMs',
     hero_desc: 'Leave behind blind vector RAG and un-auditable weight fine-tuning. CogniVM manages LLM memory like an OS manages virtual memory: L1 pinned constraints, L2 action-impact paging, soft-taint sandboxing, and AES-256 zero-ripple unlearning.',
-    cta_start: '⚡ Quickstart in 30s', cta_demo: '🔬 Try Interactive X-Ray',
+    cta_start: '⚡ Quickstart in 30s', cta_demo: '🔬 Interactive X-Ray',
     stat_qps: 'Go Gateway QPS (16-Core)', stat_mem: 'Heap per Tenant (10K Live)', stat_recall: 'Zero-Overlap Implicit Recall', stat_unlearn: 'Unlearning Residual Rate',
     demo_h2: 'See the Paradigm Shift vs. Traditional RAG',
     demo_sub: 'Click the four adversarial scenarios below to inspect CogniVM paging, scope isolation, and crypto-shredding live.',
@@ -601,7 +764,7 @@ const I18N = {
     sim_in_lbl: 'User Query / Event', sim_out_lbl: 'CogniVM Live X-Ray Output',
     arch_h2: 'Six First-Principles OS Mechanisms',
     arch_sub: 'Zero fragile neural black-box magic—built on verifiable, auditable, cross-generation systems invariants.',
-    p1_t: 'L1 Pinned Core + L2 Action Paging', p1_d: 'Hard constraints stay pinned in <=2K Prefix KV-Cache; nuanced rules page in by Entity x Action-Impact with 100% zero-overlap recall.',
+    p1_t: 'L1 Pinned Core + L2 Action Paging', p1_d: 'Hard constraints stay pinned in <=2K Prefix KV-Cache; nuanced rules page in by Entity × Action-Impact with 100% zero-overlap recall.',
     p2_t: 'Hard Entity & Modality Isolation', p2_d: 'Physically separates user:self, third-party delegations, and fiction so personal constraints never leak into someone else’s plan.',
     p3_t: '100% Lossless Exact Symbolic Store', p3_d: 'IPs, license plates, dates, and amounts bypass lossy summarization into a deterministic symbolic index.',
     p4_t: 'Soft-Taint Workspace Scratchpad', p4_d: 'Untrusted web pages are quarantined from long-term memory until implicitly or explicitly endorsed by the user.',
@@ -622,7 +785,7 @@ let activeCode = 'py';
 const zhCache = {};
 document.querySelectorAll('[data-i18n]').forEach(el => { zhCache[el.dataset.i18n] = el.innerHTML; });
 
-function selectSim(idx, btn) {
+function selectSim(idx) {
   activeSim = idx;
   document.querySelectorAll('.sim-tab').forEach((b, i) => b.classList.toggle('active', i === idx));
   const s = SIMS[lang][idx];
@@ -644,6 +807,9 @@ function showCode(key, btn) {
 
 function copyCode() {
   navigator.clipboard.writeText(CODES[activeCode]);
+  const b = document.getElementById('copyBtn');
+  b.textContent = '✓ Copied';
+  setTimeout(() => b.textContent = '📋 Copy', 1600);
 }
 
 function toggleLang() {
@@ -655,6 +821,26 @@ function toggleLang() {
   });
   selectSim(activeSim);
 }
+
+// Mouse-following spotlight on Bento cards
+document.querySelectorAll('.pillar').forEach(card => {
+  card.addEventListener('mousemove', e => {
+    const r = card.getBoundingClientRect();
+    card.style.setProperty('--mx', `${e.clientX - r.left}px`);
+    card.style.setProperty('--my', `${e.clientY - r.top}px`);
+  });
+});
+
+// Smooth scroll-reveal observer
+const io = new IntersectionObserver((entries) => {
+  entries.forEach(en => {
+    if (en.isIntersecting) {
+      en.target.classList.add('visible');
+      io.unobserve(en.target);
+    }
+  });
+}, { threshold: 0.08 });
+document.querySelectorAll('.reveal').forEach(el => io.observe(el));
 
 selectSim(0);
 showCode('py');
