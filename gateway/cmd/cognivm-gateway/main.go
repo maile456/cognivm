@@ -26,10 +26,23 @@ func writeJSON(w http.ResponseWriter, code int, v any) {
 }
 
 func main() {
+	// Zero-friction subcommands: `cognivm-gateway demo` & `cognivm-gateway connect <cursor|claude|windsurf>`
+	if len(os.Args) > 1 {
+		switch os.Args[1] {
+		case "demo":
+			runInteractiveDemo(os.Args[2:])
+			return
+		case "connect":
+			runConnectCommand(os.Args[2:])
+			return
+		}
+	}
+
 	addr := flag.String("addr", ":8080", "HTTP listen address")
 	cloudFlag := flag.String("cloud", "", "Cloud OpenAI-compatible LLM URL (e.g. https://api.openai.com/v1)")
 	localFlag := flag.String("local", "", "Local private LLM URL for sensitive turns (e.g. http://127.0.0.1:11434/v1)")
-	dataFlag := flag.String("data", "", "Directory to persist local memory across restarts")
+	dataFlag := flag.String("data", "", "Directory to persist local memory across restarts (default: ~/.cognivm/data)")
+	noPersist := flag.Bool("no-persist", false, "Run purely in memory without WAL persistence")
 	baseModel := flag.String("base-model", "gemini-4-v1", "Default base LLM version")
 	l1Budget := flag.Int("l1-budget", 2000, "Default L1 Core Resident token budget")
 	local7bURL := flag.String("local-7b-url", "", "Optional on-device 7B OpenAI-compatible URL (e.g. http://127.0.0.1:11434/v1)")
@@ -49,6 +62,30 @@ func main() {
 	}
 	if *dataFlag != "" && *dataDir == "" {
 		*dataDir = *dataFlag
+	}
+
+	// Zero-config environment auto-detection:
+	cloudSource := "dry-run sandbox (pass --cloud or set OPENAI_API_KEY)"
+	if *upstreamURL != "" {
+		cloudSource = *upstreamURL
+	} else if envBase := os.Getenv("OPENAI_BASE_URL"); envBase != "" {
+		*upstreamURL = envBase
+		cloudSource = envBase + " (auto-detected OPENAI_BASE_URL)"
+	} else if os.Getenv("OPENAI_API_KEY") != "" {
+		*upstreamURL = "https://api.openai.com/v1"
+		cloudSource = "https://api.openai.com/v1 (auto-detected OPENAI_API_KEY)"
+	}
+
+	localSource := "none (install Ollama to auto-hijack private turns locally)"
+	if *localLLMURL != "" {
+		localSource = *localLLMURL
+	} else if detected := detectLocalOllama(); detected != "" {
+		*localLLMURL = detected
+		localSource = detected + " (auto-detected Ollama)"
+	}
+
+	if !*noPersist && *dataDir == "" {
+		*dataDir = defaultDataDir()
 	}
 
 	var llmCfg *cognivm.Local7BConfig
@@ -313,7 +350,16 @@ func main() {
 	}
 
 	go func() {
-		log.Printf("CogniVM Go Gateway + OS Inspector UI listening on http://localhost%s", *addr)
+		log.Printf("\n  🛡️  CogniVM Local Privacy Firewall & Memory Active\n"+
+			"  ─────────────────────────────────────────────────────────────\n"+
+			"  • OpenAI Proxy URL : http://localhost%s/v1\n"+
+			"  • Visual Console   : http://localhost%s\n"+
+			"  • Cloud Upstream   : %s\n"+
+			"  • Local Private LLM: %s\n"+
+			"  • Persistent WAL   : %s\n"+
+			"  • Try 15s Demo     : cognivm-gateway demo\n"+
+			"  • Connect IDE      : cognivm-gateway connect cursor\n",
+			*addr, *addr, cloudSource, localSource, *dataDir)
 		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			log.Fatalf("server error: %v", err)
 		}

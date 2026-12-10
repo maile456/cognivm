@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -108,6 +109,7 @@ func NewOpenAIProxyHandler(engine *MultiTenantEngine, cfg OpenAIProxyConfig) htt
 	httpClient := &http.Client{Timeout: 120 * time.Second}
 
 	return func(w http.ResponseWriter, r *http.Request) {
+		reqStart := time.Now()
 		r.Body = http.MaxBytesReader(w, r.Body, maxProxyBodyBytes)
 		rawBody, err := io.ReadAll(r.Body)
 		if err != nil {
@@ -262,6 +264,21 @@ func NewOpenAIProxyHandler(engine *MultiTenantEngine, cfg OpenAIProxyConfig) htt
 			return
 		}
 		w.Header().Set("X-CogniVM-Routing-Target", routingTarget)
+
+		// Live Firewall Monitor log line for immediate visible feedback
+		defer func() {
+			ms := time.Since(reqStart).Milliseconds()
+			switch {
+			case routedToLocal:
+				log.Printf("🔒 HIJACKED [%s] private turn -> 🏠 local_private_llm (%dms, 0 bytes to cloud, routed=%s)", privLevel, ms, ingestRes.RoutedTo)
+			case maskedCount > 0:
+				log.Printf("🛡️ MASKED   %d PII -> ☁️ %s (%dms) -> ✅ restored locally (suppressed=%d)", maskedCount, routingTarget, ms, recallBundle.SuppressedByPrivacyCount)
+			case recallBundle.SuppressedByPrivacyCount > 0:
+				log.Printf("📺 HIDDEN   %d private memories suppressed (%s) -> ☁️ %s (%dms)", recallBundle.SuppressedByPrivacyCount, exposureCtx, routingTarget, ms)
+			default:
+				log.Printf("✅ PASSED   [%s] -> ☁️ %s (%dms, routed=%s)", privLevel, routingTarget, ms, ingestRes.RoutedTo)
+			}
+		}()
 
 		// Forward enriched payload to selected upstream OpenAI-compatible LLM (supports SSE streaming!)
 		forwardBytes, err := json.Marshal(reqMap)

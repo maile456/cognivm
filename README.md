@@ -34,25 +34,30 @@
 
 ## 10-Second Quickstart
 
-**Step 1 — Start the local firewall** (point to your cloud model, and optionally a local model like Ollama for sensitive conversations):
+**1) See the magic in 15 seconds — no API key, no config changes:**
 
 ```bash
-git clone https://github.com/maile456/cognivm.git
-cd cognivm/gateway
-
-go run ./cmd/cognivm-gateway \
-  --cloud https://api.openai.com/v1 \
-  --local http://127.0.0.1:11434/v1 \
-  --data  ./my_memory
+git clone https://github.com/maile456/cognivm.git && cd cognivm/gateway
+go run ./cmd/cognivm-gateway demo
 ```
 
-**Step 2 — Swap one URL in your AI client** (Cursor, Cherry Studio, ChatBox, LobeChat, or any OpenAI SDK):
+**2) Start the zero-config firewall** (auto-detects `OPENAI_API_KEY`, local Ollama at `127.0.0.1:11434`, and persists memory to `~/.cognivm/data`):
 
-```text
-Base URL: http://localhost:8080/v1
+```bash
+go run ./cmd/cognivm-gateway
 ```
 
-That's it. Open **`http://localhost:8080`** in your browser anytime to view, edit, or permanently erase what your AI remembers.
+**3) Connect your AI tool in 1 command or 1 URL swap:**
+
+```bash
+# Auto-connect Cursor, Claude Desktop, or Windsurf (with automatic .bak backup)
+go run ./cmd/cognivm-gateway connect cursor
+
+# Or point Cherry Studio / ChatBox / LobeChat / any OpenAI SDK to:
+# Base URL: http://localhost:8080/v1
+```
+
+Open **`http://localhost:8080`** in your browser anytime to view, edit, or permanently erase what your AI remembers.
 
 ---
 
