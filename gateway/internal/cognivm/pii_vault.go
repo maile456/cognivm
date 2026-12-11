@@ -85,10 +85,13 @@ func isPlaceholderToken(s string) bool {
 // PIIVault maintains a local, per-tenant reversible mapping between raw secrets/PII
 // and typed placeholders (e.g. "sk-live-..." <-> "<API_KEY_1>", "lin@acme.io" <-> "<EMAIL_1>").
 // Raw secrets & PII never leave the local device when forwarding prompts to cloud LLMs.
+const maxVaultEntries = 1024
+
 type PIIVault struct {
 	mu           sync.RWMutex
 	valToToken   map[string]string
 	tokenToVal   map[string]string
+	order        []string // insertion order for bounded FIFO/LRU eviction
 	typeCounters map[string]int
 	count        atomic.Int64
 	replacer     atomic.Pointer[strings.Replacer]
@@ -173,6 +176,15 @@ func (v *PIIVault) intern(piiType, rawVal string) string {
 	tok = fmt.Sprintf("<%s_%d>", piiType, v.typeCounters[piiType])
 	v.valToToken[rawVal] = tok
 	v.tokenToVal[tok] = rawVal
+	v.order = append(v.order, tok)
+	for len(v.order) > maxVaultEntries {
+		evictTok := v.order[0]
+		v.order = v.order[1:]
+		if oldRaw, exists := v.tokenToVal[evictTok]; exists {
+			delete(v.tokenToVal, evictTok)
+			delete(v.valToToken, oldRaw)
+		}
+	}
 	v.count.Store(int64(len(v.tokenToVal)))
 
 	// Rebuild lock-free single-pass Replacers (raw text + JSON-string-safe escaped)

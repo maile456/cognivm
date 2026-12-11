@@ -184,6 +184,33 @@ func tokenizeJSONValue(v any, vault *PIIVault) (any, int) {
 	}
 }
 
+// isCodeOrLogNoise prevents raw code blocks, multi-line stacktraces, curl dumps, and .env
+// pastes from flooding the user's Tentative/L2 memory store during 24/7 IDE proxy usage.
+// Note: S4 privacy checks and PIIVault secret masking STILL ALWAYS run on these payloads!
+func isCodeOrLogNoise(text string) bool {
+	trimmed := strings.TrimSpace(text)
+	if trimmed == "" {
+		return true
+	}
+	// Never skip if it contains explicit S4/S3 privacy or belief-update/personal cues
+	if hasBeliefUpdateCue(trimmed) || isHardRuleLine(trimmed) {
+		return false
+	}
+	if strings.Contains(trimmed, "```") || strings.Count(trimmed, "\n") >= 4 {
+		return true
+	}
+	low := strings.ToLower(trimmed)
+	for _, noise := range []string{
+		"traceback (most recent call last)", "goroutine ", "panic:", "exception in thread",
+		"curl -x ", "curl -h ", "docker-compose", "-----begin ", "select ", "error dial tcp",
+	} {
+		if strings.Contains(low, noise) {
+			return true
+		}
+	}
+	return len([]rune(trimmed)) > 420 && !looksLikePersonalStatement(trimmed)
+}
+
 func extractPreviousAssistantMessage(reqMap map[string]any) string {
 	rawMsgs, ok := reqMap["messages"].([]any)
 	if !ok {
@@ -357,11 +384,25 @@ func NewMultiProtocolProxyHandler(engine *MultiTenantEngine, cfg OpenAIProxyConf
 				w.Header().Set("X-CogniVM-Immunity-Captured", corr.Rule.RuleID)
 			}
 
-			ingestRes = vm.Ingest(IngestRequest{
-				Content:   latestUserMsg,
-				SessionID: "proxy:" + strings.TrimPrefix(endpoint, "/"),
-				TrustTier: TrustUserDirect,
-			})
+			// Always evaluate SPCS v1.0 privacy first (even on code/log pastes!)
+			privAssess := DetectSemanticPrivacy(latestUserMsg, cfg.Local7B)
+			if privAssess.Level == PrivacyS4 {
+				ingestRes = IngestResponse{RoutedTo: "blocked_s4_privacy", Privacy: &privAssess}
+			} else if isCodeOrLogNoise(latestUserMsg) {
+				// Prevent raw code/stacktraces from polluting memory while still running recall & secret masking!
+				ingestRes = IngestResponse{RoutedTo: "skipped_code_noise", Privacy: &privAssess}
+			} else {
+				pred := vm.PredictiveIngest(IngestRequest{
+					Content:   latestUserMsg,
+					SessionID: "proxy:" + strings.TrimPrefix(endpoint, "/"),
+					TrustTier: TrustUserDirect,
+				})
+				if pred.Ingest != nil {
+					ingestRes = *pred.Ingest
+				} else {
+					ingestRes = IngestResponse{RoutedTo: "suppressed_low_surprise", Privacy: &privAssess}
+				}
+			}
 			if capToken != "" {
 				b, ok, errMsg := vm.RecallWithCapability(capToken, RecallRequest{
 					Query:           latestUserMsg,

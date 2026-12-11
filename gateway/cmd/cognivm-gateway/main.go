@@ -7,10 +7,13 @@ import (
 	"flag"
 	"io/fs"
 	"log"
+	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"os/signal"
 	"strconv"
+	"strings"
 	"syscall"
 	"time"
 
@@ -27,7 +30,7 @@ func writeJSON(w http.ResponseWriter, code int, v any) {
 }
 
 func main() {
-	// Zero-friction subcommands: `demo`, `connect`, `sync push|pull`
+	// Zero-friction subcommands: `demo`, `connect`, `sync push|pull`, `mcp` (native Go Stdio MCP Server)
 	if len(os.Args) > 1 {
 		switch os.Args[1] {
 		case "demo":
@@ -38,6 +41,9 @@ func main() {
 			return
 		case "sync":
 			runSyncCommand(os.Args[2:])
+			return
+		case "mcp":
+			runMCPStdioServer(os.Args[2:])
 			return
 		}
 	}
@@ -149,6 +155,16 @@ func main() {
 	// Real-Time "Bullet-Dodging" Shield Dashboard Stats API
 	mux.HandleFunc("GET /v1/shield/stats", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, engine.Shield().Snapshot())
+	})
+
+	// WAL Snapshot Compaction API (prevents unbounded WAL file growth)
+	mux.HandleFunc("POST /v1/wal/compact", func(w http.ResponseWriter, r *http.Request) {
+		written, err := engine.CompactWAL()
+		if err != nil {
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"ok": true, "compacted_records": written})
 	})
 
 	// Full Inspector Snapshot & Demo Seeder
@@ -693,9 +709,32 @@ func main() {
 		writeJSON(w, http.StatusOK, vm.Stats())
 	})
 
-	var handler http.Handler = mux
+	// Localhost Security Middleware: prevents DNS Rebinding & Cross-Origin browser CSRF attacks
+	// from malicious websites attempting to read/mutate http://localhost:8080/v1/*
+	isLoopbackHost := func(h string) bool {
+		host := h
+		if parsedHost, _, err := net.SplitHostPort(h); err == nil {
+			host = parsedHost
+		}
+		host = strings.Trim(strings.ToLower(strings.TrimSpace(host)), "[]")
+		return host == "localhost" || host == "127.0.0.1" || host == "::1"
+	}
+	var handler http.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Host != "" && !isLoopbackHost(r.Host) {
+			writeJSON(w, http.StatusForbidden, map[string]string{"error": "forbidden: non-loopback Host header (DNS rebinding guard)"})
+			return
+		}
+		if origin := r.Header.Get("Origin"); origin != "" {
+			if u, err := url.Parse(origin); err != nil || !isLoopbackHost(u.Host) {
+				writeJSON(w, http.StatusForbidden, map[string]string{"error": "forbidden: cross-origin browser access blocked"})
+				return
+			}
+		}
+		mux.ServeHTTP(w, r)
+	})
 	if *apiKey != "" {
 		expected := "Bearer " + *apiKey
+		prev := handler
 		handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if len(r.URL.Path) >= 4 && r.URL.Path[:4] == "/v1/" {
 				if r.Header.Get("Authorization") != expected && r.Header.Get("X-CogniVM-API-Key") != *apiKey {
@@ -703,7 +742,7 @@ func main() {
 					return
 				}
 			}
-			mux.ServeHTTP(w, r)
+			prev.ServeHTTP(w, r)
 		})
 	}
 

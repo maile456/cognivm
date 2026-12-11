@@ -248,6 +248,97 @@ func (e *MultiTenantEngine) EnableWAL(dir string) (int, error) {
 	return replayed, nil
 }
 
+// CompactWAL atomically rewrites cognivm_wal.jsonl into a compact snapshot of only currently
+// active entries, facts, immunity rules, capabilities, canaries, and assertions — preventing
+// unbounded WAL growth over months of 24/7 usage.
+func (e *MultiTenantEngine) CompactWAL() (int, error) {
+	if e.wal == nil {
+		return 0, nil
+	}
+	e.wal.mu.Lock()
+	defer e.wal.mu.Unlock()
+	if e.wal.file == nil {
+		return 0, nil
+	}
+
+	tmpPath := e.wal.path + ".compact.tmp"
+	f, err := os.OpenFile(tmpPath, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o600)
+	if err != nil {
+		return 0, err
+	}
+	written := 0
+	writeRec := func(tenantID, op string, payload any) {
+		raw, err := json.Marshal(payload)
+		if err != nil {
+			return
+		}
+		line, err := json.Marshal(walRecord{
+			TS:       time.Now().UnixMilli(),
+			TenantID: tenantID,
+			Op:       op,
+			Payload:  raw,
+		})
+		if err != nil {
+			return
+		}
+		_, _ = f.Write(append(line, '\n'))
+		written++
+	}
+
+	for i := 0; i < numShards; i++ {
+		e.shards[i].mu.RLock()
+		for tid, vm := range e.shards[i].tenants {
+			snap := vm.Snapshot()
+			for _, ent := range snap.L1Entries {
+				writeRec(tid, "ingest", IngestRequest{
+					Content: ent.Content, EntityID: ent.Scope.EntityID, Modality: ent.Scope.Modality,
+					Domain: ent.Scope.Domain, HardConstraint: true, ImmediateConfirm: true, Priority: ent.Priority,
+				})
+			}
+			for _, ent := range snap.L2Entries {
+				writeRec(tid, "ingest", IngestRequest{
+					Content: ent.Content, EntityID: ent.Scope.EntityID, Modality: ent.Scope.Modality,
+					Domain: ent.Scope.Domain, HardConstraint: false, ImmediateConfirm: true, Priority: ent.Priority,
+				})
+			}
+			for _, fact := range snap.ExactFacts {
+				writeRec(tid, "record_fact", map[string]string{
+					"key": fact.Key, "value": fact.Value, "entity_id": fact.EntityID, "category": fact.Category,
+				})
+			}
+			for _, imm := range vm.ListImmunityRules() {
+				writeRec(tid, "add_immunity", imm)
+			}
+			for _, capTok := range vm.ListCapabilities() {
+				if !capTok.Revoked {
+					writeRec(tid, "issue_capability", capTok)
+				}
+			}
+			for _, cnr := range vm.ListCanaries() {
+				writeRec(tid, "record_canary", cnr)
+			}
+			for _, asrt := range vm.ListAssertions() {
+				writeRec(tid, "add_assertion", asrt)
+			}
+		}
+		e.shards[i].mu.RUnlock()
+	}
+
+	_ = f.Sync()
+	_ = f.Close()
+	_ = e.wal.file.Close()
+	if err := os.Rename(tmpPath, e.wal.path); err != nil {
+		e.wal.file, _ = os.OpenFile(e.wal.path, os.O_CREATE|os.O_APPEND|os.O_RDWR, 0o600)
+		return 0, err
+	}
+	reopened, err := os.OpenFile(e.wal.path, os.O_CREATE|os.O_APPEND|os.O_RDWR, 0o600)
+	if err != nil {
+		return written, err
+	}
+	e.wal.file = reopened
+	return written, nil
+}
+
 // CloseWAL flushes and closes the backing WAL file if enabled.
 func (e *MultiTenantEngine) CloseWAL() error {
 	if e.wal != nil {

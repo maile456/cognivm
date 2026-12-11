@@ -191,9 +191,14 @@ func runConnectCommand(args []string) {
 	if !ok || servers == nil {
 		servers = map[string]any{}
 	}
+	selfExe, err := os.Executable()
+	if err != nil || selfExe == "" {
+		selfExe = "cognivm"
+	}
+	dataPath := defaultDataDir()
 	servers["cognivm"] = map[string]any{
-		"command": "python",
-		"args":    []string{"-m", "cognivm.mcp_server", "--db", dbPath},
+		"command": selfExe,
+		"args":    []string{"mcp", "--data", dataPath},
 	}
 	doc["mcpServers"] = servers
 
