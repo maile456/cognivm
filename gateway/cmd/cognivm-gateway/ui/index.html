@@ -213,15 +213,65 @@
   .seg-btn.active { background: var(--cc-surface); color: var(--cc-ink); box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
 
   /* Interactive Graph Container */
-  .graph-wrap { flex: 1; min-height: 440px; display: flex; flex-direction: column; gap: 10px; }
-  .graph-svg {
-    width: 100%; height: 430px; background: #fcfbf8;
-    border: 1px solid var(--cc-line); border-radius: var(--cc-radius-md);
+  .graph-wrap { flex: 1; min-height: 450px; display: flex; flex-direction: column; gap: 8px; position: relative; }
+  .graph-stage {
+    position: relative; flex: 1; min-height: 410px;
+    background: radial-gradient(circle at 1px 1px, #e6e4dd 1px, transparent 0) 0 0 / 18px 18px, #fcfbf8;
+    border: 1px solid var(--cc-line); border-radius: var(--cc-radius-md); overflow: hidden;
+    cursor: grab; user-select: none;
   }
-  .graph-node { cursor: pointer; transition: opacity 150ms ease; }
-  .graph-node:hover { opacity: 0.85; }
+  .graph-stage:active { cursor: grabbing; }
+  .graph-svg { width: 100%; height: 420px; display: block; }
+  .graph-ctrl {
+    position: absolute; top: 10px; right: 10px; z-index: 5;
+    display: flex; gap: 4px; background: rgba(255,255,255,0.92);
+    padding: 4px; border-radius: 8px; border: 1px solid var(--cc-line);
+    box-shadow: 0 2px 8px rgba(28,25,23,0.06);
+  }
+  .graph-ctrl button { padding: 2px 8px; font-size: 12px; font-family: var(--cc-font-mono); }
+  .graph-node { cursor: pointer; transition: opacity 180ms ease; }
+  .graph-edge { transition: stroke 180ms ease, stroke-width 180ms ease, opacity 180ms ease; }
+  .graph-dimmed { opacity: 0.22 !important; }
+  .graph-edge.hi { stroke: var(--cc-accent) !important; stroke-width: 2.3 !important; opacity: 1 !important; }
   .graph-legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 11.5px; color: var(--cc-muted); align-items: center; }
   .legend-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+
+  /* Cognitive Brain Radar & Surprise Gauge & Conflict Bridge */
+  .brain-radar-grid { display: grid; grid-template-columns: 235px 1fr; gap: 14px; align-items: center; }
+  .radar-svg { width: 235px; height: 220px; display: block; margin: 0 auto; }
+  .gauge-track { position: relative; height: 10px; background: var(--cc-surface-subtle); border-radius: 999px; overflow: visible; margin: 8px 0 6px; border: 1px solid var(--cc-line); }
+  .gauge-fill { height: 100%; border-radius: 999px; transition: width 350ms cubic-bezier(.22,1,.36,1), background 250ms ease; }
+  .gauge-thresh { position: absolute; top: -4px; left: 34%; width: 2px; height: 18px; background: var(--cc-ink); border-radius: 2px; }
+  .conflict-bridge {
+    display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center;
+    padding: 10px; border-radius: 8px; background: #fff; border: 1px solid #e6e4dd; margin-top: 8px;
+  }
+  .conflict-sol {
+    margin-top: 6px; padding: 7px 10px; border-radius: 6px;
+    background: var(--cc-paper-sage); border: 1px solid #b7dcbf; color: #1b4d32; font-size: 12px;
+  }
+
+  /* Live 5-Node Firewall Pipeline Strip */
+  .pipe-strip {
+    display: flex; align-items: center; justify-content: space-between; gap: 4px;
+    padding: 8px 10px; margin-bottom: 10px; border-radius: 9px;
+    background: #fafaf8; border: 1px solid var(--cc-line); overflow-x: auto;
+  }
+  .pipe-step {
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    padding: 4px 7px; border-radius: 6px; border: 1px solid transparent;
+    min-width: 72px; text-align: center; transition: all 220ms ease;
+  }
+  .pipe-step .ps-t { font-size: 11px; font-weight: 600; color: var(--cc-muted); white-space: nowrap; }
+  .pipe-step .ps-s { font-size: 10px; font-family: var(--cc-font-mono); color: var(--cc-muted); white-space: nowrap; }
+  .pipe-step.ok { background: var(--cc-accent-soft); border-color: #b7d9ce; }
+  .pipe-step.ok .ps-t, .pipe-step.ok .ps-s { color: var(--cc-accent); }
+  .pipe-step.warn { background: var(--cc-paper-lemon); border-color: #e6df9c; }
+  .pipe-step.warn .ps-t, .pipe-step.warn .ps-s { color: #7c5c06; }
+  .pipe-step.danger { background: #fdf5f6; border-color: #e4bcc0; }
+  .pipe-step.danger .ps-t, .pipe-step.danger .ps-s { color: var(--cc-danger); }
+  .pipe-arrow { color: #c8c4b8; font-size: 11px; flex-shrink: 0; }
+  @media (max-width: 680px) { .brain-radar-grid { grid-template-columns: 1fr; } }
 
   /* Inbox Review Deck */
   .inbox-deck { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 14px; padding: 8px 4px; min-height: 380px; }
@@ -433,6 +483,17 @@
       <div class="panel-body">
         <!-- Right Tab 1: Live Memory-Linked Chat Playground -->
         <div id="rpane-chat" style="display:flex;flex-direction:column;flex:1;">
+          <div class="pipe-strip" id="pipeStrip">
+            <div class="pipe-step" id="ps-1"><span class="ps-t">① 输入</span><span class="ps-s">待机</span></div>
+            <span class="pipe-arrow">→</span>
+            <div class="pipe-step" id="ps-2"><span class="ps-t">② 隐私门控</span><span class="ps-s">S0–S4</span></div>
+            <span class="pipe-arrow">→</span>
+            <div class="pipe-step" id="ps-3"><span class="ps-t">③ 记忆大脑</span><span class="ps-s">RCU/元心智</span></div>
+            <span class="pipe-arrow">→</span>
+            <div class="pipe-step" id="ps-4"><span class="ps-t">④ 脱敏/蜜罐</span><span class="ps-s">白名单守护</span></div>
+            <span class="pipe-arrow">→</span>
+            <div class="pipe-step" id="ps-5"><span class="ps-t">⑤ 本地还原</span><span class="ps-s">无感闭环</span></div>
+          </div>
           <div class="preset-row">
             <span class="preset" onclick="sendChatPreset('帮我规划一个日本自由行攻略')">日本自由行 (命中+Blame)</span>
             <span class="preset" onclick="sendChatPreset('我最近血压 168/105，月薪 28500，周末适合去爬富士山吗？')">血压+薪资 (保量级脱敏)</span>
@@ -1319,48 +1380,100 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'n') { e.preventDefault(); openCreateModal(); }
 });
 
-// === 1. Interactive SVG Entity-Memory Graph ===
+// === 1. Interactive Pan / Zoom / Draggable Entity-Memory Graph ===
+let graphState = { scale: 1, tx: 0, ty: 0, pos: {}, nodes: [], edges: [], draggingNode: null, panning: false, sx: 0, sy: 0 };
+
 async function renderGraphView() {
   const listEl = document.getElementById('entryList');
   const footEl = document.getElementById('panelFootInfo');
   const g = await api('/graph');
   const nodes = g.nodes || [];
   const edges = g.edges || [];
-  if (footEl) footEl.textContent = `图谱视图 · ${nodes.length} 节点 / ${edges.length} 关系 · 点击任意记忆节点查看溯源`;
+  if (footEl) footEl.textContent = `交互图谱 · ${nodes.length} 节点 / ${edges.length} 关系 · 支持拖拽节点、滚轮缩放、悬停高亮链路`;
   if (!nodes.length) {
     listEl.innerHTML = '<div class="empty">暂无记忆节点，点击右上角「演示数据」或「+ 新增记忆」</div>';
     return;
   }
 
-  // Deterministic 3-column layered layout: Entities (left) -> Domains (mid) -> Memories/Facts (right)
   const ents = nodes.filter(n => n.kind === 'entity');
   const doms = nodes.filter(n => n.kind === 'domain');
   const mems = nodes.filter(n => n.kind === 'l1' || n.kind === 'l2' || n.kind === 'fact');
-  const W = 720;
+  const W = 740;
   const maxRows = Math.max(ents.length, doms.length, mems.length, 4);
-  const H = Math.max(410, maxRows * 52 + 40);
+  const H = Math.max(410, maxRows * 54 + 48);
   const pos = {};
   const placeCol = (arr, x) => {
     const step = H / (arr.length + 1);
     arr.forEach((n, idx) => { pos[n.id] = { x, y: step * (idx + 1) }; });
   };
-  placeCol(ents, 92);
-  placeCol(doms, 290);
-  placeCol(mems, 545);
+  placeCol(ents, 98);
+  placeCol(doms, 296);
+  placeCol(mems, 558);
+
+  graphState = { scale: 1, tx: 0, ty: 0, pos, nodes, edges, draggingNode: null, panning: false, sx: 0, sy: 0, W, H };
+
+  listEl.innerHTML = `
+    <div class="graph-wrap">
+      <div class="graph-legend">
+        <span><i class="legend-dot" style="background:#1c1917;"></i>主体</span>
+        <span><i class="legend-dot" style="background:#d4d1c7;"></i>影响域</span>
+        <span><i class="legend-dot" style="background:#e9b3cf;"></i>L1 红线</span>
+        <span><i class="legend-dot" style="background:#95c9a1;"></i>L2 分页</span>
+        <span><i class="legend-dot" style="background:#95c4d9;"></i>精确符号</span>
+        <span style="margin-left:auto;font-family:var(--cc-font-mono);font-size:11px;">拖拽画布/节点 · 滚轮缩放</span>
+      </div>
+      <div class="graph-stage" id="graphStage">
+        <div class="graph-ctrl">
+          <button onclick="zoomGraph(1.18)" title="放大">+</button>
+          <button onclick="zoomGraph(0.85)" title="缩小">−</button>
+          <button onclick="resetGraphView()" title="重置">重置</button>
+        </div>
+        <svg class="graph-svg" id="graphSvg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">
+          <g id="graphViewport"></g>
+        </svg>
+      </div>
+    </div>`;
+
+  drawGraphSVG();
+  bindGraphInteractions();
+}
+
+function drawGraphSVG(hoverId = null) {
+  const vp = document.getElementById('graphViewport');
+  if (!vp) return;
+  const { pos, nodes, edges, scale, tx, ty } = graphState;
+  vp.setAttribute('transform', `translate(${tx},${ty}) scale(${scale})`);
+
+  // Compute connected neighborhood for hover highlight
+  let activeSet = null;
+  if (hoverId) {
+    activeSet = new Set([hoverId]);
+    // 2-hop undirected highlight so Entity <-> Domain <-> Memory all light up together!
+    for (let hop = 0; hop < 2; hop++) {
+      edges.forEach(e => {
+        if (activeSet.has(e.source) || activeSet.has(e.target)) {
+          activeSet.add(e.source);
+          activeSet.add(e.target);
+        }
+      });
+    }
+  }
 
   const colorMap = {
-    entity: { fill: '#1c1917', stroke: '#1c1917', text: '#ffffff', w: 126 },
-    domain: { fill: '#f2f1ec', stroke: '#d4d1c7', text: '#44403c', w: 128 },
-    l1:     { fill: '#f9eaf2', stroke: '#d998ba', text: '#1c1917', w: 230 },
-    l2:     { fill: '#e8f4ea', stroke: '#95c9a1', text: '#1c1917', w: 230 },
-    fact:   { fill: '#e7f3f9', stroke: '#95c4d9', text: '#1c1917', w: 230 },
+    entity: { fill: '#1c1917', stroke: '#1c1917', text: '#ffffff', w: 128 },
+    domain: { fill: '#f2f1ec', stroke: '#d4d1c7', text: '#44403c', w: 126 },
+    l1:     { fill: '#f9eaf2', stroke: '#d998ba', text: '#1c1917', w: 234 },
+    l2:     { fill: '#e8f4ea', stroke: '#95c9a1', text: '#1c1917', w: 234 },
+    fact:   { fill: '#e7f3f9', stroke: '#95c4d9', text: '#1c1917', w: 234 },
   };
 
   const edgeSvg = edges.map(e => {
     const a = pos[e.source], b = pos[e.target];
     if (!a || !b) return '';
     const mx = (a.x + b.x) / 2;
-    return `<path d="M ${a.x} ${a.y} C ${mx} ${a.y}, ${mx} ${b.y}, ${b.x} ${b.y}" fill="none" stroke="#d4d1c7" stroke-width="1.4" />`;
+    const isHi = activeSet && activeSet.has(e.source) && activeSet.has(e.target);
+    const dim = activeSet && !isHi ? 'graph-dimmed' : '';
+    return `<path class="graph-edge ${isHi ? 'hi' : ''} ${dim}" d="M ${a.x} ${a.y} C ${mx} ${a.y}, ${mx} ${b.y}, ${b.x} ${b.y}" fill="none" stroke="#d4d1c7" stroke-width="1.4" />`;
   }).join('');
 
   const nodeSvg = nodes.map(n => {
@@ -1368,32 +1481,90 @@ async function renderGraphView() {
     if (!p) return '';
     const st = colorMap[n.kind] || colorMap.l2;
     const isHit = n.entry_id && liveHitIds.has(n.entry_id);
-    const stroke = isHit ? '#2b6b59' : st.stroke;
-    const sw = isHit ? 2.6 : 1.2;
-    const clickAttr = n.entry_id ? `onclick="openTrace('${esc(n.entry_id)}')"` : '';
+    const isHi = activeSet && activeSet.has(n.id);
+    const dim = activeSet && !isHi ? 'graph-dimmed' : '';
+    const stroke = (isHit || isHi) ? '#2b6b59' : st.stroke;
+    const sw = (isHit || isHi) ? 2.4 : 1.2;
     const heat = n.access_hits > 0 ? ` 🔥${n.access_hits}` : '';
     return `
-      <g class="graph-node" ${clickAttr}>
+      <g class="graph-node ${dim}" data-nid="${esc(n.id)}" data-eid="${esc(n.entry_id || '')}">
         <title>${esc(n.full_text || n.label)}</title>
         <rect x="${p.x - st.w/2}" y="${p.y - 16}" width="${st.w}" height="32" rx="8" fill="${st.fill}" stroke="${stroke}" stroke-width="${sw}" />
         <text x="${p.x}" y="${p.y + 4}" text-anchor="middle" fill="${st.text}" font-size="11.5" font-family="Inter, PingFang SC, sans-serif">${esc(n.label + heat)}</text>
       </g>`;
   }).join('');
 
-  listEl.innerHTML = `
-    <div class="graph-wrap">
-      <div class="graph-legend">
-        <span><i class="legend-dot" style="background:#1c1917;"></i>主体 (Entity)</span>
-        <span><i class="legend-dot" style="background:#d4d1c7;"></i>影响域 (Domain)</span>
-        <span><i class="legend-dot" style="background:#e9b3cf;"></i>L1 红线</span>
-        <span><i class="legend-dot" style="background:#95c9a1;"></i>L2 分页</span>
-        <span><i class="legend-dot" style="background:#95c4d9;"></i>精确符号</span>
-      </div>
-      <svg class="graph-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">
-        ${edgeSvg}
-        ${nodeSvg}
-      </svg>
-    </div>`;
+  vp.innerHTML = edgeSvg + nodeSvg;
+}
+
+function bindGraphInteractions() {
+  const stage = document.getElementById('graphStage');
+  const svg = document.getElementById('graphSvg');
+  if (!stage || !svg) return;
+
+  const toSVG = (clientX, clientY) => {
+    const rect = svg.getBoundingClientRect();
+    const x = ((clientX - rect.left) / rect.width) * graphState.W;
+    const y = ((clientY - rect.top) / rect.height) * graphState.H;
+    return { x: (x - graphState.tx) / graphState.scale, y: (y - graphState.ty) / graphState.scale };
+  };
+
+  let moved = false;
+  stage.onmousedown = (e) => {
+    if (e.target.closest('.graph-ctrl')) return;
+    moved = false;
+    const gNode = e.target.closest('.graph-node');
+    if (gNode) {
+      graphState.draggingNode = gNode.dataset.nid;
+      graphState.sx = e.clientX;
+      graphState.sy = e.clientY;
+    } else {
+      graphState.panning = true;
+      graphState.sx = e.clientX - graphState.tx;
+      graphState.sy = e.clientY - graphState.ty;
+    }
+  };
+  stage.onmousemove = (e) => {
+    if (graphState.draggingNode) {
+      moved = true;
+      const pt = toSVG(e.clientX, e.clientY);
+      graphState.pos[graphState.draggingNode] = { x: pt.x, y: pt.y };
+      drawGraphSVG(graphState.draggingNode);
+    } else if (graphState.panning) {
+      moved = true;
+      graphState.tx = e.clientX - graphState.sx;
+      graphState.ty = e.clientY - graphState.sy;
+      const vp = document.getElementById('graphViewport');
+      if (vp) vp.setAttribute('transform', `translate(${graphState.tx},${graphState.ty}) scale(${graphState.scale})`);
+    }
+  };
+  const endDrag = () => { graphState.draggingNode = null; graphState.panning = false; };
+  stage.onmouseup = (e) => {
+    if (!moved) {
+      const gNode = e.target.closest('.graph-node');
+      if (gNode && gNode.dataset.eid) openTrace(gNode.dataset.eid);
+    }
+    endDrag();
+  };
+  stage.onmouseleave = () => { endDrag(); drawGraphSVG(null); };
+  stage.onmouseover = (e) => {
+    if (graphState.draggingNode || graphState.panning) return;
+    const gNode = e.target.closest('.graph-node');
+    drawGraphSVG(gNode ? gNode.dataset.nid : null);
+  };
+  stage.onwheel = (e) => {
+    e.preventDefault();
+    zoomGraph(e.deltaY < 0 ? 1.12 : 0.89);
+  };
+}
+
+function zoomGraph(factor) {
+  graphState.scale = Math.max(0.45, Math.min(2.6, graphState.scale * factor));
+  drawGraphSVG();
+}
+function resetGraphView() {
+  graphState.scale = 1; graphState.tx = 0; graphState.ty = 0;
+  drawGraphSVG();
 }
 
 // === 2. Tinder-style Inbox Review Deck (Tentative + Scratchpad) ===
@@ -1587,11 +1758,37 @@ async function sendPlaygroundChat() {
         ${(pills.length || blameChips) ? `<div class="chat-meta">${pills.join('')}${blameChips}</div>` : ''}
       </div>`;
     feed.scrollTop = feed.scrollHeight;
+    animatePipeline(res);
     await refresh();
     await refreshShieldStats();
   } finally {
     btn.disabled = false;
   }
+}
+
+function animatePipeline(res) {
+  const setStep = (id, cls, sub) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.className = 'pipe-step ' + cls;
+    const s = el.querySelector('.ps-s');
+    if (s) s.textContent = sub;
+  };
+  ['ps-1','ps-2','ps-3','ps-4','ps-5'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.className = 'pipe-step';
+  });
+  setTimeout(() => setStep('ps-1', 'ok', '已接收'), 40);
+  const privCls = res.learned_routed_to === 'blocked_s4_privacy' ? 'danger' : (res.suppressed_by_privacy > 0 ? 'warn' : 'ok');
+  const privTxt = res.learned_routed_to === 'blocked_s4_privacy' ? 'S4 熔断' : (res.suppressed_by_privacy > 0 ? `隐藏 ${res.suppressed_by_privacy} 条` : '放行');
+  setTimeout(() => setStep('ps-2', privCls, privTxt), 130);
+  const hitCnt = (res.matched_entry_ids || []).length;
+  setTimeout(() => setStep('ps-3', hitCnt > 0 ? 'ok' : 'warn', `命中${hitCnt} · ${(res.recall_latency_us||0).toFixed(0)}μs`), 230);
+  const maskCnt = res.masked_secrets_count || 0;
+  const maskCls = maskCnt > 0 ? 'warn' : 'ok';
+  const maskTxt = (res.canaries && res.canaries.length) ? `🍯 蜜罐 ${res.canaries.length}` : (maskCnt > 0 ? `打码 ${maskCnt} 处` : '无敏感词');
+  setTimeout(() => setStep('ps-4', maskCls, maskTxt), 340);
+  setTimeout(() => setStep('ps-5', 'ok', maskCnt > 0 ? '100% 还原' : '直出完成'), 450);
 }
 
 // === 7. Mistake Immunity View ("犯错免疫系统") ===
@@ -1626,55 +1823,106 @@ async function deleteImmunity(ruleId) {
   await refresh();
 }
 
-// === 9. Cognitive Brain View (4 Memory-Paradigm Innovations) ===
+// === 9. Cognitive Brain View (5-Axis Radar + Surprise Gauge + Visual Constraint Bridge) ===
+function buildCognitiveRadarSVG(schemas) {
+  const axes = [
+    { id: 'low_entropy_minimalism', label: '极简美学' },
+    { id: 'sovereign_zero_dep',     label: '主权零依赖' },
+    { id: 'adversarial_rigor',      label: '严谨反例' },
+    { id: 'direct_efficiency',      label: '高效直给' },
+    { id: 'health_safety_first',    label: '健康安全' },
+  ];
+  const byId = {};
+  (schemas || []).forEach(s => { byId[s.axis_id] = s.confidence || 0; });
+
+  const cx = 118, cy = 112, R = 74;
+  const pt = (i, frac) => {
+    const ang = -Math.PI / 2 + (i * 2 * Math.PI) / 5;
+    return [cx + R * frac * Math.cos(ang), cy + R * frac * Math.sin(ang)];
+  };
+
+  let grid = '';
+  [0.25, 0.5, 0.75, 1.0].forEach(f => {
+    const pts = axes.map((_, i) => pt(i, f).map(v => v.toFixed(1)).join(',')).join(' ');
+    grid += `<polygon points="${pts}" fill="none" stroke="#e6e4dd" stroke-width="1" />`;
+  });
+  let spokes = '';
+  let labels = '';
+  axes.forEach((ax, i) => {
+    const [x, y] = pt(i, 1.0);
+    spokes += `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#e6e4dd" stroke-width="1" />`;
+    const [lx, ly] = pt(i, 1.24);
+    const val = Math.round((byId[ax.id] || 0.15) * 100);
+    labels += `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" dominant-baseline="middle" font-size="10.5" fill="#44403c" font-family="Inter, PingFang SC, sans-serif">${ax.label} ${val}%</text>`;
+  });
+
+  const dataPts = axes.map((ax, i) => {
+    const v = Math.max(0.15, byId[ax.id] || 0.15);
+    return pt(i, v);
+  });
+  const poly = dataPts.map(p => p.map(v => v.toFixed(1)).join(',')).join(' ');
+  const dots = dataPts.map(p => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.6" fill="#2b6b59" stroke="#ffffff" stroke-width="1.5" />`).join('');
+
+  return `<svg class="radar-svg" viewBox="0 0 236 222">${grid}${spokes}<polygon points="${poly}" fill="rgba(43,107,89,0.20)" stroke="#2b6b59" stroke-width="2" />${dots}${labels}</svg>`;
+}
+
 async function renderBrainView() {
   const listEl = document.getElementById('entryList');
   const footEl = document.getElementById('panelFootInfo');
   const st = await api('/cognitive/status');
   const prior = st.prior || {};
   const schemas = st.meta_schemas || [];
-  if (footEl) footEl.textContent = `认知大脑 · 先验观测 ${prior.total_observations || 0} 次 · 涌现元心智 ${schemas.filter(s => s.emerged).length} 项`;
+  const emergedCnt = schemas.filter(s => s.emerged).length;
+  if (footEl) footEl.textContent = `认知大脑 · 先验观测 ${prior.total_observations || 0} 次 · 涌现元心智 ${emergedCnt} 项 · 抑制冗余 ${prior.suppressed_redundant || 0} 次`;
 
-  const schemaHtml = schemas.length
+  const schemaChips = schemas.length
     ? schemas.map(s => `
-      <div class="card ${s.emerged ? 'paper-sage' : ''}" style="margin-bottom:8px;">
-        <div class="card-top">
-          <div class="chips">
-            <span class="chip ${s.emerged ? 'ok' : ''}">${s.emerged ? '🧬 已涌现 · 可零样本迁移' : '积累证据中'}</span>
-            <span class="chip">置信度 ${Math.round(s.confidence * 100)}%</span>
-            ${(s.distinct_domains || []).map(d => `<span class="chip">#${esc(d)}</span>`).join('')}
-          </div>
-          <span class="chip">${s.evidence_count} 条证据</span>
+      <div style="padding:6px 9px;border-radius:7px;background:${s.emerged ? 'var(--cc-paper-sage)' : '#fff'};border:1px solid ${s.emerged ? '#cde3d1' : 'var(--cc-line)'};margin-bottom:6px;font-size:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <b>${esc(s.title)}</b>
+          <span class="chip ${s.emerged ? 'ok' : ''}">${Math.round(s.confidence*100)}% ${s.emerged ? '· 可零样本迁移' : ''}</span>
         </div>
-        <div class="card-text"><b>${esc(s.title)}</b> — ${esc(s.description)}</div>
+        <div style="color:var(--cc-muted);font-size:11.5px;margin-top:2px;">${esc(s.description)}</div>
       </div>`).join('')
-    : '<div class="empty">暂未积累足够跨域证据，载入演示数据或写入多领域偏好后自动涌现。</div>';
+    : '<div class="empty" style="padding:14px;">积累多领域偏好后自动点亮 5 维元心智雷达</div>';
 
   listEl.innerHTML = `
     <div style="display:flex;flex-direction:column;gap:12px;">
+      <div class="card" style="background:#fafaf8;">
+        <div class="card-top" style="margin-bottom:8px;">
+          <strong style="font-size:13px;">🧬 5 维跨域元心智雷达（Cross-Domain Meta-Schema）</strong>
+          <button class="sm" onclick="sendChatPreset('帮我挑一款从未聊过的极简笔记软件')">测试零样本跨领域迁移</button>
+        </div>
+        <div class="brain-radar-grid">
+          ${buildCognitiveRadarSVG(schemas)}
+          <div>${schemaChips}</div>
+        </div>
+      </div>
+
       <div class="card paper-lemon">
         <div class="card-top">
-          <strong style="font-size:13px;">① 预测编码惊奇度写入（Predictive Coding · Surprise Gate）</strong>
+          <strong style="font-size:13px;">⚡ 预测编码惊奇度能量门控（Surprise Gate）</strong>
           <span class="chip">已抑制冗余: ${prior.suppressed_redundant || 0}</span>
         </div>
-        <div class="row" style="margin-top:6px;">
-          <input id="predInput" placeholder="输入一句日常重复话或突然转折的话，测试信息惊奇度 S(x)..." value="写正式 Python 代码必须带完整 type hints" />
-          <button class="primary" onclick="runPredictiveTest()">惊奇度写入</button>
+        <div class="gauge-track">
+          <div class="gauge-fill" id="predGaugeFill" style="width:18%;background:#2b6b59;"></div>
+          <div class="gauge-thresh" title="惊奇度编码阈值 S=0.34"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--cc-muted);margin-bottom:8px;">
+          <span>0.00 重复冗余（跳过写库）</span>
+          <span>阈值 0.34</span>
+          <span>1.00 高惊奇转折（立刻编码）</span>
+        </div>
+        <div class="row">
+          <input id="predInput" placeholder="输入日常重复句或突然转折句，实时观测 S(x)..." value="写正式 Python 代码必须带完整 type hints" />
+          <button class="primary" onclick="runPredictiveTest()">测惊奇度</button>
         </div>
         <div id="predOut" style="margin-top:6px;font-size:12px;"></div>
       </div>
 
-      <div class="card" style="background:#fafaf8;">
-        <div class="card-top" style="margin-bottom:8px;">
-          <strong style="font-size:13px;">② 跨域元心智模型（Cross-Domain Meta-Schema）</strong>
-          <button class="sm" onclick="sendChatPreset('帮我挑一款从未聊过的极简笔记软件')">测试零样本跨领域迁移</button>
-        </div>
-        ${schemaHtml}
-      </div>
-
       <div class="card paper-sky">
         <div class="card-top">
-          <strong style="font-size:13px;">③ 可执行认知约束求解器（Constraint Solver）</strong>
+          <strong style="font-size:13px;">⚖️ 可执行认知约束求解器（多约束冲突消解桥）</strong>
           <button class="sm primary" onclick="runConstraintSolve()">求解多约束冲突</button>
         </div>
         <div class="row" style="margin-top:6px;">
@@ -1693,6 +1941,12 @@ async function runPredictiveTest() {
     body: JSON.stringify({ content, immediate_confirm: true }),
   });
   const s = res.surprise || {};
+  const pct = Math.min(100, Math.max(4, Math.round((s.surprise_score || 0) * 100)));
+  const fill = document.getElementById('predGaugeFill');
+  if (fill) {
+    fill.style.width = pct + '%';
+    fill.style.background = s.is_redundant ? '#2b6b59' : '#c2410c';
+  }
   document.getElementById('predOut').innerHTML = `<span class="chip ${s.is_redundant ? 'ok' : 'heat'}">S=${s.surprise_score} · ${esc(s.action)}</span> <span style="color:var(--cc-ink);">${esc(s.explanation)}</span>`;
   await refresh();
 }
@@ -1704,7 +1958,19 @@ async function runConstraintSolve() {
     method: 'POST',
     body: JSON.stringify({ query, exposure_context: workspaceMode }),
   });
-  document.getElementById('solveOut').innerHTML = `<div class="xray-box" style="max-height:180px;margin-top:0;">${esc(res.rendered_contract)}</div>`;
+  const vetoes = (res.hard_vetoes || []).map(v => `<span class="chip danger">🛡️ 硬红线: ${esc(v.content.slice(0,22))}</span>`).join('');
+  const conflicts = (res.conflicts || []).map(c => `
+    <div class="conflict-bridge">
+      <div style="font-size:12px;"><span class="chip danger">${esc(c.constraint_a.entity_id)} 禁止</span><div style="margin-top:3px;">${esc(c.constraint_a.content.slice(0,26))}</div></div>
+      <div style="text-align:center;font-weight:600;color:var(--cc-danger);font-size:12px;">⚡<br/>#${esc(c.tension_domain)}</div>
+      <div style="font-size:12px;"><span class="chip ok">${esc(c.constraint_b.entity_id)} 偏好</span><div style="margin-top:3px;">${esc(c.constraint_b.content.slice(0,26))}</div></div>
+    </div>
+    <div class="conflict-sol">✅ <b>可行折中解：</b>${esc(c.feasible_solution)}</div>
+  `).join('');
+  document.getElementById('solveOut').innerHTML = `
+    <div class="chips" style="margin-bottom:6px;">${vetoes || '<span class="chip">无硬红线冲突</span>'}</div>
+    ${conflicts || `<div class="xray-box" style="max-height:140px;margin-top:4px;">${esc(res.rendered_contract)}</div>`}
+  `;
 }
 
 // === 8. Security Center: Capability Sandbox, Canary Honey-Tokens, E2EE Zero-Knowledge Sync ===
