@@ -92,10 +92,50 @@ type PIIVault struct {
 	valToToken   map[string]string
 	tokenToVal   map[string]string
 	order        []string // insertion order for bounded FIFO/LRU eviction
+	watchlist    []string // user-defined confidential business terms (codenames, clients, M&A targets)
 	typeCounters map[string]int
 	count        atomic.Int64
 	replacer     atomic.Pointer[strings.Replacer]
 	jsonReplacer atomic.Pointer[strings.Replacer]
+}
+
+// AddWatchlistTerm registers an unformatted business secret (e.g. "Project-Titan", "星辰收购案")
+// so PIIVault deterministically masks it as <CONFIDENTIAL_N> and restores it locally on return.
+func (v *PIIVault) AddWatchlistTerm(term string) bool {
+	term = strings.TrimSpace(term)
+	if len([]rune(term)) < 2 {
+		return false
+	}
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	for _, w := range v.watchlist {
+		if strings.EqualFold(w, term) {
+			return false
+		}
+	}
+	v.watchlist = append(v.watchlist, term)
+	return true
+}
+
+func (v *PIIVault) RemoveWatchlistTerm(term string) bool {
+	term = strings.TrimSpace(term)
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	for i, w := range v.watchlist {
+		if strings.EqualFold(w, term) {
+			v.watchlist = append(v.watchlist[:i], v.watchlist[i+1:]...)
+			return true
+		}
+	}
+	return false
+}
+
+func (v *PIIVault) ListWatchlistTerms() []string {
+	v.mu.RLock()
+	defer v.mu.RUnlock()
+	out := make([]string, len(v.watchlist))
+	copy(out, v.watchlist)
+	return out
 }
 
 // escapeForJSONString escapes raw characters (quotes, backslashes, newlines, tabs)
@@ -251,7 +291,11 @@ func (v *PIIVault) Tokenize(text string) (string, int) {
 	needIP := hasDot && maxDigitRun >= 1
 	needBucket := maxDigitRun >= 2 && hasBucketHint(text)
 
-	if !hasPEM && !hasURI && !hasColon && !hasEq && !hasKeyHint && !hasJWT && !needEmail && !needID && !needTel && !needIP && !needBucket {
+	v.mu.RLock()
+	hasWatchlist := len(v.watchlist) > 0
+	v.mu.RUnlock()
+
+	if !hasPEM && !hasURI && !hasColon && !hasEq && !hasKeyHint && !hasJWT && !needEmail && !needID && !needTel && !needIP && !needBucket && !hasWatchlist {
 		return text, 0
 	}
 
@@ -347,6 +391,16 @@ func (v *PIIVault) Tokenize(text string) (string, int) {
 		var bn int
 		out, bn = tokenizeBucketedSensitive(out, v)
 		count += bn
+	}
+	if hasWatchlist {
+		terms := v.ListWatchlistTerms()
+		for _, term := range terms {
+			if strings.Contains(out, term) {
+				tok := v.intern("CONFIDENTIAL", term)
+				out = strings.ReplaceAll(out, term, tok)
+				count++
+			}
+		}
 	}
 	return out, count
 }

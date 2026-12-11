@@ -96,3 +96,34 @@ func TestProxySkipsCodeNoiseWhileStillMaskingSecrets(t *testing.T) {
 		t.Fatalf("expected 0 stacktrace entries polluting Tentative inbox")
 	}
 }
+
+func TestConfidentialWatchlistMaskingRoundTripAndWAL(t *testing.T) {
+	dir := t.TempDir()
+	eng := NewMultiTenantEngine("gemini-4-v1", 2000)
+	if _, err := eng.EnableWAL(dir); err != nil {
+		t.Fatalf("EnableWAL failed: %v", err)
+	}
+	vm := eng.GetOrCreate("biz-user")
+	vm.AddWatchlistTerm("星辰收购案")
+	vm.AddWatchlistTerm("Project-Titan")
+	if _, err := eng.CompactWAL(); err != nil {
+		t.Fatalf("CompactWAL failed: %v", err)
+	}
+	_ = eng.CloseWAL()
+
+	eng2 := NewMultiTenantEngine("gemini-4-v1", 2000)
+	if _, err := eng2.EnableWAL(dir); err != nil {
+		t.Fatalf("re-EnableWAL failed: %v", err)
+	}
+	defer eng2.CloseWAL()
+	vm2 := eng2.GetOrCreate("biz-user")
+
+	raw := "我们下周二打算推进星辰收购案，核心模块叫 Project-Titan。"
+	masked, n := vm2.piiVault.Tokenize(raw)
+	if n < 2 || bytes.Contains([]byte(masked), []byte("星辰收购案")) || bytes.Contains([]byte(masked), []byte("Project-Titan")) {
+		t.Fatalf("expected custom business secrets to be masked after WAL replay, got n=%d masked=%q", n, masked)
+	}
+	if restored := vm2.piiVault.Detokenize(masked); restored != raw {
+		t.Fatalf("round-trip mismatch: got %q want %q", restored, raw)
+	}
+}

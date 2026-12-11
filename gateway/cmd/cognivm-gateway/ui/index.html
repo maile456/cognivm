@@ -108,6 +108,8 @@
   }
   .tour-caption.show { display: flex; }
   .tour-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--cc-accent); flex-shrink: 0; }
+  /* Simple Mode hides advanced OS controls for zero-overwhelm daily coding */
+  [data-ui-mode="simple"] .pro-only { display: none !important; }
   @media (prefers-reduced-motion: reduce) {
     .card, .chat-msg, .conflict-bridge, .conflict-sol, .radar-poly { animation: none !important; }
   }
@@ -464,10 +466,11 @@
       <option value="claude-4-sonnet">claude-4-sonnet</option>
     </select>
     <button onclick="openImportExportModal()" title="导入 .cursorrules / CLAUDE.md / ChatGPT 记忆或导出备份">📥 导入/导出</button>
-    <button onclick="openSecurityCenter()" title="工具最小权限沙箱 · 蜜罐防偷训 · 端到端零知识加密同步">🔐 安全中心</button>
-    <button onclick="runConsolidate()" title="自动去重合并、高频升入L1、端侧Ollama隐喻提炼">🌙 睡眠整理</button>
+    <button class="pro-only" onclick="openSecurityCenter()" title="工具最小权限沙箱 · 商业机密词库 · 蜜罐 · E2EE 同步">🔐 安全中心</button>
+    <button class="pro-only" onclick="runConsolidate()" title="自动去重合并、高频升入L1、端侧Ollama隐喻提炼">🌙 睡眠整理</button>
     <button onclick="openCmdK()" title="打开命令面板 (Ctrl+K)">⌘K</button>
-    <button id="btnAutoTour" onclick="toggleAutoTour()" title="一键 30 秒自动巡演全部核心能力（答辩/展示神器）">▶ 巡演</button>
+    <button class="pro-only" id="btnAutoTour" onclick="toggleAutoTour()" title="一键 30 秒自动巡演全部核心能力（答辩/展示神器）">▶ 巡演</button>
+    <button id="btnUIMode" onclick="toggleUIMode()" title="在极简防泄密模式与完整认知专家模式间切换">🎛️ 专家</button>
     <button id="btnSound" onclick="toggleSound()" title="切换极简 Web Audio 声学反馈">🔊</button>
     <button id="btnTheme" onclick="toggleTheme()" title="切换 Clearfolio 暖纸 / 深夜书房主题">🌙</button>
     <button onclick="seedDemo()">演示数据</button>
@@ -517,11 +520,11 @@
       <div class="panel-head">
         <div class="seg-switch">
           <button class="seg-btn active" data-view="cards" onclick="setLeftView('cards')">🗂️ 纸页</button>
-          <button class="seg-btn" data-view="brain" onclick="setLeftView('brain')">🧠 认知</button>
-          <button class="seg-btn" data-view="graph" onclick="setLeftView('graph')">🕸️ 图谱</button>
+          <button class="seg-btn pro-only" data-view="brain" onclick="setLeftView('brain')">🧠 认知</button>
+          <button class="seg-btn pro-only" data-view="graph" onclick="setLeftView('graph')">🕸️ 图谱</button>
           <button class="seg-btn" data-view="inbox" onclick="setLeftView('inbox')">📥 收件箱 <span class="badge" id="cnt-inbox">0</span></button>
-          <button class="seg-btn" data-view="immunity" onclick="setLeftView('immunity')">🛡️ 免疫 <span class="badge" id="cnt-immunity">0</span></button>
-          <button class="seg-btn" data-view="timeline" onclick="setLeftView('timeline')">🕒 时间线 <span class="badge" id="cnt-timeline">0</span></button>
+          <button class="seg-btn pro-only" data-view="immunity" onclick="setLeftView('immunity')">🛡️ 免疫 <span class="badge" id="cnt-immunity">0</span></button>
+          <button class="seg-btn pro-only" data-view="timeline" onclick="setLeftView('timeline')">🕒 时间线 <span class="badge" id="cnt-timeline">0</span></button>
         </div>
         <input id="searchBox" placeholder="筛选记忆 (/ 聚焦)..." oninput="renderActiveTab()" style="width:190px;" />
       </div>
@@ -834,9 +837,17 @@
         <div id="capTestOut" style="margin-top:8px;font-size:12px;"></div>
       </div>
 
-      <!-- Tab 2: Canary Honey-Token Defense -->
+      <!-- Tab 2: Canary Honey-Token Defense + Custom Business Confidential Watchlist -->
       <div id="sec-canary" style="display:none;">
-        <div style="font-size:12.5px;color:var(--cc-muted);margin-bottom:8px;">在右侧对话勾选「🍯 蜜罐防偷训」或在此生成逼真诱饵 Key；把疑似泄密的第三方日志/模型回复贴在下方即可一键实锤取证：</div>
+        <div class="card" style="background:#fafaf8;margin-bottom:10px;">
+          <div style="font-size:12.5px;font-weight:600;margin-bottom:6px;">🏢 自定义商业机密词库（防无格式项目代号 / 客户名 / 收购标的泄密）</div>
+          <div class="row" style="margin-bottom:6px;">
+            <input id="watchTermInput" placeholder="输入机密代号（如 Project-Titan、星辰收购案）..." onkeydown="if(event.key==='Enter')addWatchTerm()" />
+            <button class="primary" onclick="addWatchTerm()">加入强制打码</button>
+          </div>
+          <div id="watchTermList" class="chips"></div>
+        </div>
+        <div style="font-size:12.5px;color:var(--cc-muted);margin-bottom:8px;">在右侧对话勾选「🍯 蜜罐防偷训」或在此检验疑似泄密日志/模型输出：</div>
         <div class="row" style="margin-bottom:8px;">
           <input id="canaryProbe" placeholder="粘贴疑似泄密日志或模型输出（含 sk-cvm-canary-...）..." />
           <button class="primary" onclick="verifyCanary()">实锤验尸</button>
@@ -2007,10 +2018,53 @@ async function toggleAutoTour() {
   }
 }
 
-// Initialize saved theme & sound state
+// Initialize saved theme, UI mode & sound state
+function applyUIMode(mode) {
+  const root = document.documentElement;
+  if (mode === 'simple') {
+    root.setAttribute('data-ui-mode', 'simple');
+    if (currentLeftView !== 'cards' && currentLeftView !== 'inbox') setLeftView('cards');
+  } else {
+    root.removeAttribute('data-ui-mode');
+  }
+  const b = document.getElementById('btnUIMode');
+  if (b) b.textContent = mode === 'simple' ? '🎛️ 极简' : '🎛️ 专家';
+}
+function toggleUIMode() {
+  const isSimple = document.documentElement.getAttribute('data-ui-mode') === 'simple';
+  const next = isSimple ? 'pro' : 'simple';
+  applyUIMode(next);
+  try { localStorage.setItem('cognivm_ui_mode', next); } catch {}
+  sfx.tap();
+  toast(next === 'simple' ? '已切换至「极简防泄密模式」（清爽零负担）' : '已切换至「完整认知专家模式」');
+}
+async function loadWatchlist() {
+  const res = await api('/watchlist');
+  const box = document.getElementById('watchTermList');
+  if (!box) return;
+  const terms = res.terms || [];
+  box.innerHTML = terms.length
+    ? terms.map(t => `<span class="chip danger">${esc(t)} <span style="cursor:pointer;margin-left:4px;" onclick="removeWatchTerm('${esc(t)}')">✕</span></span>`).join('')
+    : '<span style="font-size:11.5px;color:var(--cc-muted);">暂无自定义词条；添加后自动打码为 &lt;CONFIDENTIAL_N&gt; 并本地无感还原。</span>';
+}
+async function addWatchTerm() {
+  const inp = document.getElementById('watchTermInput');
+  const term = inp.value.trim();
+  if (!term) return;
+  await api('/watchlist', { method: 'POST', body: JSON.stringify({ term }) });
+  inp.value = '';
+  toast(`已将「${term}」加入商业机密强制打码词库`);
+  await loadWatchlist();
+}
+async function removeWatchTerm(term) {
+  await api(`/watchlist?term=${encodeURIComponent(term)}`, { method: 'DELETE' });
+  await loadWatchlist();
+}
 try {
   const savedTheme = localStorage.getItem('cognivm_theme');
   if (savedTheme === 'espresso') applyTheme('espresso');
+  const savedMode = localStorage.getItem('cognivm_ui_mode');
+  if (savedMode === 'simple') applyUIMode('simple');
 } catch {}
 updateSoundBtn();
 
@@ -2373,6 +2427,7 @@ async function testCapRecall(token) {
   await loadCapabilities();
 }
 async function loadCanaries() {
+  loadWatchlist();
   const res = await api('/canaries');
   const list = res.canaries || [];
   const box = document.getElementById('canaryList');

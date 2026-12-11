@@ -409,6 +409,36 @@ func (vm *TenantVM) autoExtractFactsLocked(text, entityID, eventID string) int {
 	return added
 }
 
+// Custom Business Confidential Watchlist (unformatted trade secrets / codenames / clients)
+func (vm *TenantVM) AddWatchlistTerm(term string) bool {
+	if vm.piiVault == nil {
+		return false
+	}
+	ok := vm.piiVault.AddWatchlistTerm(term)
+	if ok && vm.wal != nil {
+		vm.wal.Append(vm.tenantID, "add_watchlist", map[string]string{"term": term})
+	}
+	return ok
+}
+
+func (vm *TenantVM) RemoveWatchlistTerm(term string) bool {
+	if vm.piiVault == nil {
+		return false
+	}
+	ok := vm.piiVault.RemoveWatchlistTerm(term)
+	if ok && vm.wal != nil {
+		vm.wal.Append(vm.tenantID, "remove_watchlist", map[string]string{"term": term})
+	}
+	return ok
+}
+
+func (vm *TenantVM) ListWatchlistTerms() []string {
+	if vm.piiVault == nil {
+		return nil
+	}
+	return vm.piiVault.ListWatchlistTerms()
+}
+
 func (vm *TenantVM) RecordExactFact(key, value, entityID, category string) ExactFact {
 	vm.mu.Lock()
 	defer vm.mu.Unlock()

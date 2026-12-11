@@ -167,6 +167,47 @@ func main() {
 		writeJSON(w, http.StatusOK, map[string]any{"ok": true, "compacted_records": written})
 	})
 
+	// Local Zero-Telemetry Operational Diagnostics Report (for real-world 7-day / 30-day dogfooding)
+	mux.HandleFunc("GET /v1/diagnostics/report", func(w http.ResponseWriter, r *http.Request) {
+		tenant := r.URL.Query().Get("tenant")
+		if tenant == "" {
+			tenant = "demo-user"
+		}
+		vm := engine.GetOrCreate(tenant)
+		writeJSON(w, http.StatusOK, map[string]any{
+			"generated_at":    time.Now().UTC().Format(time.RFC3339),
+			"telemetry":       "0 bytes sent (strictly local diagnostics)",
+			"tenant_count":    engine.TenantCount(),
+			"shield":          engine.Shield().Snapshot(),
+			"memory_lint":     vm.RunMemoryLint(),
+			"cognitive_brain": vm.CognitiveBrainStatus(),
+			"assertions":      vm.RunAssertions(),
+			"watchlist_count": len(vm.ListWatchlistTerms()),
+		})
+	})
+
+	// Custom Business Confidential Watchlist (unformatted trade secrets / codenames / clients)
+	mux.HandleFunc("GET /v1/tenants/{tenant}/watchlist", func(w http.ResponseWriter, r *http.Request) {
+		vm := engine.GetOrCreate(r.PathValue("tenant"))
+		writeJSON(w, http.StatusOK, map[string]any{"terms": vm.ListWatchlistTerms()})
+	})
+	mux.HandleFunc("POST /v1/tenants/{tenant}/watchlist", func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Term string `json:"term"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+			return
+		}
+		vm := engine.GetOrCreate(r.PathValue("tenant"))
+		writeJSON(w, http.StatusOK, map[string]any{"added": vm.AddWatchlistTerm(req.Term), "terms": vm.ListWatchlistTerms()})
+	})
+	mux.HandleFunc("DELETE /v1/tenants/{tenant}/watchlist", func(w http.ResponseWriter, r *http.Request) {
+		term := r.URL.Query().Get("term")
+		vm := engine.GetOrCreate(r.PathValue("tenant"))
+		writeJSON(w, http.StatusOK, map[string]any{"removed": vm.RemoveWatchlistTerm(term), "terms": vm.ListWatchlistTerms()})
+	})
+
 	// Full Inspector Snapshot & Demo Seeder
 	mux.HandleFunc("GET /v1/tenants/{tenant}/snapshot", func(w http.ResponseWriter, r *http.Request) {
 		vm := engine.GetOrCreate(r.PathValue("tenant"))

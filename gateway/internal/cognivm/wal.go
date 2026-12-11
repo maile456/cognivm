@@ -239,6 +239,22 @@ func (e *MultiTenantEngine) EnableWAL(dir string) (int, error) {
 				vm.DeleteAssertion(req.AssertionID)
 				replayed++
 			}
+		case "add_watchlist":
+			var req struct {
+				Term string `json:"term"`
+			}
+			if err := json.Unmarshal(rec.Payload, &req); err == nil && req.Term != "" {
+				vm.AddWatchlistTerm(req.Term)
+				replayed++
+			}
+		case "remove_watchlist":
+			var req struct {
+				Term string `json:"term"`
+			}
+			if err := json.Unmarshal(rec.Payload, &req); err == nil && req.Term != "" {
+				vm.RemoveWatchlistTerm(req.Term)
+				replayed++
+			}
 		}
 	}
 
@@ -319,6 +335,9 @@ func (e *MultiTenantEngine) CompactWAL() (int, error) {
 			}
 			for _, asrt := range vm.ListAssertions() {
 				writeRec(tid, "add_assertion", asrt)
+			}
+			for _, term := range vm.ListWatchlistTerms() {
+				writeRec(tid, "add_watchlist", map[string]string{"term": term})
 			}
 		}
 		e.shards[i].mu.RUnlock()
