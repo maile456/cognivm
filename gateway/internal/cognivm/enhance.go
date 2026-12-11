@@ -796,8 +796,10 @@ type PlaygroundChatResponse struct {
 	LearnedEntryID       string           `json:"learned_entry_id,omitempty"`
 	LearnedRoutedTo      string           `json:"learned_routed_to,omitempty"`
 	LearnedPrivacyLevel  string           `json:"learned_privacy_level,omitempty"`
-	LearnedImmunity      *ImmunityRule    `json:"learned_immunity,omitempty"`
-	Attributions         []AttributionHit `json:"attributions,omitempty"`
+	LearnedImmunity      *ImmunityRule          `json:"learned_immunity,omitempty"`
+	Attributions         []AttributionHit       `json:"attributions,omitempty"`
+	Reconsolidation      *ReconsolidationReport `json:"reconsolidation,omitempty"`
+	Surprise             *SurpriseAssessment    `json:"surprise,omitempty"`
 }
 
 func looksLikePersonalStatement(msg string) bool {
@@ -825,6 +827,10 @@ func (vm *TenantVM) PlaygroundChat(req PlaygroundChatRequest, proxyCfg OpenAIPro
 	if expCtx == "" {
 		expCtx = ExposurePrivateSolo
 	}
+
+	// 0. Implicit Feedback Reconsolidation on previously recalled memories
+	recon := vm.ProcessImplicitFeedback(msg, nil)
+	surprise := vm.ComputeSurprise(msg)
 
 	// 1. Auto-detect Mistake Corrections -> Mistake Immunity Guardrail ("犯错免疫系统")
 	var learnedImm *ImmunityRule
@@ -866,6 +872,9 @@ func (vm *TenantVM) PlaygroundChat(req PlaygroundChatRequest, proxyCfg OpenAIPro
 		matchedIDs = append(matchedIDs, p.EntryIDs...)
 	}
 	vm.RecordHits(matchedIDs)
+	vm.mu.Lock()
+	vm.lastRecalledIDs = append([]string(nil), matchedIDs...)
+	vm.mu.Unlock()
 
 	factIDs := make([]string, 0, len(bundle.ExactFacts))
 	for _, f := range bundle.ExactFacts {
@@ -912,6 +921,8 @@ func (vm *TenantVM) PlaygroundChat(req PlaygroundChatRequest, proxyCfg OpenAIPro
 		LearnedRoutedTo:     learnedRoute,
 		LearnedPrivacyLevel: learnedPriv,
 		LearnedImmunity:     learnedImm,
+		Reconsolidation:     &recon,
+		Surprise:            &surprise,
 	}
 
 	// 4. Try real upstream or local Ollama if configured (and not offline-audit)

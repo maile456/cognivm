@@ -393,6 +393,7 @@
       <div class="panel-head">
         <div class="seg-switch">
           <button class="seg-btn active" data-view="cards" onclick="setLeftView('cards')">🗂️ 纸页</button>
+          <button class="seg-btn" data-view="brain" onclick="setLeftView('brain')">🧠 认知</button>
           <button class="seg-btn" data-view="graph" onclick="setLeftView('graph')">🕸️ 图谱</button>
           <button class="seg-btn" data-view="inbox" onclick="setLeftView('inbox')">📥 收件箱 <span class="badge" id="cnt-inbox">0</span></button>
           <button class="seg-btn" data-view="immunity" onclick="setLeftView('immunity')">🛡️ 免疫 <span class="badge" id="cnt-immunity">0</span></button>
@@ -854,6 +855,7 @@ let lastTouchedId = '';
 
 function renderActiveTab() {
   if (!snapshot) return;
+  if (currentLeftView === 'brain') { renderBrainView(); return; }
   if (currentLeftView === 'graph') { renderGraphView(); return; }
   if (currentLeftView === 'inbox') { renderInboxView(); return; }
   if (currentLeftView === 'immunity') { renderImmunityView(); return; }
@@ -882,6 +884,8 @@ function renderActiveTab() {
       const allowPro = es.allow_proactive !== false;
       const ttlTag = es.ttl_hours > 0 ? `<span class="chip">TTL ${es.ttl_hours}h</span>` : '';
       const heatTag = (e.access_count || 0) > 0 ? `<span class="chip heat">🔥 命中 ${e.access_count} 次</span>` : '';
+      const synW = e.synaptic_weight && e.synaptic_weight !== 1 ? `<span class="chip ok">⚡ 突触 ${e.synaptic_weight.toFixed(2)}</span>` : '';
+      const ctxSplits = e.context_weights ? Object.entries(e.context_weights).map(([k, v]) => `<span class="chip">🔀 ${esc(k)}:${v}</span>`).join('') : '';
       const revTag = (e.revisions && e.revisions.length > 0) ? `<span class="chip">📝 ${e.revisions.length}次修订</span>` : '';
       const liveTag = isLiveHit ? `<span class="chip live-hit">⚡ 本轮命中</span>` : '';
       const canMoveTier = e.scope.entity_id === 'user:self';
@@ -898,7 +902,7 @@ function renderActiveTab() {
             <span class="chip ${e.privacy_level === 'S3' ? 'danger' : ''}">${esc(e.privacy_level || 'S1')}</span>
             <span class="chip">${esc(e.scope.entity_id)}</span>
             ${e.impact_tags.map(t => `<span class="chip">#${esc(t)}</span>`).join('')}
-            ${heatTag}${revTag}${ttlTag}
+            ${heatTag}${synW}${ctxSplits}${revTag}${ttlTag}
           </div>
           <div class="card-actions">
             <button class="sm" onclick="openTrace('${e.entry_id}')">追溯</button>
@@ -1567,6 +1571,10 @@ async function sendPlaygroundChat() {
     } else if (res.learned_routed_to === 'blocked_s4_privacy') {
       pills.push(`<span class="chip danger">🚫 S4 隐私熔断</span>`);
     }
+    if (res.reconsolidation && res.reconsolidation.events && res.reconsolidation.events.length > 0) {
+      const ev0 = res.reconsolidation.events[0];
+      pills.push(`<span class="chip ok" title="${esc(ev0.explanation)}">🧬 再巩固: ${esc(ev0.action)}</span>`);
+    }
 
     // Memory Attribution ("git blame") chips — click to jump to & edit responsible memory!
     const blameChips = (res.attributions || []).map(a =>
@@ -1616,6 +1624,87 @@ async function deleteImmunity(ruleId) {
   await api(`/immunity/${encodeURIComponent(ruleId)}`, { method: 'DELETE' });
   toast('已移除该犯错免疫规则');
   await refresh();
+}
+
+// === 9. Cognitive Brain View (4 Memory-Paradigm Innovations) ===
+async function renderBrainView() {
+  const listEl = document.getElementById('entryList');
+  const footEl = document.getElementById('panelFootInfo');
+  const st = await api('/cognitive/status');
+  const prior = st.prior || {};
+  const schemas = st.meta_schemas || [];
+  if (footEl) footEl.textContent = `认知大脑 · 先验观测 ${prior.total_observations || 0} 次 · 涌现元心智 ${schemas.filter(s => s.emerged).length} 项`;
+
+  const schemaHtml = schemas.length
+    ? schemas.map(s => `
+      <div class="card ${s.emerged ? 'paper-sage' : ''}" style="margin-bottom:8px;">
+        <div class="card-top">
+          <div class="chips">
+            <span class="chip ${s.emerged ? 'ok' : ''}">${s.emerged ? '🧬 已涌现 · 可零样本迁移' : '积累证据中'}</span>
+            <span class="chip">置信度 ${Math.round(s.confidence * 100)}%</span>
+            ${(s.distinct_domains || []).map(d => `<span class="chip">#${esc(d)}</span>`).join('')}
+          </div>
+          <span class="chip">${s.evidence_count} 条证据</span>
+        </div>
+        <div class="card-text"><b>${esc(s.title)}</b> — ${esc(s.description)}</div>
+      </div>`).join('')
+    : '<div class="empty">暂未积累足够跨域证据，载入演示数据或写入多领域偏好后自动涌现。</div>';
+
+  listEl.innerHTML = `
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      <div class="card paper-lemon">
+        <div class="card-top">
+          <strong style="font-size:13px;">① 预测编码惊奇度写入（Predictive Coding · Surprise Gate）</strong>
+          <span class="chip">已抑制冗余: ${prior.suppressed_redundant || 0}</span>
+        </div>
+        <div class="row" style="margin-top:6px;">
+          <input id="predInput" placeholder="输入一句日常重复话或突然转折的话，测试信息惊奇度 S(x)..." value="写正式 Python 代码必须带完整 type hints" />
+          <button class="primary" onclick="runPredictiveTest()">惊奇度写入</button>
+        </div>
+        <div id="predOut" style="margin-top:6px;font-size:12px;"></div>
+      </div>
+
+      <div class="card" style="background:#fafaf8;">
+        <div class="card-top" style="margin-bottom:8px;">
+          <strong style="font-size:13px;">② 跨域元心智模型（Cross-Domain Meta-Schema）</strong>
+          <button class="sm" onclick="sendChatPreset('帮我挑一款从未聊过的极简笔记软件')">测试零样本跨领域迁移</button>
+        </div>
+        ${schemaHtml}
+      </div>
+
+      <div class="card paper-sky">
+        <div class="card-top">
+          <strong style="font-size:13px;">③ 可执行认知约束求解器（Constraint Solver）</strong>
+          <button class="sm primary" onclick="runConstraintSolve()">求解多约束冲突</button>
+        </div>
+        <div class="row" style="margin-top:6px;">
+          <input id="solveInput" value="周末带女朋友一起去日本旅游吃饭怎么安排" />
+        </div>
+        <div id="solveOut" style="margin-top:8px;"></div>
+      </div>
+    </div>`;
+}
+
+async function runPredictiveTest() {
+  const content = document.getElementById('predInput').value.trim();
+  if (!content) return;
+  const res = await api('/cognitive/predictive-ingest', {
+    method: 'POST',
+    body: JSON.stringify({ content, immediate_confirm: true }),
+  });
+  const s = res.surprise || {};
+  document.getElementById('predOut').innerHTML = `<span class="chip ${s.is_redundant ? 'ok' : 'heat'}">S=${s.surprise_score} · ${esc(s.action)}</span> <span style="color:var(--cc-ink);">${esc(s.explanation)}</span>`;
+  await refresh();
+}
+
+async function runConstraintSolve() {
+  const query = document.getElementById('solveInput').value.trim();
+  if (!query) return;
+  const res = await api('/cognitive/solve', {
+    method: 'POST',
+    body: JSON.stringify({ query, exposure_context: workspaceMode }),
+  });
+  document.getElementById('solveOut').innerHTML = `<div class="xray-box" style="max-height:180px;margin-top:0;">${esc(res.rendered_contract)}</div>`;
 }
 
 // === 8. Security Center: Capability Sandbox, Canary Honey-Tokens, E2EE Zero-Knowledge Sync ===

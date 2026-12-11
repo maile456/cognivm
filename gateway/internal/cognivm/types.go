@@ -134,6 +134,9 @@ type CognitiveEntry struct {
 	SourceEventIDs     []string             `json:"source_event_ids"`
 	ReinforcementCount int                  `json:"reinforcement_count"`
 	AccessCount        int                  `json:"access_count"`
+	SynapticWeight     float64              `json:"synaptic_weight"`
+	ContextWeights     map[string]float64   `json:"context_weights,omitempty"`
+	SurpriseScore      float64              `json:"surprise_score,omitempty"`
 	Revisions          []EntryRevision      `json:"revisions,omitempty"`
 	Priority           float64              `json:"priority"`
 	TokenCount         int                  `json:"token_count"`

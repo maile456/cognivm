@@ -361,6 +361,45 @@ func main() {
 		writeJSON(w, http.StatusOK, vm.HybridRRFSearch(q, expCtx, *localLLMURL, *embedModel, 8))
 	})
 
+	// 4 True Memory-Paradigm Endpoints: Predictive Coding, Meta-Schema, Reconsolidation, Constraint Solver
+	mux.HandleFunc("GET /v1/tenants/{tenant}/cognitive/status", func(w http.ResponseWriter, r *http.Request) {
+		vm := engine.GetOrCreate(r.PathValue("tenant"))
+		writeJSON(w, http.StatusOK, vm.CognitiveBrainStatus())
+	})
+	mux.HandleFunc("POST /v1/tenants/{tenant}/cognitive/predictive-ingest", func(w http.ResponseWriter, r *http.Request) {
+		var req cognivm.IngestRequest
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+			return
+		}
+		vm := engine.GetOrCreate(r.PathValue("tenant"))
+		writeJSON(w, http.StatusOK, vm.PredictiveIngest(req))
+	})
+	mux.HandleFunc("POST /v1/tenants/{tenant}/cognitive/solve", func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Query           string `json:"query"`
+			ExposureContext string `json:"exposure_context"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+			return
+		}
+		vm := engine.GetOrCreate(r.PathValue("tenant"))
+		writeJSON(w, http.StatusOK, vm.SolveConstraints(req.Query, req.ExposureContext))
+	})
+	mux.HandleFunc("POST /v1/tenants/{tenant}/cognitive/reconsolidate", func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Message   string   `json:"message"`
+			TargetIDs []string `json:"target_ids"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+			return
+		}
+		vm := engine.GetOrCreate(r.PathValue("tenant"))
+		writeJSON(w, http.StatusOK, vm.ProcessImplicitFeedback(req.Message, req.TargetIDs))
+	})
+
 	mux.HandleFunc("GET /v1/tenants/{tenant}/vault/status", func(w http.ResponseWriter, r *http.Request) {
 		vm := engine.GetOrCreate(r.PathValue("tenant"))
 		writeJSON(w, http.StatusOK, vm.VaultStatus(*vaultFlag))

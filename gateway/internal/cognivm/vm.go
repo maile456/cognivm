@@ -63,6 +63,9 @@ type TenantVM struct {
 	capabilities      map[string]*CapabilityToken
 	canaries          map[string]*CanaryRecord
 	embeddings        map[string][]float64
+	prior             *PriorModel
+	metaSchemas       []MetaSchema
+	lastRecalledIDs   []string
 
 	evictionCount  int
 	kvCompilations int
@@ -208,6 +211,7 @@ func (vm *TenantVM) Ingest(req IngestRequest) IngestResponse {
 		EffectiveScope:     assessment.RecommendedPolicy,
 		SourceEventIDs:     []string{ev.EventID},
 		ReinforcementCount: 1,
+		SynapticWeight:     1.0,
 		Priority:           req.Priority,
 		TokenCount:         EstimateTokens(req.Content),
 		LastAccessedMs:     now,
@@ -246,6 +250,8 @@ func (vm *TenantVM) Ingest(req IngestRequest) IngestResponse {
 	} else {
 		vm.tentative[entry.EntryID] = entry
 	}
+	vm.updatePriorLocked(req.Content)
+	vm.metaSchemas = nil
 	vm.invalidateViewCacheLocked()
 	if vm.wal != nil {
 		vm.wal.Append(vm.tenantID, "ingest", req)
@@ -756,6 +762,23 @@ func (vm *TenantVM) Recall(req RecallRequest) RecallBundle {
 		}
 	}
 
+	// Zero-Shot Cross-Domain Meta-Schema Transfer when querying a brand-new unseen domain!
+	isUnseenDomain := len(l2Pages) == 0 || (len(tags) == 1 && tags[0] == "general")
+	if isUnseenDomain && entity == "user:self" && modality != ModalityFictional {
+		if metas := vm.ZeroShotMetaTransfer(req.Query); len(metas) > 0 {
+			var sb strings.Builder
+			sb.WriteString("[🧬 CROSS-DOMAIN META-SCHEMA — ZERO-SHOT TRANSFER]")
+			for _, m := range metas {
+				sb.WriteString(fmt.Sprintf("\n- [%s | 置信度 %.0f%% | 跨域: %s] %s", m.Title, m.Confidence*100, strings.Join(m.DistinctDomains, ","), m.Description))
+			}
+			if rendered != "" {
+				rendered += "\n\n" + sb.String()
+			} else {
+				rendered = sb.String()
+			}
+		}
+	}
+
 	// Mistake Immunity Guardrail Injection ("犯错免疫系统")
 	if hasImm && modality != ModalityFictional {
 		if immHits := vm.MatchImmunityRules(req.Query); len(immHits) > 0 {
@@ -1082,6 +1105,7 @@ func (vm *TenantVM) ExecuteUnlearning(topic string, approved []UnlearningCandida
 	}
 
 	recompiled = vm.recompileDirtyLocked()
+	vm.metaSchemas = nil
 	vm.invalidateViewCacheLocked()
 	if vm.wal != nil && topic != "" {
 		vm.wal.Append(vm.tenantID, "unlearn", map[string]any{"topic": topic})
