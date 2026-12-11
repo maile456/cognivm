@@ -59,6 +59,9 @@ type TenantVM struct {
 	scratchpad        map[string][]*ScratchpadEntry
 	kvPages           map[string]*CompiledKVPage
 	supersededHistory []SupersedeRecord
+	immunityRules     map[string]*ImmunityRule
+	capabilities      map[string]*CapabilityToken
+	canaries          map[string]*CanaryRecord
 
 	evictionCount  int
 	kvCompilations int
@@ -74,6 +77,9 @@ func (vm *TenantVM) invalidateViewCacheLocked() {
 }
 
 func (vm *TenantVM) computeCacheMetaLocked() (hasFacts bool, minExpiryMs int64) {
+	if len(vm.immunityRules) > 0 {
+		hasFacts = true
+	}
 	for _, f := range vm.exactFacts {
 		if !f.Retracted {
 			hasFacts = true
@@ -712,7 +718,61 @@ func (vm *TenantVM) Recall(req RecallRequest) RecallBundle {
 		}
 	}
 	rendered, suppressed := vm.renderFilteredPrefixLocked(l1Page, l2Pages, exactFacts, expCtx, time.Now().UnixMilli())
+	hasImm := len(vm.immunityRules) > 0
 	vm.mu.RUnlock()
+
+	// Tier-2 Zero-Dependency BM25 Hybrid Fallback when Aho-Corasick + 2-gram matched zero L2 pages
+	if len(l2Pages) == 0 && modality != ModalityFictional {
+		bmHits := vm.BM25Search(req.Query, entity, expCtx, 2)
+		bmL2 := make([]BM25Result, 0, 2)
+		for _, h := range bmHits {
+			if h.Tier == string(TierL2Paged) && h.Score >= 1.2 {
+				bmL2 = append(bmL2, h)
+			}
+		}
+		if len(bmL2) > 0 {
+			var sb strings.Builder
+			sb.WriteString("[L2 BM25 HYBRID FALLBACK]")
+			ids := make([]string, 0, len(bmL2))
+			for _, h := range bmL2 {
+				sb.WriteString("\n- [entity=")
+				sb.WriteString(h.EntityID)
+				sb.WriteString(" | bm25] ")
+				sb.WriteString(h.Content)
+				ids = append(ids, h.EntryID)
+			}
+			l2Pages = append(l2Pages, CompiledKVPage{
+				PageID:       "l2_bm25::" + entity,
+				Tier:         TierL2Paged,
+				RenderedText: sb.String(),
+				EntryIDs:     ids,
+			})
+			if rendered != "" {
+				rendered += "\n\n" + sb.String()
+			} else {
+				rendered = sb.String()
+			}
+		}
+	}
+
+	// Mistake Immunity Guardrail Injection ("犯错免疫系统")
+	if hasImm && modality != ModalityFictional {
+		if immHits := vm.MatchImmunityRules(req.Query); len(immHits) > 0 {
+			var sb strings.Builder
+			sb.WriteString("[⚠️ MISTAKE IMMUNITY — NEVER REPEAT]")
+			for _, r := range immHits {
+				sb.WriteString("\n- [FORBIDDEN: ")
+				sb.WriteString(r.Forbidden)
+				sb.WriteString("] ")
+				sb.WriteString(r.Preferred)
+			}
+			if rendered != "" {
+				rendered += "\n\n" + sb.String()
+			} else {
+				rendered = sb.String()
+			}
+		}
+	}
 
 	// Publish pre-rendered view into Lock-Free RCU cache (Copy-On-Write) for future nanosecond reads.
 	vm.mu.Lock()

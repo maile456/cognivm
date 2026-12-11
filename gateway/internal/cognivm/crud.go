@@ -21,14 +21,15 @@ type LedgerViewItem struct {
 
 // TenantSnapshot exposes the complete layered state of a TenantVM for the OS Inspector UI.
 type TenantSnapshot struct {
-	Stats      TenantStats       `json:"stats"`
-	L1Entries  []CognitiveEntry  `json:"l1_entries"`
-	L2Entries  []CognitiveEntry  `json:"l2_entries"`
-	Tentative  []CognitiveEntry  `json:"tentative_entries"`
-	ExactFacts []ExactFact       `json:"exact_facts"`
-	Scratchpad []ScratchpadEntry `json:"scratchpad_entries"`
-	Ledger     []LedgerViewItem  `json:"ledger_events"`
-	Timeline   []SupersedeRecord `json:"timeline_records"`
+	Stats         TenantStats       `json:"stats"`
+	L1Entries     []CognitiveEntry  `json:"l1_entries"`
+	L2Entries     []CognitiveEntry  `json:"l2_entries"`
+	Tentative     []CognitiveEntry  `json:"tentative_entries"`
+	ExactFacts    []ExactFact       `json:"exact_facts"`
+	Scratchpad    []ScratchpadEntry `json:"scratchpad_entries"`
+	Ledger        []LedgerViewItem  `json:"ledger_events"`
+	Timeline      []SupersedeRecord `json:"timeline_records"`
+	ImmunityRules []ImmunityRule    `json:"immunity_rules"`
 }
 
 // UpdateEntryRequest updates content, entity, priority, L1/L2 tier, or EffectiveScopePolicy.
@@ -161,15 +162,22 @@ func (vm *TenantVM) Snapshot() TenantSnapshot {
 		timeline = append(timeline, vm.supersededHistory[i])
 	}
 
+	immOut := make([]ImmunityRule, 0, len(vm.immunityRules))
+	for _, r := range vm.immunityRules {
+		immOut = append(immOut, *r)
+	}
+	sort.Slice(immOut, func(i, j int) bool { return immOut[i].CreatedAtMs > immOut[j].CreatedAtMs })
+
 	return TenantSnapshot{
-		Stats:      stats,
-		L1Entries:  sortCog(vm.l1Entries),
-		L2Entries:  sortCog(vm.l2Entries),
-		Tentative:  sortCog(vm.tentative),
-		ExactFacts: facts,
-		Scratchpad: scratch,
-		Ledger:     ledgerItems,
-		Timeline:   timeline,
+		Stats:         stats,
+		L1Entries:     sortCog(vm.l1Entries),
+		L2Entries:     sortCog(vm.l2Entries),
+		Tentative:     sortCog(vm.tentative),
+		ExactFacts:    facts,
+		Scratchpad:    scratch,
+		Ledger:        ledgerItems,
+		Timeline:      timeline,
+		ImmunityRules: immOut,
 	}
 }
 

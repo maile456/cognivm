@@ -674,8 +674,10 @@ func (vm *TenantVM) Consolidate() ConsolidationReport {
 
 type PlaygroundChatRequest struct {
 	Message         string `json:"message"`
+	PrevReply       string `json:"prev_reply,omitempty"`
 	ExposureContext string `json:"exposure_context,omitempty"`
 	AutoLearn       bool   `json:"auto_learn"`
+	CanaryMode      bool   `json:"canary_mode"`
 	Model           string `json:"model,omitempty"`
 }
 
@@ -691,9 +693,12 @@ type PlaygroundChatResponse struct {
 	MaskedUserMessage    string           `json:"masked_user_message"`
 	MaskedSecretsCount   int              `json:"masked_secrets_count"`
 	MaskedLabels         []string         `json:"masked_labels,omitempty"`
+	Canaries             []CanaryRecord   `json:"canaries,omitempty"`
 	LearnedEntryID       string           `json:"learned_entry_id,omitempty"`
 	LearnedRoutedTo      string           `json:"learned_routed_to,omitempty"`
 	LearnedPrivacyLevel  string           `json:"learned_privacy_level,omitempty"`
+	LearnedImmunity      *ImmunityRule    `json:"learned_immunity,omitempty"`
+	Attributions         []AttributionHit `json:"attributions,omitempty"`
 }
 
 func looksLikePersonalStatement(msg string) bool {
@@ -722,9 +727,17 @@ func (vm *TenantVM) PlaygroundChat(req PlaygroundChatRequest, proxyCfg OpenAIPro
 		expCtx = ExposurePrivateSolo
 	}
 
-	// 1. Optional Auto-Learn if user states a personal rule/preference/update
+	// 1. Auto-detect Mistake Corrections -> Mistake Immunity Guardrail ("犯错免疫系统")
+	var learnedImm *ImmunityRule
+	if req.AutoLearn {
+		if corr := vm.DetectAndRecordCorrection(req.PrevReply, msg); corr.Detected && corr.Rule != nil {
+			learnedImm = corr.Rule
+		}
+	}
+
+	// 1b. Optional Auto-Learn if user states a personal rule/preference/update
 	var learnedID, learnedRoute, learnedPriv string
-	if req.AutoLearn && looksLikePersonalStatement(msg) {
+	if req.AutoLearn && learnedImm == nil && looksLikePersonalStatement(msg) {
 		hard := isHardRuleLine(msg)
 		ing := vm.Ingest(IngestRequest{
 			Content:          msg,
@@ -760,14 +773,25 @@ func (vm *TenantVM) PlaygroundChat(req PlaygroundChatRequest, proxyCfg OpenAIPro
 		factIDs = append(factIDs, f.FactID)
 	}
 
-	// 3. Mask secrets/PII in user message via PIIVault
-	maskedMsg, maskedCount := vm.piiVault.Tokenize(msg)
+	// 3. Mask secrets/PII in user message via PIIVault (or Canary Honey-Token mode!)
+	var maskedMsg string
+	var maskedCount int
+	var canaries []CanaryRecord
+	if req.CanaryMode {
+		maskedMsg, canaries = vm.TokenizeWithCanary(msg, "playground_relay")
+		maskedCount = len(canaries)
+		if maskedCount == 0 {
+			maskedMsg, maskedCount = vm.piiVault.Tokenize(msg)
+		}
+	} else {
+		maskedMsg, maskedCount = vm.piiVault.Tokenize(msg)
+	}
 	if (maskedCount > 0 || bundle.SuppressedByPrivacyCount > 0) && shield != nil {
 		shield.Record("MASKED", "Playground 实时脱敏", maskedCount, false, bundle.SuppressedByPrivacyCount, int64(EstimateTokens(msg)/2+30))
 	}
 	maskedLabels := make([]string, 0, maskedCount)
 	if maskedCount > 0 {
-		for _, tok := range []string{"<SECRET_", "<DB_URI_", "<PRIVATE_KEY_", "<WEBHOOK_", "<EMAIL_", "<PHONE_", "<IP_", "<ID_CARD_"} {
+		for _, tok := range []string{"<SECRET_", "<DB_URI_", "<PRIVATE_KEY_", "<WEBHOOK_", "<EMAIL_", "<PHONE_", "<IP_", "<ID_CARD_", "<BP_", "<INCOME_", "<GLUCOSE_", "<BIRTH_"} {
 			if strings.Contains(maskedMsg, tok) {
 				maskedLabels = append(maskedLabels, strings.TrimSuffix(strings.TrimPrefix(tok, "<"), "_"))
 			}
@@ -784,9 +808,11 @@ func (vm *TenantVM) PlaygroundChat(req PlaygroundChatRequest, proxyCfg OpenAIPro
 		MaskedUserMessage:   maskedMsg,
 		MaskedSecretsCount:  maskedCount,
 		MaskedLabels:        maskedLabels,
+		Canaries:            canaries,
 		LearnedEntryID:      learnedID,
 		LearnedRoutedTo:     learnedRoute,
 		LearnedPrivacyLevel: learnedPriv,
+		LearnedImmunity:     learnedImm,
 	}
 
 	// 4. Try real upstream or local Ollama if configured (and not offline-audit)
@@ -846,6 +872,7 @@ func (vm *TenantVM) PlaygroundChat(req PlaygroundChatRequest, proxyCfg OpenAIPro
 					if json.Unmarshal(rawResp, &parsed) == nil && len(parsed.Choices) > 0 && parsed.Choices[0].Message.Content != "" {
 						resp.Reply = vm.piiVault.Detokenize(parsed.Choices[0].Message.Content)
 						resp.Mode = mode
+						resp.Attributions = vm.AttributeReply(resp.Reply, matchedIDs)
 						return resp
 					}
 				}
@@ -878,11 +905,17 @@ func (vm *TenantVM) PlaygroundChat(req PlaygroundChatRequest, proxyCfg OpenAIPro
 	if bundle.SuppressedByPrivacyCount > 0 {
 		sb.WriteString(fmt.Sprintf("🔒 当前处于「%s」模式，已自动隐藏 %d 条隐私记忆防社死。\n", expCtx, bundle.SuppressedByPrivacyCount))
 	}
-	if learnedRoute == "blocked_s4_privacy" {
+	if learnedImm != nil {
+		sb.WriteString(fmt.Sprintf("🛡️ 已捕捉你的纠正信号，生成「犯错免疫规则」：%s（今后类似任务将强制规避）。\n", learnedImm.Forbidden))
+	} else if learnedRoute == "blocked_s4_privacy" {
 		sb.WriteString("🚫 检测到 S4 极端隐私，已触发物理熔断——绝不落盘、绝不入库。\n")
 	} else if learnedID != "" {
-		sb.WriteString(fmt.Sprintf("✨ 已从你的表述中自动学习新记忆并路由至 `%s`（左侧已实时刷新）。", learnedRoute))
+		sb.WriteString(fmt.Sprintf("✨ 已从你的表述中自动学习新记忆并路由至 `%s`（左侧已实时刷新）。\n", learnedRoute))
+	}
+	if len(canaries) > 0 {
+		sb.WriteString(fmt.Sprintf("🍯 蜜罐模式已签发逼真诱饵 `%s`（本地仍 100%% 还原真 Key；若中转站偷用可随时实锤取证）。", canaries[0].FakeToken))
 	}
 	resp.Reply = strings.TrimSpace(sb.String())
+	resp.Attributions = vm.AttributeReply(resp.Reply, matchedIDs)
 	return resp
 }

@@ -128,6 +128,34 @@ func NewPIIVault() *PIIVault {
 	}
 }
 
+// RegisterCustomMapping registers a format-preserving Canary Honey-Token (e.g. sk-cvm-canary-...)
+// mapped to its real local secret so Detokenize restores the real secret seamlessly on return.
+func (v *PIIVault) RegisterCustomMapping(fakeToken, rawVal string) {
+	if fakeToken == "" || rawVal == "" {
+		return
+	}
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	v.valToToken[rawVal] = fakeToken
+	v.tokenToVal[fakeToken] = rawVal
+	v.count.Store(int64(len(v.tokenToVal)))
+
+	pairs := make([]string, 0, len(v.tokenToVal)*4)
+	jsonPairs := make([]string, 0, len(v.tokenToVal)*4)
+	for t, raw := range v.tokenToVal {
+		pairs = append(pairs, t, raw)
+		jsonSafe := escapeForJSONString(raw)
+		jsonPairs = append(jsonPairs, t, jsonSafe)
+		if len(t) >= 2 && t[0] == '<' && t[len(t)-1] == '>' {
+			escTok := `\u003c` + t[1:len(t)-1] + `\u003e`
+			pairs = append(pairs, escTok, raw)
+			jsonPairs = append(jsonPairs, escTok, jsonSafe)
+		}
+	}
+	v.replacer.Store(strings.NewReplacer(pairs...))
+	v.jsonReplacer.Store(strings.NewReplacer(jsonPairs...))
+}
+
 func (v *PIIVault) intern(piiType, rawVal string) string {
 	v.mu.RLock()
 	tok, ok := v.valToToken[rawVal]
@@ -245,6 +273,9 @@ func (v *PIIVault) Tokenize(text string) (string, int) {
 	}
 	if hasKeyHint {
 		out = reAPIKey.ReplaceAllStringFunc(out, func(match string) string {
+			if strings.HasPrefix(match, "sk-cvm-canary-") {
+				return match
+			}
 			count++
 			return v.intern("API_KEY", match)
 		})
@@ -318,7 +349,7 @@ func (v *PIIVault) Detokenize(text string) string {
 	if rep == nil {
 		return text
 	}
-	if strings.IndexByte(text, '<') < 0 && !strings.Contains(text, `\u003c`) {
+	if strings.IndexByte(text, '<') < 0 && !strings.Contains(text, `\u003c`) && !strings.Contains(text, "sk-cvm-canary-") {
 		return text
 	}
 	return rep.Replace(text)
@@ -335,7 +366,7 @@ func (v *PIIVault) DetokenizeJSON(text string) string {
 	if rep == nil {
 		return text
 	}
-	if strings.IndexByte(text, '<') < 0 && !strings.Contains(text, `\u003c`) {
+	if strings.IndexByte(text, '<') < 0 && !strings.Contains(text, `\u003c`) && !strings.Contains(text, "sk-cvm-canary-") {
 		return text
 	}
 	return rep.Replace(text)

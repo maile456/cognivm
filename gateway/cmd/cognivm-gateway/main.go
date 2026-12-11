@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strconv"
 	"syscall"
 	"time"
 
@@ -43,6 +44,8 @@ func main() {
 	localFlag := flag.String("local", "", "Local private LLM URL for sensitive turns (e.g. http://127.0.0.1:11434/v1)")
 	dataFlag := flag.String("data", "", "Directory to persist local memory across restarts (default: ~/.cognivm/data)")
 	vaultFlag := flag.String("vault", "", "Directory for bidirectional Markdown/Git Vault mirror (default: ~/.cognivm/vault)")
+	autoVault := flag.Bool("auto-vault", false, "Enable background auto-polling sync for local Markdown Vault edits (every 5s)")
+	autoDreamMins := flag.Int("auto-dream-minutes", 0, "Optional background idle Dreaming interval in minutes (0 = manual only)")
 	noPersist := flag.Bool("no-persist", false, "Run purely in memory without WAL persistence")
 	baseModel := flag.String("base-model", "gemini-4-v1", "Default base LLM version")
 	l1Budget := flag.Int("l1-budget", 2000, "Default L1 Core Resident token budget")
@@ -401,6 +404,148 @@ func main() {
 		writeJSON(w, http.StatusOK, map[string]any{"ok": true, "record": rec})
 	})
 
+	// Point-in-Time Historical Snapshot Query
+	mux.HandleFunc("GET /v1/tenants/{tenant}/timeline/at", func(w http.ResponseWriter, r *http.Request) {
+		vm := engine.GetOrCreate(r.PathValue("tenant"))
+		ts, _ := strconv.ParseInt(r.URL.Query().Get("ts"), 10, 64)
+		writeJSON(w, http.StatusOK, vm.SnapshotAt(ts))
+	})
+
+	// Mistake Immunity System ("犯错免疫系统")
+	mux.HandleFunc("GET /v1/tenants/{tenant}/immunity", func(w http.ResponseWriter, r *http.Request) {
+		vm := engine.GetOrCreate(r.PathValue("tenant"))
+		writeJSON(w, http.StatusOK, map[string]any{"rules": vm.ListImmunityRules()})
+	})
+	mux.HandleFunc("POST /v1/tenants/{tenant}/immunity", func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Trigger   string `json:"trigger"`
+			Forbidden string `json:"forbidden"`
+			Preferred string `json:"preferred"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+			return
+		}
+		vm := engine.GetOrCreate(r.PathValue("tenant"))
+		writeJSON(w, http.StatusOK, vm.AddImmunityRule(req.Trigger, req.Forbidden, req.Preferred))
+	})
+	mux.HandleFunc("DELETE /v1/tenants/{tenant}/immunity/{id}", func(w http.ResponseWriter, r *http.Request) {
+		vm := engine.GetOrCreate(r.PathValue("tenant"))
+		writeJSON(w, http.StatusOK, map[string]bool{"deleted": vm.DeleteImmunityRule(r.PathValue("id"))})
+	})
+
+	// Memory Attribution ("Memory Blame")
+	mux.HandleFunc("POST /v1/tenants/{tenant}/blame", func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Reply        string   `json:"reply"`
+			CandidateIDs []string `json:"candidate_ids"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+			return
+		}
+		vm := engine.GetOrCreate(r.PathValue("tenant"))
+		writeJSON(w, http.StatusOK, map[string]any{"attributions": vm.AttributeReply(req.Reply, req.CandidateIDs)})
+	})
+
+	// App-Permission Capability Sandbox & Ephemeral Leases
+	mux.HandleFunc("GET /v1/tenants/{tenant}/capabilities", func(w http.ResponseWriter, r *http.Request) {
+		vm := engine.GetOrCreate(r.PathValue("tenant"))
+		writeJSON(w, http.StatusOK, map[string]any{"capabilities": vm.ListCapabilities()})
+	})
+	mux.HandleFunc("POST /v1/tenants/{tenant}/capabilities", func(w http.ResponseWriter, r *http.Request) {
+		var req cognivm.IssueCapabilityRequest
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+			return
+		}
+		vm := engine.GetOrCreate(r.PathValue("tenant"))
+		writeJSON(w, http.StatusOK, vm.IssueCapability(req))
+	})
+	mux.HandleFunc("DELETE /v1/tenants/{tenant}/capabilities/{token}", func(w http.ResponseWriter, r *http.Request) {
+		vm := engine.GetOrCreate(r.PathValue("tenant"))
+		writeJSON(w, http.StatusOK, map[string]bool{"revoked": vm.RevokeCapability(r.PathValue("token"))})
+	})
+	mux.HandleFunc("POST /v1/tenants/{tenant}/capabilities/{token}/recall", func(w http.ResponseWriter, r *http.Request) {
+		var req cognivm.RecallRequest
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+			return
+		}
+		vm := engine.GetOrCreate(r.PathValue("tenant"))
+		b, ok, errMsg := vm.RecallWithCapability(r.PathValue("token"), req)
+		if !ok {
+			writeJSON(w, http.StatusForbidden, map[string]string{"error": errMsg})
+			return
+		}
+		writeJSON(w, http.StatusOK, b)
+	})
+
+	// Canary Honey-Token Defense
+	mux.HandleFunc("GET /v1/tenants/{tenant}/canaries", func(w http.ResponseWriter, r *http.Request) {
+		vm := engine.GetOrCreate(r.PathValue("tenant"))
+		writeJSON(w, http.StatusOK, map[string]any{"canaries": vm.ListCanaries()})
+	})
+	mux.HandleFunc("POST /v1/tenants/{tenant}/canaries/tokenize", func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Text         string `json:"text"`
+			UpstreamHost string `json:"upstream_host"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+			return
+		}
+		vm := engine.GetOrCreate(r.PathValue("tenant"))
+		masked, issued := vm.TokenizeWithCanary(req.Text, req.UpstreamHost)
+		writeJSON(w, http.StatusOK, map[string]any{"masked": masked, "canaries": issued})
+	})
+	mux.HandleFunc("POST /v1/tenants/{tenant}/canaries/verify", func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			ProbeText string `json:"probe_text"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+			return
+		}
+		vm := engine.GetOrCreate(r.PathValue("tenant"))
+		writeJSON(w, http.StatusOK, vm.VerifyCanaryLeak(req.ProbeText))
+	})
+
+	// E2EE Zero-Knowledge Cross-Device Sync
+	mux.HandleFunc("POST /v1/tenants/{tenant}/sync/e2ee/export", func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Passphrase string `json:"passphrase"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+			return
+		}
+		vm := engine.GetOrCreate(r.PathValue("tenant"))
+		blob, err := vm.ExportEncryptedSyncBlob(req.Passphrase)
+		if err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+			return
+		}
+		writeJSON(w, http.StatusOK, blob)
+	})
+	mux.HandleFunc("POST /v1/tenants/{tenant}/sync/e2ee/import", func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Passphrase string               `json:"passphrase"`
+			Blob       cognivm.E2EESyncBlob `json:"blob"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+			return
+		}
+		vm := engine.GetOrCreate(r.PathValue("tenant"))
+		rep, err := vm.ImportEncryptedSyncBlob(req.Passphrase, req.Blob)
+		if err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+			return
+		}
+		writeJSON(w, http.StatusOK, rep)
+	})
+
 	mux.HandleFunc("POST /v1/tenants/{tenant}/playground/chat", func(w http.ResponseWriter, r *http.Request) {
 		var req cognivm.PlaygroundChatRequest
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
@@ -473,6 +618,44 @@ func main() {
 			}
 			mux.ServeHTTP(w, r)
 		})
+	}
+
+	// Optional Background Automations: Auto-Vault Sync & Idle Auto-Dreaming
+	bgCtx, bgCancel := context.WithCancel(context.Background())
+	defer bgCancel()
+	if *autoVault {
+		go func() {
+			ticker := time.NewTicker(5 * time.Second)
+			defer ticker.Stop()
+			for {
+				select {
+				case <-bgCtx.Done():
+					return
+				case <-ticker.C:
+					vm := engine.GetOrCreate("demo-user")
+					_, _ = vm.SyncFromVault(*vaultFlag)
+				}
+			}
+		}()
+	}
+	if *autoDreamMins > 0 {
+		go func() {
+			ticker := time.NewTicker(time.Duration(*autoDreamMins) * time.Minute)
+			defer ticker.Stop()
+			model := *localLLMModel
+			if model == "" {
+				model = *local7bModel
+			}
+			for {
+				select {
+				case <-bgCtx.Done():
+					return
+				case <-ticker.C:
+					vm := engine.GetOrCreate("demo-user")
+					vm.DreamConsolidate(*localLLMURL, model)
+				}
+			}
+		}()
 	}
 
 	srv := &http.Server{

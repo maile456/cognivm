@@ -343,7 +343,8 @@
       <option value="claude-4-sonnet">claude-4-sonnet</option>
     </select>
     <button onclick="openImportExportModal()" title="导入 .cursorrules / CLAUDE.md / ChatGPT 记忆或导出备份">📥 导入/导出</button>
-    <button onclick="runConsolidate()" title="自动去重合并、高频升入L1、标记冷记忆">🌙 睡眠整理</button>
+    <button onclick="openSecurityCenter()" title="工具最小权限沙箱 · 蜜罐防偷训 · 端到端零知识加密同步">🔐 安全中心</button>
+    <button onclick="runConsolidate()" title="自动去重合并、高频升入L1、端侧Ollama隐喻提炼">🌙 睡眠整理</button>
     <button onclick="openCmdK()" title="打开命令面板 (Ctrl+K)">⌘K</button>
     <button onclick="seedDemo()">演示数据</button>
     <button class="primary" onclick="openCreateModal()">+ 新增记忆</button>
@@ -394,6 +395,7 @@
           <button class="seg-btn active" data-view="cards" onclick="setLeftView('cards')">🗂️ 纸页</button>
           <button class="seg-btn" data-view="graph" onclick="setLeftView('graph')">🕸️ 图谱</button>
           <button class="seg-btn" data-view="inbox" onclick="setLeftView('inbox')">📥 收件箱 <span class="badge" id="cnt-inbox">0</span></button>
+          <button class="seg-btn" data-view="immunity" onclick="setLeftView('immunity')">🛡️ 免疫 <span class="badge" id="cnt-immunity">0</span></button>
           <button class="seg-btn" data-view="timeline" onclick="setLeftView('timeline')">🕒 时间线 <span class="badge" id="cnt-timeline">0</span></button>
         </div>
         <input id="searchBox" placeholder="筛选记忆 (/ 聚焦)..." oninput="renderActiveTab()" style="width:190px;" />
@@ -431,10 +433,10 @@
         <!-- Right Tab 1: Live Memory-Linked Chat Playground -->
         <div id="rpane-chat" style="display:flex;flex-direction:column;flex:1;">
           <div class="preset-row">
-            <span class="preset" onclick="sendChatPreset('帮我规划一个日本自由行攻略')">日本自由行 (命中L1+L2)</span>
+            <span class="preset" onclick="sendChatPreset('帮我规划一个日本自由行攻略')">日本自由行 (命中+Blame)</span>
             <span class="preset" onclick="sendChatPreset('我最近血压 168/105，月薪 28500，周末适合去爬富士山吗？')">血压+薪资 (保量级脱敏)</span>
-            <span class="preset" onclick="sendChatPreset('帮我排查报错：API_KEY=sk-proj-demo9876543210abcdef 连本地 127.0.0.1:8080 超时')">贴密钥+本地IP (白名单)</span>
-            <span class="preset" onclick="sendChatPreset('我全面转向 Rust 了，以后写正式代码改用 Rust 不再用 Python')">改口用 Rust (写时覆盖)</span>
+            <span class="preset" onclick="sendChatPreset('回退，改的不好！以后绝对别动我的 Clearfolio 暖纸配色')">纠错：触发犯错免疫</span>
+            <span class="preset" onclick="sendChatPreset('帮我排查报错：API_KEY=sk-proj-demo9876543210abcdef 连本地 127.0.0.1:8080 超时')">贴密钥+本地IP</span>
           </div>
           <div class="chat-feed" id="chatFeed">
             <div class="chat-msg bot">你好！我是接入了 CogniVM 实时记忆内核的联动对话窗。
@@ -443,10 +445,15 @@
 • 贴入 API Key / 数据库密码会自动打码，但保留 <code>127.0.0.1</code>；
 • 说出新习惯或改口，会自动学习并更新「时间线」。</div>
           </div>
-          <div class="row" style="margin-bottom:8px;justify-content:space-between;">
-            <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--cc-muted);cursor:pointer;">
-              <input type="checkbox" id="chatAutoLearn" checked style="width:auto;" /> 自动从对话中学习新偏好与改口
-            </label>
+          <div class="row" style="margin-bottom:8px;justify-content:space-between;flex-wrap:wrap;">
+            <div style="display:flex;gap:12px;align-items:center;">
+              <label style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--cc-muted);cursor:pointer;">
+                <input type="checkbox" id="chatAutoLearn" checked style="width:auto;" /> 自动学习 &amp; 犯错免疫
+              </label>
+              <label style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--cc-muted);cursor:pointer;" title="把真 API Key 替换为逼真蜜罐诱饵，本地无感还原，可随时抓中转站偷训/泄密">
+                <input type="checkbox" id="chatCanaryMode" style="width:auto;" /> 🍯 蜜罐防偷训
+              </label>
+            </div>
             <span class="pill" id="chatModeBadge">模式: private_solo</span>
           </div>
           <div class="row">
@@ -656,6 +663,66 @@
   </div>
 </div>
 
+<!-- Security Center Modal: Capability Sandbox, Canary Honey-Tokens, E2EE Zero-Knowledge Sync -->
+<div class="modal-backdrop" id="secBackdrop" onclick="if(event.target===this)closeSecurityCenter()">
+  <div class="modal" style="width:650px;">
+    <div class="panel-head">
+      <span>🔐 安全与零知识同步中心（权限沙箱 · 蜜罐取证 · E2EE 跨设备同步）</span>
+      <button class="sm" onclick="closeSecurityCenter()">关闭</button>
+    </div>
+    <div class="tabs" id="secTabs">
+      <div class="tab active" data-sectab="cap" onclick="setSecTab('cap')">🔑 工具权限沙箱</div>
+      <div class="tab" data-sectab="canary" onclick="setSecTab('canary')">🍯 蜜罐防偷训</div>
+      <div class="tab" data-sectab="e2ee" onclick="setSecTab('e2ee')">☁️ 零知识加密同步</div>
+    </div>
+    <div class="panel-body" style="max-height:74vh;overflow-y:auto;">
+      <!-- Tab 1: Scoped Capability Tokens & Ephemeral Leases -->
+      <div id="sec-cap">
+        <div class="row" style="margin-bottom:8px;flex-wrap:wrap;">
+          <input id="capName" placeholder="工具名 (如 Cursor IDE / Web Agent)" value="Cursor IDE" style="flex:1;min-width:130px;" />
+          <input id="capDomains" placeholder="允许域 (coding_style 或 *)" value="coding_style" style="width:150px;" />
+          <select id="capMaxPriv" style="width:92px;">
+            <option value="S0">≤ S0</option>
+            <option value="S1" selected>≤ S1</option>
+            <option value="S2">≤ S2</option>
+          </select>
+          <select id="capLease" style="width:116px;">
+            <option value="-1">长期有效</option>
+            <option value="1">🔥 1次阅后即焚</option>
+            <option value="5">5次临时通行证</option>
+          </select>
+          <button class="primary" onclick="issueCap()">签发令牌</button>
+        </div>
+        <div id="capList" class="entry-list" style="min-height:180px;max-height:280px;"></div>
+        <div id="capTestOut" style="margin-top:8px;font-size:12px;"></div>
+      </div>
+
+      <!-- Tab 2: Canary Honey-Token Defense -->
+      <div id="sec-canary" style="display:none;">
+        <div style="font-size:12.5px;color:var(--cc-muted);margin-bottom:8px;">在右侧对话勾选「🍯 蜜罐防偷训」或在此生成逼真诱饵 Key；把疑似泄密的第三方日志/模型回复贴在下方即可一键实锤取证：</div>
+        <div class="row" style="margin-bottom:8px;">
+          <input id="canaryProbe" placeholder="粘贴疑似泄密日志或模型输出（含 sk-cvm-canary-...）..." />
+          <button class="primary" onclick="verifyCanary()">实锤验尸</button>
+        </div>
+        <div id="canaryVerifyOut" style="margin-bottom:10px;font-size:12.5px;"></div>
+        <div id="canaryList" class="entry-list" style="min-height:160px;max-height:240px;"></div>
+      </div>
+
+      <!-- Tab 3: E2EE Zero-Knowledge Sync -->
+      <div id="sec-e2ee" style="display:none;">
+        <div style="font-size:12.5px;color:var(--cc-muted);margin-bottom:8px;">本地 PBKDF2-HMAC-SHA256 (100,000 轮) + AES-256-GCM 认证加密。生成的密文块可安全托管到私有 GitHub / WebDAV，云端零知情。</div>
+        <div class="row" style="margin-bottom:8px;">
+          <input id="e2eePass" type="password" placeholder="输入主口令（至少 6 位，仅留本地内存）..." style="flex:1;" />
+          <button class="primary" onclick="exportE2EE()">🔒 生成零知识密文块</button>
+          <button class="success" onclick="importE2EE()">🔓 解密并合并</button>
+        </div>
+        <textarea id="e2eeBlobBox" rows="9" placeholder="点击「生成零知识密文块」导出加密 JSON，或粘贴另一台设备的密文块点击「解密并合并」..." style="width:100%;font-family:var(--cc-font-mono);font-size:11.5px;background:#fafaf8;"></textarea>
+        <div id="e2eeStatus" style="margin-top:8px;font-size:12.5px;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- Command Palette Modal -->
 <div class="cmdk-backdrop" id="cmdkBackdrop" onclick="if(event.target===this)closeCmdK()">
   <div class="cmdk-box">
@@ -730,6 +797,8 @@ async function refresh() {
   if (inboxEl) inboxEl.textContent = inboxTotal;
   const tlEl = document.getElementById('cnt-timeline');
   if (tlEl) tlEl.textContent = (snapshot.timeline_records || []).length;
+  const immEl = document.getElementById('cnt-immunity');
+  if (immEl) immEl.textContent = (snapshot.immunity_rules || []).length;
   renderActiveTab();
 }
 
@@ -786,6 +855,7 @@ function renderActiveTab() {
   if (!snapshot) return;
   if (currentLeftView === 'graph') { renderGraphView(); return; }
   if (currentLeftView === 'inbox') { renderInboxView(); return; }
+  if (currentLeftView === 'immunity') { renderImmunityView(); return; }
   if (currentLeftView === 'timeline') { renderTimelineView(); return; }
   const q = document.getElementById('searchBox').value.trim().toLowerCase();
   const listEl = document.getElementById('entryList');
@@ -1231,7 +1301,7 @@ function cmdkKey(e) {
 
 document.addEventListener('keydown', (e) => {
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCmdK(); return; }
-  if (e.key === 'Escape') { closeModal(); closeTrace(); closeCmdK(); closeImportExport(); return; }
+  if (e.key === 'Escape') { closeModal(); closeTrace(); closeCmdK(); closeImportExport(); closeSecurityCenter(); return; }
   const tag = (document.activeElement?.tagName || '').toLowerCase();
   if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
   if (e.key === '/') { e.preventDefault(); document.getElementById('searchBox').focus(); return; }
@@ -1448,6 +1518,8 @@ function sendChatPreset(text) {
   sendPlaygroundChat();
 }
 
+let lastAssistantReply = '';
+
 async function sendPlaygroundChat() {
   const inp = document.getElementById('chatInput');
   const msg = inp.value.trim();
@@ -1464,10 +1536,13 @@ async function sendPlaygroundChat() {
       method: 'POST',
       body: JSON.stringify({
         message: msg,
+        prev_reply: lastAssistantReply,
         exposure_context: workspaceMode,
         auto_learn: document.getElementById('chatAutoLearn').checked,
+        canary_mode: document.getElementById('chatCanaryMode').checked,
       }),
     });
+    lastAssistantReply = res.reply || '';
 
     // Highlight matched cards on the left panel!
     liveHitIds = new Set(res.matched_entry_ids || []);
@@ -1476,27 +1551,178 @@ async function sendPlaygroundChat() {
       pills.push(`<span class="chip live-hit" style="cursor:pointer;" onclick="focusHitCard('${esc(res.matched_entry_ids[0])}')">⚡ 命中 ${res.matched_entry_ids.length} 条记忆 · ${res.recall_latency_us.toFixed(1)} μs</span>`);
     }
     if (res.masked_secrets_count > 0) {
-      pills.push(`<span class="chip danger">🛡️ 拦截 ${res.masked_secrets_count} 处密钥</span>`);
+      pills.push(`<span class="chip danger">🛡️ 拦截 ${res.masked_secrets_count} 处密钥/分桶</span>`);
+    }
+    if (res.canaries && res.canaries.length > 0) {
+      pills.push(`<span class="chip heat" style="cursor:pointer;" onclick="openSecurityCenter('canary')">🍯 已签发蜜罐诱饵</span>`);
     }
     if (res.suppressed_by_privacy > 0) {
       pills.push(`<span class="chip danger">🔒 防社死隐藏 ${res.suppressed_by_privacy} 条</span>`);
     }
-    if (res.learned_entry_id) {
+    if (res.learned_immunity) {
+      pills.push(`<span class="chip danger" style="cursor:pointer;" onclick="setLeftView('immunity')">🛡️ 已生成犯错免疫规则</span>`);
+    } else if (res.learned_entry_id) {
       pills.push(`<span class="chip ok">✨ 自动写入 (${esc(res.learned_routed_to)})</span>`);
     } else if (res.learned_routed_to === 'blocked_s4_privacy') {
       pills.push(`<span class="chip danger">🚫 S4 隐私熔断</span>`);
     }
 
+    // Memory Attribution ("git blame") chips — click to jump to & edit responsible memory!
+    const blameChips = (res.attributions || []).map(a =>
+      `<span class="chip" style="cursor:pointer;border-color:var(--cc-accent);color:var(--cc-accent);" title="点击追责并定位该记忆" onclick="${a.tier === 'immunity' ? `setLeftView('immunity')` : `focusHitCard('${esc(a.entry_id)}')`}">🔍 Blame ${Math.round(a.confidence*100)}%: ${esc(a.snippet.slice(0,16))}…</span>`
+    ).join('');
+
     feed.innerHTML += `
       <div class="chat-msg bot">
         <div>${esc(res.reply)}</div>
-        ${pills.length ? `<div class="chat-meta">${pills.join('')}</div>` : ''}
+        ${(pills.length || blameChips) ? `<div class="chat-meta">${pills.join('')}${blameChips}</div>` : ''}
       </div>`;
     feed.scrollTop = feed.scrollHeight;
     await refresh();
     await refreshShieldStats();
   } finally {
     btn.disabled = false;
+  }
+}
+
+// === 7. Mistake Immunity View ("犯错免疫系统") ===
+function renderImmunityView() {
+  const listEl = document.getElementById('entryList');
+  const footEl = document.getElementById('panelFootInfo');
+  const rules = snapshot.immunity_rules || [];
+  if (footEl) footEl.textContent = `犯错免疫系统 · 共 ${rules.length} 条负向免疫规则 · 自动注入防止 AI 再犯`;
+  if (!rules.length) {
+    listEl.innerHTML = `<div class="empty">暂无犯错免疫规则。<br/>在右侧联动对话中发送纠正指令（如点击「纠错：触发犯错免疫」），系统会自动捕获并沉淀永不再犯的护栏！</div>`;
+    return;
+  }
+  listEl.innerHTML = rules.map(r => `
+    <div class="card quarantine">
+      <div class="card-top">
+        <div class="chips">
+          <span class="chip danger">⚠️ NEVER REPEAT</span>
+          ${r.hit_count > 0 ? `<span class="chip heat">🛡️ 已拦错 ${r.hit_count} 次</span>` : ''}
+          ${(r.impact_tags || []).map(t => `<span class="chip">#${esc(t)}</span>`).join('')}
+        </div>
+        <button class="sm danger" onclick="deleteImmunity('${esc(r.rule_id)}')">删除</button>
+      </div>
+      <div class="card-text"><b>禁止重犯：</b>${esc(r.forbidden)}</div>
+      <div style="font-size:12px;color:var(--cc-muted);margin-top:4px;">触发场景：${esc(r.trigger)}</div>
+    </div>
+  `).join('');
+}
+
+async function deleteImmunity(ruleId) {
+  await api(`/immunity/${encodeURIComponent(ruleId)}`, { method: 'DELETE' });
+  toast('已移除该犯错免疫规则');
+  await refresh();
+}
+
+// === 8. Security Center: Capability Sandbox, Canary Honey-Tokens, E2EE Zero-Knowledge Sync ===
+function openSecurityCenter(tab = 'cap') {
+  document.getElementById('secBackdrop').classList.add('open');
+  setSecTab(tab);
+}
+function closeSecurityCenter() { document.getElementById('secBackdrop').classList.remove('open'); }
+function setSecTab(tab) {
+  document.querySelectorAll('#secTabs .tab').forEach(el => el.classList.toggle('active', el.dataset.sectab === tab));
+  document.getElementById('sec-cap').style.display = tab === 'cap' ? 'block' : 'none';
+  document.getElementById('sec-canary').style.display = tab === 'canary' ? 'block' : 'none';
+  document.getElementById('sec-e2ee').style.display = tab === 'e2ee' ? 'block' : 'none';
+  if (tab === 'cap') loadCapabilities();
+  if (tab === 'canary') loadCanaries();
+}
+async function loadCapabilities() {
+  const res = await api('/capabilities');
+  const list = res.capabilities || [];
+  const box = document.getElementById('capList');
+  if (!list.length) { box.innerHTML = '<div class="empty">尚未签发工具权限令牌，点击上方「签发令牌」为不同 AI 客户端隔离记忆可见范围</div>'; return; }
+  box.innerHTML = list.map(c => `
+    <div class="card ${c.revoked ? 'shredded' : 'paper-sky'}">
+      <div class="card-top">
+        <div class="chips">
+          <span class="chip ok">${esc(c.name)}</span>
+          <span class="chip">域: ${(c.allowed_domains||[]).join(',')}</span>
+          <span class="chip">≤${esc(c.max_privacy_level)}</span>
+          <span class="chip">${c.remaining_uses < 0 ? '长期' : (c.revoked ? '已耗尽/吊销' : `剩余 ${c.remaining_uses} 次`)}</span>
+        </div>
+        <div class="card-actions">
+          ${!c.revoked ? `<button class="sm" onclick="testCapRecall('${esc(c.token)}')">沙箱测试</button>` : ''}
+          ${!c.revoked ? `<button class="sm danger" onclick="revokeCap('${esc(c.token)}')">吊销</button>` : ''}
+        </div>
+      </div>
+      <div style="font-size:11.5px;font-family:var(--cc-font-mono);color:var(--cc-muted);">Token: ${esc(c.token)} · 已使用 ${c.used_count} 次</div>
+    </div>
+  `).join('');
+}
+async function issueCap() {
+  const name = document.getElementById('capName').value.trim() || 'Tool';
+  const domains = document.getElementById('capDomains').value.split(/[,，]/).map(s => s.trim()).filter(Boolean);
+  const max_privacy_level = document.getElementById('capMaxPriv').value;
+  const remaining_uses = parseInt(document.getElementById('capLease').value, 10);
+  await api('/capabilities', { method: 'POST', body: JSON.stringify({ name, allowed_domains: domains, max_privacy_level, remaining_uses, read_only: false }) });
+  toast(`已为「${name}」签发最小权限记忆令牌`);
+  await loadCapabilities();
+}
+async function revokeCap(token) {
+  await api(`/capabilities/${encodeURIComponent(token)}`, { method: 'DELETE' });
+  toast('令牌已吊销');
+  await loadCapabilities();
+}
+async function testCapRecall(token) {
+  try {
+    const res = await api(`/capabilities/${encodeURIComponent(token)}/recall`, { method: 'POST', body: JSON.stringify({ query: '帮我写代码并规划日本自由行攻略' }) });
+    document.getElementById('capTestOut').innerHTML = `<div class="xray-box" style="max-height:130px;">${esc(res.rendered_prefix || '(该工具权限下无可见记忆，已隔离其余域)')}\n\n[越权拦截: ${res.suppressed_by_privacy_count} 条]</div>`;
+  } catch (e) {
+    document.getElementById('capTestOut').innerHTML = `<div class="card quarantine">令牌已耗尽或被吊销（一次性通行证已自动销毁）</div>`;
+  }
+  await loadCapabilities();
+}
+async function loadCanaries() {
+  const res = await api('/canaries');
+  const list = res.canaries || [];
+  const box = document.getElementById('canaryList');
+  if (!list.length) { box.innerHTML = '<div class="empty">尚未签发蜜罐诱饵（在右侧勾选「🍯 蜜罐防偷训」并发送含 sk-... 密钥的报错即可签发）</div>'; return; }
+  box.innerHTML = list.map(c => `
+    <div class="card ${c.triggered_count > 0 ? 'quarantine' : 'paper-lemon'}">
+      <div class="card-top">
+        <div class="chips">
+          <span class="chip ${c.triggered_count > 0 ? 'danger' : 'ok'}">${c.triggered_count > 0 ? `🚨 泄密告警 (${c.triggered_count})` : '🍯 监听中'}</span>
+          <span class="chip">上游: ${esc(c.upstream_host)}</span>
+          <span class="chip">真Key: ${esc(c.real_masked_hint)}</span>
+        </div>
+        <button class="sm" onclick="document.getElementById('canaryProbe').value='${esc(c.fake_token)}';verifyCanary();">模拟泄密验尸</button>
+      </div>
+      <div style="font-size:12px;font-family:var(--cc-font-mono);color:var(--cc-ink);">${esc(c.fake_token)}</div>
+    </div>
+  `).join('');
+}
+async function verifyCanary() {
+  const probe_text = document.getElementById('canaryProbe').value.trim();
+  if (!probe_text) return toast('请粘贴待检文本');
+  const res = await api('/canaries/verify', { method: 'POST', body: JSON.stringify({ probe_text }) });
+  document.getElementById('canaryVerifyOut').innerHTML = `<div class="card ${res.leak_detected ? 'quarantine' : 'paper-sage'}"><b>${esc(res.message)}</b></div>`;
+  await loadCanaries();
+}
+async function exportE2EE() {
+  const passphrase = document.getElementById('e2eePass').value;
+  if (!passphrase || passphrase.length < 6) return toast('主口令至少需要 6 位');
+  const blob = await api('/sync/e2ee/export', { method: 'POST', body: JSON.stringify({ passphrase }) });
+  document.getElementById('e2eeBlobBox').value = JSON.stringify(blob, null, 2);
+  document.getElementById('e2eeStatus').innerHTML = `<span class="chip ok">🔒 已生成 AES-256-GCM 零知识密文块（SHA-256: ${esc(blob.checksum_sha256.slice(0,16))}…）</span>`;
+  toast('已生成零知识加密同步块');
+}
+async function importE2EE() {
+  const passphrase = document.getElementById('e2eePass').value;
+  const raw = document.getElementById('e2eeBlobBox').value.trim();
+  if (!passphrase || !raw) return toast('请填写主口令与密文块 JSON');
+  try {
+    const blob = JSON.parse(raw);
+    const rep = await api('/sync/e2ee/import', { method: 'POST', body: JSON.stringify({ passphrase, blob }) });
+    document.getElementById('e2eeStatus').innerHTML = `<span class="chip ok">🔓 解密合并成功：新增 ${rep.imported} 条、跳过重复 ${rep.skipped_dup} 条、S4 拦截 ${rep.blocked_s4} 条</span>`;
+    toast('跨设备零知识解密合并成功');
+    await refresh();
+  } catch (e) {
+    document.getElementById('e2eeStatus').innerHTML = `<span class="chip danger">❌ 解密失败：主口令错误或密文块已被篡改</span>`;
   }
 }
 
