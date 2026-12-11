@@ -34,11 +34,82 @@
     --cc-font-serif: "Libre Caslon Display", "Songti SC", SimSun, serif;
     --cc-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   }
+  /* Warm Espresso Night Study Theme (restrained, zero harsh black/neon) */
+  [data-style="clearfolio"][data-theme="espresso"] {
+    color-scheme: dark;
+    --cc-bg: #151311;
+    --cc-surface: #1e1b18;
+    --cc-surface-subtle: #282420;
+    --cc-ink: #f3efe8;
+    --cc-muted: #a69f95;
+    --cc-line: #322d28;
+    --cc-control-border: #464039;
+    --cc-accent: #52b093;
+    --cc-on-accent: #12100e;
+    --cc-accent-soft: #1b2f29;
+    --cc-paper-rose: #2c1e26;
+    --cc-paper-sage: #1b2a21;
+    --cc-paper-sky: #1a2730;
+    --cc-paper-lemon: #2d291a;
+    --cc-danger: #e27882;
+    --cc-focus: #52b093;
+    --cc-shadow-menu: 0 16px 40px rgba(0, 0, 0, 0.45);
+  }
+  [data-theme="espresso"] header { background: rgb(26 23 20 / 88%); }
+  [data-theme="espresso"] .panel-head,
+  [data-theme="espresso"] .panel-foot,
+  [data-theme="espresso"] .tabs,
+  [data-theme="espresso"] .xray-box,
+  [data-theme="espresso"] .pipe-strip,
+  [data-theme="espresso"] .chat-feed,
+  [data-theme="espresso"] .graph-stage { background: #191614 !important; }
+  [data-theme="espresso"] #shieldBanner { background: #1b2f29 !important; border-color: #2b4d42 !important; color: #e8f4ef !important; }
+  [data-theme="espresso"] #shieldBanner strong { color: #6ad1b1 !important; }
+  [data-theme="espresso"] #shieldLastEvent { color: #a69f95 !important; }
+  [data-theme="espresso"] .mode-pills { background: rgba(0,0,0,0.28); border-color: #2b4d42; }
+  [data-theme="espresso"] .card.quarantine { background: #2d1c1f; border-color: #543137; }
+  [data-theme="espresso"] .chip { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.1); color: var(--cc-muted); }
+  [data-theme="espresso"] .q-toggle { background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.12); color: var(--cc-ink); }
+  [data-theme="espresso"] .conflict-bridge { background: #221f1c; border-color: #36312b; }
+  [data-theme="espresso"] .conflict-sol { background: #1b2a21; border-color: #2d4c39; color: #a7e3be; }
+  [data-theme="espresso"] .add-ghost { background: #1b1815; }
+  [data-theme="espresso"] button.primary { background: #f3efe8; color: #151311; border-color: #f3efe8; }
+  [data-theme="espresso"] button.primary:hover { background: #e0dad0; }
+
+  /* Subtle Warm Paper Texture & Spring Micro-Motion */
   * { box-sizing: border-box; }
   body {
     margin: 0; background: var(--cc-bg); color: var(--cc-ink);
+    background-image: radial-gradient(rgba(28,25,23,0.028) 1px, transparent 0);
+    background-size: 20px 20px;
     font-family: var(--cc-font-sans); font-size: 14px; line-height: 1.6;
     -webkit-font-smoothing: antialiased;
+    transition: background-color 220ms ease, color 220ms ease;
+  }
+  @keyframes paperIn {
+    0% { opacity: 0; transform: translateY(6px) scale(0.992); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes radarBloom {
+    0% { opacity: 0; transform: scale(0.72); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+  .card, .chat-msg, .conflict-bridge, .conflict-sol { animation: paperIn 210ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .radar-poly { transform-origin: 118px 112px; animation: radarBloom 420ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+  /* Guided Auto-Tour Floating Caption */
+  .tour-caption {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    background: var(--cc-ink); color: var(--cc-bg);
+    padding: 10px 18px; border-radius: 999px; font-size: 13px; font-weight: 500;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.22); z-index: 90;
+    display: none; align-items: center; gap: 10px; max-width: 90vw;
+    animation: paperIn 200ms ease both;
+  }
+  .tour-caption.show { display: flex; }
+  .tour-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--cc-accent); flex-shrink: 0; }
+  @media (prefers-reduced-motion: reduce) {
+    .card, .chat-msg, .conflict-bridge, .conflict-sol, .radar-poly { animation: none !important; }
   }
   :focus-visible { outline: 2px solid var(--cc-focus); outline-offset: 2px; }
 
@@ -396,6 +467,9 @@
     <button onclick="openSecurityCenter()" title="工具最小权限沙箱 · 蜜罐防偷训 · 端到端零知识加密同步">🔐 安全中心</button>
     <button onclick="runConsolidate()" title="自动去重合并、高频升入L1、端侧Ollama隐喻提炼">🌙 睡眠整理</button>
     <button onclick="openCmdK()" title="打开命令面板 (Ctrl+K)">⌘K</button>
+    <button id="btnAutoTour" onclick="toggleAutoTour()" title="一键 30 秒自动巡演全部核心能力（答辩/展示神器）">▶ 巡演</button>
+    <button id="btnSound" onclick="toggleSound()" title="切换极简 Web Audio 声学反馈">🔊</button>
+    <button id="btnTheme" onclick="toggleTheme()" title="切换 Clearfolio 暖纸 / 深夜书房主题">🌙</button>
     <button onclick="seedDemo()">演示数据</button>
     <button class="primary" onclick="openCreateModal()">+ 新增记忆</button>
   </div>
@@ -794,6 +868,7 @@
   </div>
 </div>
 
+<div class="tour-caption" id="tourCaption"><span class="tour-dot"></span><span id="tourText"></span></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -1789,7 +1864,155 @@ function animatePipeline(res) {
   const maskTxt = (res.canaries && res.canaries.length) ? `🍯 蜜罐 ${res.canaries.length}` : (maskCnt > 0 ? `打码 ${maskCnt} 处` : '无敏感词');
   setTimeout(() => setStep('ps-4', maskCls, maskTxt), 340);
   setTimeout(() => setStep('ps-5', 'ok', maskCnt > 0 ? '100% 还原' : '直出完成'), 450);
+  if (res.learned_routed_to === 'blocked_s4_privacy') sfx.lock();
+  else if (maskCnt > 0) sfx.shield();
+  else sfx.success();
 }
+
+// === 10. Sensory Polish: Web Audio SFX, Odometer, Warm Espresso Theme, Guided Auto-Tour ===
+let soundOn = true;
+try { if (localStorage.getItem('cognivm_sfx') === '0') soundOn = false; } catch {}
+let _audioCtx = null;
+function playTone(freq, dur, type = 'sine', vol = 0.04, delay = 0) {
+  if (!soundOn) return;
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    if (!_audioCtx) _audioCtx = new Ctx();
+    if (_audioCtx.state === 'suspended') _audioCtx.resume();
+    const t0 = _audioCtx.currentTime + delay;
+    const osc = _audioCtx.createOscillator();
+    const gain = _audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t0);
+    gain.gain.setValueAtTime(0.0001, t0);
+    gain.gain.exponentialRampToValueAtTime(vol, t0 + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(gain);
+    gain.connect(_audioCtx.destination);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.02);
+  } catch {}
+}
+const sfx = {
+  tap:     () => playTone(520, 0.055, 'sine', 0.022),
+  shield:  () => { playTone(587.3, 0.09, 'triangle', 0.045, 0); playTone(880, 0.14, 'sine', 0.04, 0.075); },
+  success: () => { playTone(523.2, 0.09, 'sine', 0.038, 0); playTone(659.2, 0.11, 'sine', 0.038, 0.07); playTone(783.9, 0.16, 'sine', 0.035, 0.14); },
+  lock:    () => { playTone(240, 0.12, 'triangle', 0.045, 0); playTone(180, 0.16, 'sine', 0.04, 0.09); },
+};
+
+function updateSoundBtn() {
+  const b = document.getElementById('btnSound');
+  if (b) b.textContent = soundOn ? '🔊' : '🔇';
+}
+function toggleSound() {
+  soundOn = !soundOn;
+  try { localStorage.setItem('cognivm_sfx', soundOn ? '1' : '0'); } catch {}
+  updateSoundBtn();
+  if (soundOn) sfx.tap();
+  toast(soundOn ? '已开启极简声学反馈' : '已静音');
+}
+
+function applyTheme(theme) {
+  const root = document.documentElement;
+  if (theme === 'espresso') root.setAttribute('data-theme', 'espresso');
+  else root.removeAttribute('data-theme');
+  const b = document.getElementById('btnTheme');
+  if (b) b.textContent = theme === 'espresso' ? '☀️' : '🌙';
+}
+function toggleTheme() {
+  const isDark = document.documentElement.getAttribute('data-theme') === 'espresso';
+  const next = isDark ? 'paper' : 'espresso';
+  applyTheme(next);
+  try { localStorage.setItem('cognivm_theme', next); } catch {}
+  sfx.tap();
+  toast(next === 'espresso' ? '已切换至深夜书房主题 (Warm Espresso)' : '已切换至 Clearfolio 暖纸主题');
+}
+
+function animateNum(el, target) {
+  if (!el) return;
+  const from = parseInt((el.dataset.val || el.textContent || '0').replace(/[^\d]/g, ''), 10) || 0;
+  el.dataset.val = String(target);
+  if (from === target) { el.textContent = target.toLocaleString(); return; }
+  const start = performance.now();
+  const dur = 420;
+  const tick = (now) => {
+    const p = Math.min(1, (now - start) / dur);
+    const ease = 1 - Math.pow(1 - p, 3);
+    el.textContent = Math.round(from + (target - from) * ease).toLocaleString();
+    if (p < 1) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
+// Guided 30-second Auto-Tour for Demos & Thesis Defense
+let tourRunning = false;
+let tourAbort = false;
+function showTourCaption(text) {
+  const box = document.getElementById('tourCaption');
+  const txt = document.getElementById('tourText');
+  if (!box || !txt) return;
+  if (!text) { box.classList.remove('show'); return; }
+  txt.textContent = text;
+  box.classList.add('show');
+}
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+async function toggleAutoTour() {
+  const btn = document.getElementById('btnAutoTour');
+  if (tourRunning) {
+    tourAbort = true;
+    tourRunning = false;
+    showTourCaption('');
+    if (btn) btn.textContent = '▶ 巡演';
+    return;
+  }
+  tourRunning = true;
+  tourAbort = false;
+  if (btn) btn.textContent = '⏹ 停止';
+  try {
+    setRightTab('chat');
+    setLeftView('cards');
+    setTab('l1');
+    showTourCaption('① 实时防泄密 + 保量级脱敏：发送含血压 168/105、真密钥与 127.0.0.1 的请求…');
+    document.getElementById('chatInput').value = '帮我规划日本自由行，我最近血压 168/105，顺便查一下 KEY=sk-proj-tour9876543210abcdef 连 127.0.0.1:8080';
+    await sendPlaygroundChat();
+    if (tourAbort) return;
+    await sleep(3400);
+
+    showTourCaption('② 认知大脑：展开 5 维跨域元心智雷达图，并用约束求解器消解「我过敏 vs 女朋友爱吃海鲜」冲突…');
+    setLeftView('brain');
+    await sleep(900);
+    if (tourAbort) return;
+    await runConstraintSolve();
+    sfx.success();
+    await sleep(3400);
+
+    showTourCaption('③ 记忆体检 & 单元测试：自动载入并运行全部记忆回归断言…');
+    await seedAssertionsUI();
+    sfx.success();
+    await sleep(3200);
+    if (tourAbort) return;
+
+    showTourCaption('④ 交互式记忆图谱：支持拖拽节点、滚轮缩放与悬停 2-Hop 链路高亮');
+    setLeftView('graph');
+    sfx.tap();
+    await sleep(3000);
+
+    showTourCaption('✨ 巡演完成！你可以直接悬停图谱节点、切换深夜书房主题，或按 Ctrl+K 探索全部能力');
+    await sleep(3200);
+  } finally {
+    tourRunning = false;
+    showTourCaption('');
+    if (btn) btn.textContent = '▶ 巡演';
+  }
+}
+
+// Initialize saved theme & sound state
+try {
+  const savedTheme = localStorage.getItem('cognivm_theme');
+  if (savedTheme === 'espresso') applyTheme('espresso');
+} catch {}
+updateSoundBtn();
 
 // === 7. Mistake Immunity View ("犯错免疫系统") ===
 function renderImmunityView() {
@@ -1863,7 +2086,7 @@ function buildCognitiveRadarSVG(schemas) {
   const poly = dataPts.map(p => p.map(v => v.toFixed(1)).join(',')).join(' ');
   const dots = dataPts.map(p => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.6" fill="#2b6b59" stroke="#ffffff" stroke-width="1.5" />`).join('');
 
-  return `<svg class="radar-svg" viewBox="0 0 236 222">${grid}${spokes}<polygon points="${poly}" fill="rgba(43,107,89,0.20)" stroke="#2b6b59" stroke-width="2" />${dots}${labels}</svg>`;
+  return `<svg class="radar-svg" viewBox="0 0 236 222">${grid}${spokes}<g class="radar-poly"><polygon points="${poly}" fill="rgba(43,107,89,0.22)" stroke="var(--cc-accent)" stroke-width="2" />${dots}</g>${labels}</svg>`;
 }
 
 async function renderBrainView() {
@@ -2305,8 +2528,8 @@ async function refreshShieldStats() {
     if (!r.ok) return;
     const s = await r.json();
     const totalBlocked = (s.secrets_blocked_today || 0) + (s.private_turns_hijacked || 0);
-    document.getElementById('shieldBlocked').textContent = totalBlocked.toLocaleString();
-    document.getElementById('shieldTokens').textContent = (s.tokens_saved_total || 0).toLocaleString();
+    animateNum(document.getElementById('shieldBlocked'), totalBlocked);
+    animateNum(document.getElementById('shieldTokens'), s.tokens_saved_total || 0);
     if (s.recent_events && s.recent_events.length > 0) {
       const last = s.recent_events[s.recent_events.length - 1];
       document.getElementById('shieldLastEvent').textContent = `最近挡枪: [${last.action}] ${last.detail}`;
