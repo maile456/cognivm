@@ -219,8 +219,9 @@ func (vm *TenantVM) UpdateEntry(entryID string, req UpdateEntryRequest) (*Cognit
 			return nil, false
 		}
 		if newContent != entry.Content {
+			oldContent := entry.Content
 			entry.Revisions = append(entry.Revisions, EntryRevision{
-				Content:  entry.Content,
+				Content:  oldContent,
 				EditedAt: time.Now().UnixMilli(),
 				Reason:   "控制台手动编辑",
 			})
@@ -234,6 +235,12 @@ func (vm *TenantVM) UpdateEntry(entryID string, req UpdateEntryRequest) (*Cognit
 				NewContent:  newContent,
 				Reason:      "手动编辑修订",
 			})
+			if vm.wal != nil {
+				vm.wal.Append(vm.tenantID, "update_content", map[string]string{
+					"old_content": oldContent,
+					"new_content": newContent,
+				})
+			}
 		}
 		entry.Content = newContent
 		entry.TokenCount = EstimateTokens(entry.Content)
@@ -339,11 +346,66 @@ func (vm *TenantVM) DeleteEntry(entryID string) bool {
 			for _, eid := range target.SourceEventIDs {
 				vm.ledger.CryptoShred(eid)
 			}
+			if vm.wal != nil && target.Content != "" {
+				vm.wal.Append(vm.tenantID, "delete_content", map[string]string{"content": target.Content})
+			}
 		}
 		vm.recompileDirtyLocked()
 		vm.invalidateViewCacheLocked()
 	}
 	return removed
+}
+
+func (vm *TenantVM) deleteByContentLockedReplay(content string) {
+	vm.mu.Lock()
+	defer vm.mu.Unlock()
+	for id, e := range vm.l1Entries {
+		if e.Content == content {
+			delete(vm.l1Entries, id)
+			vm.markPageDirtyLocked("l1_core::user:self")
+		}
+	}
+	for id, e := range vm.l2Entries {
+		if e.Content == content {
+			delete(vm.l2Entries, id)
+			for _, tag := range e.ImpactTags {
+				vm.markPageDirtyLocked(l2PageID(e.Scope.EntityID, tag))
+			}
+		}
+	}
+	for id, e := range vm.tentative {
+		if e.Content == content {
+			delete(vm.tentative, id)
+		}
+	}
+	vm.recompileDirtyLocked()
+	vm.invalidateViewCacheLocked()
+}
+
+func (vm *TenantVM) updateByContentLockedReplay(oldContent, newContent string) {
+	vm.mu.Lock()
+	defer vm.mu.Unlock()
+	updatePool := func(pool map[string]*CognitiveEntry, isL1 bool) {
+		for _, e := range pool {
+			if e.Content == oldContent {
+				e.Content = newContent
+				e.TokenCount = EstimateTokens(newContent)
+				e.ImpactMask, e.ImpactTags = ExtractImpacts(newContent)
+				if isL1 {
+					vm.markPageDirtyLocked("l1_core::user:self")
+				} else {
+					for _, tag := range e.ImpactTags {
+						vm.markPageDirtyLocked(l2PageID(e.Scope.EntityID, tag))
+					}
+				}
+			}
+		}
+	}
+	updatePool(vm.l1Entries, true)
+	updatePool(vm.l2Entries, false)
+	updatePool(vm.tentative, false)
+	vm.recompileDirtyLocked()
+	vm.invalidateViewCacheLocked()
 }
 
 // ConfirmHypothesis promotes or rejects a Tentative hypothesis via Grounded External Feedback.

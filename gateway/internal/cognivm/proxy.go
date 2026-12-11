@@ -26,6 +26,7 @@ type OpenAIProxyConfig struct {
 	Local7B       *Local7BConfig
 	OfflineAudit  bool // Zero-outbound trust verification mode: logs masked diff and NEVER dials any remote host
 	ShowDiff      bool // Print redacted before/after masking diff lines in terminal on every masked turn
+	CanaryMode    bool // Format-preserving Canary Honey-Token mode for detecting relay/upstream key leaks
 }
 
 // Metadata keys that must NEVER be tokenized when recursively walking request JSON trees.
@@ -183,6 +184,60 @@ func tokenizeJSONValue(v any, vault *PIIVault) (any, int) {
 	}
 }
 
+func extractPreviousAssistantMessage(reqMap map[string]any) string {
+	rawMsgs, ok := reqMap["messages"].([]any)
+	if !ok {
+		return ""
+	}
+	for i := len(rawMsgs) - 1; i >= 0; i-- {
+		if m, ok := rawMsgs[i].(map[string]any); ok {
+			if role, _ := m["role"].(string); role == "assistant" {
+				if s := extractTextContent(m["content"]); s != "" {
+					return s
+				}
+			}
+		}
+	}
+	return ""
+}
+
+func tokenizeJSONValueWithCanary(v any, vm *TenantVM, upstreamHost string) (any, int) {
+	if vm == nil {
+		return v, 0
+	}
+	switch val := v.(type) {
+	case string:
+		out, issued := vm.TokenizeWithCanary(val, upstreamHost)
+		return out, len(issued)
+	case []any:
+		total := 0
+		for i, item := range val {
+			san, n := tokenizeJSONValueWithCanary(item, vm, upstreamHost)
+			val[i] = san
+			total += n
+		}
+		return val, total
+	case map[string]any:
+		total := 0
+		for k, item := range val {
+			if _, skip := skipTokenizeKeys[k]; skip {
+				continue
+			}
+			if k == "data" || k == "url" {
+				if s, ok := item.(string); ok && strings.HasPrefix(s, "data:image/") {
+					continue
+				}
+			}
+			san, n := tokenizeJSONValueWithCanary(item, vm, upstreamHost)
+			val[k] = san
+			total += n
+		}
+		return val, total
+	default:
+		return v, 0
+	}
+}
+
 // isBlockedSSRFTarget rejects cloud instance metadata endpoints (e.g. 169.254.169.254)
 // and non-HTTP(S) schemes when a client supplies an override upstream URL.
 func isBlockedSSRFTarget(rawURL string) bool {
@@ -293,16 +348,37 @@ func NewMultiProtocolProxyHandler(engine *MultiTenantEngine, cfg OpenAIProxyConf
 		var ingestRes IngestResponse
 		var recallBundle RecallBundle
 
+		capToken := strings.TrimSpace(r.Header.Get("X-CogniVM-Cap"))
+
 		if latestUserMsg != "" {
+			// Auto-capture Mistake Immunity guardrails on live proxy corrections
+			prevAsst := extractPreviousAssistantMessage(reqMap)
+			if corr := vm.DetectAndRecordCorrection(prevAsst, latestUserMsg); corr.Detected && corr.Rule != nil {
+				w.Header().Set("X-CogniVM-Immunity-Captured", corr.Rule.RuleID)
+			}
+
 			ingestRes = vm.Ingest(IngestRequest{
 				Content:   latestUserMsg,
 				SessionID: "proxy:" + strings.TrimPrefix(endpoint, "/"),
 				TrustTier: TrustUserDirect,
 			})
-			recallBundle = vm.Recall(RecallRequest{
-				Query:           latestUserMsg,
-				ExposureContext: exposureCtx,
-			})
+			if capToken != "" {
+				b, ok, errMsg := vm.RecallWithCapability(capToken, RecallRequest{
+					Query:           latestUserMsg,
+					ExposureContext: exposureCtx,
+				})
+				if !ok {
+					http.Error(w, fmt.Sprintf(`{"error":%q}`, errMsg), http.StatusForbidden)
+					return
+				}
+				recallBundle = b
+				w.Header().Set("X-CogniVM-Capability-Enforced", "true")
+			} else {
+				recallBundle = vm.Recall(RecallRequest{
+					Query:           latestUserMsg,
+					ExposureContext: exposureCtx,
+				})
+			}
 		}
 
 		privLevel := PrivacyS0
@@ -342,11 +418,20 @@ func NewMultiProtocolProxyHandler(engine *MultiTenantEngine, cfg OpenAIProxyConf
 
 		// Recursive Secret/PII Vault Tokenization across the ENTIRE request payload
 		piiMaskEnabled := !routedToLocal && !strings.EqualFold(r.Header.Get("X-CogniVM-PII-Mask"), "false")
+		canaryEnabled := cfg.CanaryMode || strings.EqualFold(r.Header.Get("X-CogniVM-Canary"), "true")
 		maskedCount := 0
+		canaryCount := 0
 		if piiMaskEnabled && vm.piiVault != nil {
+			if canaryEnabled {
+				_, canaryCount = tokenizeJSONValueWithCanary(reqMap, vm, upstream)
+			}
 			_, maskedCount = tokenizeJSONValue(reqMap, vm.piiVault)
+			maskedCount += canaryCount
 		}
 		w.Header().Set("X-CogniVM-PII-Masked-Count", strconv.Itoa(maskedCount))
+		if canaryCount > 0 {
+			w.Header().Set("X-CogniVM-Canary-Count", strconv.Itoa(canaryCount))
+		}
 
 		if (cfg.ShowDiff || cfg.OfflineAudit) && maskedCount > 0 && vm.piiVault != nil {
 			log.Printf("🔍 MASK DIFF [%s] (%d item(s)): %s", endpoint, maskedCount, strings.Join(vm.piiVault.SafeDiffPreview(), " | "))

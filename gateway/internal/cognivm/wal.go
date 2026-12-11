@@ -155,6 +155,76 @@ func (e *MultiTenantEngine) EnableWAL(dir string) (int, error) {
 				vm.MigrateBaseModel(req.Version)
 				replayed++
 			}
+		case "add_immunity":
+			var req ImmunityRule
+			if err := json.Unmarshal(rec.Payload, &req); err == nil && req.RuleID != "" {
+				vm.mu.Lock()
+				if vm.immunityRules == nil {
+					vm.immunityRules = make(map[string]*ImmunityRule, 8)
+				}
+				cp := req
+				vm.immunityRules[cp.RuleID] = &cp
+				vm.invalidateViewCacheLocked()
+				vm.mu.Unlock()
+				replayed++
+			}
+		case "delete_immunity":
+			var req struct {
+				RuleID string `json:"rule_id"`
+			}
+			if err := json.Unmarshal(rec.Payload, &req); err == nil {
+				vm.DeleteImmunityRule(req.RuleID)
+				replayed++
+			}
+		case "issue_capability":
+			var req CapabilityToken
+			if err := json.Unmarshal(rec.Payload, &req); err == nil && req.Token != "" {
+				vm.mu.Lock()
+				if vm.capabilities == nil {
+					vm.capabilities = make(map[string]*CapabilityToken, 8)
+				}
+				cp := req
+				vm.capabilities[cp.Token] = &cp
+				vm.mu.Unlock()
+				replayed++
+			}
+		case "revoke_capability":
+			var req struct {
+				Token string `json:"token"`
+			}
+			if err := json.Unmarshal(rec.Payload, &req); err == nil {
+				vm.RevokeCapability(req.Token)
+				replayed++
+			}
+		case "record_canary":
+			var req CanaryRecord
+			if err := json.Unmarshal(rec.Payload, &req); err == nil && req.FakeToken != "" {
+				vm.mu.Lock()
+				if vm.canaries == nil {
+					vm.canaries = make(map[string]*CanaryRecord, 8)
+				}
+				cp := req
+				vm.canaries[cp.FakeToken] = &cp
+				vm.mu.Unlock()
+				replayed++
+			}
+		case "delete_content":
+			var req struct {
+				Content string `json:"content"`
+			}
+			if err := json.Unmarshal(rec.Payload, &req); err == nil && req.Content != "" {
+				vm.deleteByContentLockedReplay(req.Content)
+				replayed++
+			}
+		case "update_content":
+			var req struct {
+				OldContent string `json:"old_content"`
+				NewContent string `json:"new_content"`
+			}
+			if err := json.Unmarshal(rec.Payload, &req); err == nil && req.OldContent != "" && req.NewContent != "" {
+				vm.updateByContentLockedReplay(req.OldContent, req.NewContent)
+				replayed++
+			}
 		}
 	}
 

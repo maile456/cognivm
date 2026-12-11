@@ -205,6 +205,57 @@ func (vm *TenantVM) ImportMemories(req ImportRequest) ImportReport {
 		return report
 	}
 
+	// ChatGPT / Claude official conversations.json export array auto-detection
+	if format == "chatgpt_json" || (format == "auto" && strings.HasPrefix(raw, "[")) {
+		var convs []map[string]any
+		if err := json.Unmarshal([]byte(raw), &convs); err == nil && len(convs) > 0 {
+			report.Format = "chatgpt_json"
+			userTexts := extractExportUserMessages(convs)
+			for _, ut := range userTexts {
+				for _, line := range strings.Split(strings.ReplaceAll(ut, "\r\n", "\n"), "\n") {
+					cleaned := cleanRuleLine(line)
+					if len([]rune(cleaned)) < 6 {
+						continue
+					}
+					if DetectSemanticPrivacy(cleaned, vm.local7b).Level == PrivacyS4 {
+						report.BlockedS4++
+						continue
+					}
+					if !looksLikePersonalStatement(cleaned) {
+						continue
+					}
+					if vm.hasDuplicateContent(cleaned, entityID) {
+						report.SkippedDup++
+						continue
+					}
+					hard := isHardRuleLine(cleaned)
+					res := vm.Ingest(IngestRequest{
+						Content:          cleaned,
+						EntityID:         entityID,
+						HardConstraint:   hard,
+						ImmediateConfirm: true,
+						Priority:         1.4,
+						Source:           "import:chatgpt_claude_export",
+					})
+					lvl := PrivacyS0
+					if res.Privacy != nil {
+						lvl = res.Privacy.Level
+					}
+					if res.RoutedTo == "blocked_s4_privacy" {
+						report.BlockedS4++
+					} else {
+						report.Imported++
+						report.FactsAdded += res.ExactFactsCount
+					}
+					report.Items = append(report.Items, ImportedItem{
+						Content: cleaned, RoutedTo: res.RoutedTo, PrivacyLevel: lvl, EntryID: res.CognitiveEntryID,
+					})
+				}
+			}
+			return report
+		}
+	}
+
 	// JSON bundle auto-detection or explicit format
 	if format == "json_bundle" || (format == "auto" && strings.HasPrefix(raw, "{")) {
 		var bundle ExportBundle
@@ -331,6 +382,54 @@ func (vm *TenantVM) ImportMemories(req ImportRequest) ImportReport {
 		})
 	}
 	return report
+}
+
+func extractExportUserMessages(convs []map[string]any) []string {
+	out := make([]string, 0, 32)
+	for _, conv := range convs {
+		// 1. Official ChatGPT conversations.json format: conv["mapping"][nodeID]["message"]
+		if mapping, ok := conv["mapping"].(map[string]any); ok {
+			for _, nodeRaw := range mapping {
+				node, ok := nodeRaw.(map[string]any)
+				if !ok {
+					continue
+				}
+				msg, ok := node["message"].(map[string]any)
+				if !ok || msg == nil {
+					continue
+				}
+				author, _ := msg["author"].(map[string]any)
+				role, _ := author["role"].(string)
+				if role != "user" {
+					continue
+				}
+				content, _ := msg["content"].(map[string]any)
+				if parts, ok := content["parts"].([]any); ok {
+					for _, p := range parts {
+						if s, ok := p.(string); ok && strings.TrimSpace(s) != "" {
+							out = append(out, s)
+						}
+					}
+				}
+			}
+		}
+		// 2. Official Claude export format: conv["chat_messages"][i] where sender == "human"
+		if msgs, ok := conv["chat_messages"].([]any); ok {
+			for _, mRaw := range msgs {
+				m, ok := mRaw.(map[string]any)
+				if !ok {
+					continue
+				}
+				sender, _ := m["sender"].(string)
+				if sender == "human" || sender == "user" {
+					if t, ok := m["text"].(string); ok && strings.TrimSpace(t) != "" {
+						out = append(out, t)
+					}
+				}
+			}
+		}
+	}
+	return out
 }
 
 // ExportMemories exports active memories as .cursorrules, CLAUDE.md, system_prompt, or json_bundle.

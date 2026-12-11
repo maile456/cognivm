@@ -62,6 +62,7 @@ type TenantVM struct {
 	immunityRules     map[string]*ImmunityRule
 	capabilities      map[string]*CapabilityToken
 	canaries          map[string]*CanaryRecord
+	embeddings        map[string][]float64
 
 	evictionCount  int
 	kvCompilations int

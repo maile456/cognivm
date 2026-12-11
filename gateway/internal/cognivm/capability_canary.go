@@ -90,6 +90,9 @@ func (vm *TenantVM) IssueCapability(req IssueCapabilityRequest) CapabilityToken 
 		CreatedAtMs:     time.Now().UnixMilli(),
 	}
 	vm.capabilities[tokStr] = capTok
+	if vm.wal != nil {
+		vm.wal.Append(vm.tenantID, "issue_capability", *capTok)
+	}
 	return *capTok
 }
 
@@ -113,6 +116,9 @@ func (vm *TenantVM) RevokeCapability(token string) bool {
 	}
 	c.Revoked = true
 	c.RemainingUses = 0
+	if vm.wal != nil {
+		vm.wal.Append(vm.tenantID, "revoke_capability", map[string]string{"token": token})
+	}
 	return true
 }
 
@@ -260,6 +266,9 @@ func (vm *TenantVM) TokenizeWithCanary(text, upstreamHost string) (string, []Can
 			vm.canaries = make(map[string]*CanaryRecord, 8)
 		}
 		vm.canaries[fake] = rec
+		if vm.wal != nil {
+			vm.wal.Append(vm.tenantID, "record_canary", *rec)
+		}
 		vm.mu.Unlock()
 
 		issued = append(issued, *rec)

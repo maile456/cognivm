@@ -2,9 +2,12 @@ package main
 
 import (
 	"bufio"
+	"bytes"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net"
+	"net/http"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -222,4 +225,94 @@ func runConnectCommand(args []string) {
 	fmt.Printf("  • Config updated : %s (backup saved to .bak)\n", cfgPath)
 	fmt.Printf("  • Local DB path  : %s\n", dbPath)
 	fmt.Printf("  • Restart %s to start using CogniVM memory & privacy tools.\n", target)
+}
+
+// runSyncCommand implements `cognivm sync push|pull <file> --passphrase <pwd> [--tenant demo-user] [--server http://localhost:8080]`
+func runSyncCommand(args []string) {
+	if len(args) < 2 || (args[0] != "push" && args[0] != "pull") {
+		fmt.Println("Usage:")
+		fmt.Println("  cognivm sync push <output.cvm.json> --passphrase <secret> [--tenant demo-user] [--server http://localhost:8080]")
+		fmt.Println("  cognivm sync pull <input.cvm.json>  --passphrase <secret> [--tenant demo-user] [--server http://localhost:8080]")
+		return
+	}
+	action := args[0]
+	filePath := args[1]
+	passphrase := os.Getenv("COGNIVM_PASSPHRASE")
+	tenant := "demo-user"
+	server := "http://localhost:8080"
+
+	for i := 2; i < len(args); i++ {
+		switch args[i] {
+		case "--passphrase", "-p":
+			if i+1 < len(args) {
+				passphrase = args[i+1]
+				i++
+			}
+		case "--tenant", "-t":
+			if i+1 < len(args) {
+				tenant = args[i+1]
+				i++
+			}
+		case "--server", "-s":
+			if i+1 < len(args) {
+				server = strings.TrimRight(args[i+1], "/")
+				i++
+			}
+		}
+	}
+	if len(passphrase) < 6 {
+		fmt.Fprintln(os.Stderr, "Error: passphrase must be at least 6 characters (pass --passphrase or set COGNIVM_PASSPHRASE)")
+		os.Exit(1)
+	}
+
+	client := &http.Client{Timeout: 15 * time.Second}
+	if action == "push" {
+		body, _ := json.Marshal(map[string]string{"passphrase": passphrase})
+		resp, err := client.Post(fmt.Sprintf("%s/v1/tenants/%s/sync/e2ee/export", server, tenant), "application/json", bytes.NewReader(body))
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "Error connecting to local CogniVM gateway (%s): %v\n", server, err)
+			os.Exit(1)
+		}
+		defer resp.Body.Close()
+		raw, _ := io.ReadAll(resp.Body)
+		if resp.StatusCode != 200 {
+			fmt.Fprintf(os.Stderr, "Export failed (%d): %s\n", resp.StatusCode, string(raw))
+			os.Exit(1)
+		}
+		if err := os.MkdirAll(filepath.Dir(filePath), 0o755); err != nil {
+			fmt.Fprintf(os.Stderr, "Error creating dir: %v\n", err)
+			os.Exit(1)
+		}
+		if err := os.WriteFile(filePath, raw, 0o600); err != nil {
+			fmt.Fprintf(os.Stderr, "Error writing %s: %v\n", filePath, err)
+			os.Exit(1)
+		}
+		fmt.Printf("  🔒 E2EE Zero-Knowledge Sync Push succeeded!\n  • Encrypted blob saved to: %s (%d bytes)\n", filePath, len(raw))
+		return
+	}
+
+	// pull
+	rawBlob, err := os.ReadFile(filePath)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Error reading %s: %v\n", filePath, err)
+		os.Exit(1)
+	}
+	var blob cognivm.E2EESyncBlob
+	if err := json.Unmarshal(rawBlob, &blob); err != nil {
+		fmt.Fprintf(os.Stderr, "Invalid E2EE blob JSON: %v\n", err)
+		os.Exit(1)
+	}
+	reqBody, _ := json.Marshal(map[string]any{"passphrase": passphrase, "blob": blob})
+	resp, err := client.Post(fmt.Sprintf("%s/v1/tenants/%s/sync/e2ee/import", server, tenant), "application/json", bytes.NewReader(reqBody))
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Error connecting to local CogniVM gateway (%s): %v\n", server, err)
+		os.Exit(1)
+	}
+	defer resp.Body.Close()
+	out, _ := io.ReadAll(resp.Body)
+	if resp.StatusCode != 200 {
+		fmt.Fprintf(os.Stderr, "Decrypt/Import failed (%d): %s\n", resp.StatusCode, string(out))
+		os.Exit(1)
+	}
+	fmt.Printf("  🔓 E2EE Zero-Knowledge Sync Pull succeeded!\n  • Result: %s\n", strings.TrimSpace(string(out)))
 }

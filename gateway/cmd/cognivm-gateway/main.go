@@ -27,7 +27,7 @@ func writeJSON(w http.ResponseWriter, code int, v any) {
 }
 
 func main() {
-	// Zero-friction subcommands: `cognivm-gateway demo` & `cognivm-gateway connect <cursor|claude|windsurf>`
+	// Zero-friction subcommands: `demo`, `connect`, `sync push|pull`
 	if len(os.Args) > 1 {
 		switch os.Args[1] {
 		case "demo":
@@ -35,6 +35,9 @@ func main() {
 			return
 		case "connect":
 			runConnectCommand(os.Args[2:])
+			return
+		case "sync":
+			runSyncCommand(os.Args[2:])
 			return
 		}
 	}
@@ -58,6 +61,8 @@ func main() {
 	apiKey := flag.String("api-key", "", "Optional Bearer API key required for /v1/* endpoints")
 	offlineAudit := flag.Bool("offline-audit", false, "Zero-outbound audit mode: inspect masked payload diffs with 0 bytes sent to any remote host")
 	showDiff := flag.Bool("show-diff", false, "Print redacted before/after masking diff in terminal whenever secrets/PII are intercepted")
+	canaryMode := flag.Bool("canary", false, "Replace real API keys with realistic fingerprinted Canary Honey-Tokens on outbound proxy traffic")
+	embedModel := flag.String("embed-model", "nomic-embed-text", "Optional local Ollama embedding model for RRF hybrid search")
 	flag.Parse()
 
 	if *cloudFlag != "" && *upstreamURL == "" {
@@ -170,6 +175,7 @@ func main() {
 		Local7B:       llmCfg,
 		OfflineAudit:  *offlineAudit,
 		ShowDiff:      *showDiff,
+		CanaryMode:    *canaryMode,
 	}
 	mux.HandleFunc("POST /v1/chat/completions", cognivm.NewMultiProtocolProxyHandler(engine, proxyCfg, "/chat/completions"))
 	mux.HandleFunc("POST /v1/responses", cognivm.NewMultiProtocolProxyHandler(engine, proxyCfg, "/responses"))
@@ -346,6 +352,13 @@ func main() {
 			"query":   q,
 			"results": vm.BM25Search(q, ent, expCtx, 8),
 		})
+	})
+
+	mux.HandleFunc("GET /v1/tenants/{tenant}/search/hybrid", func(w http.ResponseWriter, r *http.Request) {
+		vm := engine.GetOrCreate(r.PathValue("tenant"))
+		q := r.URL.Query().Get("q")
+		expCtx := r.URL.Query().Get("exposure")
+		writeJSON(w, http.StatusOK, vm.HybridRRFSearch(q, expCtx, *localLLMURL, *embedModel, 8))
 	})
 
 	mux.HandleFunc("GET /v1/tenants/{tenant}/vault/status", func(w http.ResponseWriter, r *http.Request) {

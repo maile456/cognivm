@@ -66,6 +66,9 @@ func (vm *TenantVM) AddImmunityRule(trigger, forbidden, preferred string) Immuni
 	}
 	vm.immunityRules[rule.RuleID] = rule
 	vm.invalidateViewCacheLocked()
+	if vm.wal != nil {
+		vm.wal.Append(vm.tenantID, "add_immunity", *rule)
+	}
 	return *rule
 }
 
@@ -90,6 +93,9 @@ func (vm *TenantVM) DeleteImmunityRule(ruleID string) bool {
 	}
 	delete(vm.immunityRules, ruleID)
 	vm.invalidateViewCacheLocked()
+	if vm.wal != nil {
+		vm.wal.Append(vm.tenantID, "delete_immunity", map[string]string{"rule_id": ruleID})
+	}
 	return true
 }
 
