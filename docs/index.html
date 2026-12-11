@@ -494,7 +494,7 @@
     <a class="brand" href="#">
       <img src="assets/cognivm_logo.png" width="26" height="26" alt="CogniVM" />
       <span>CogniVM</span>
-      <span class="brand-tag">v1.5.0</span>
+      <span class="brand-tag">v2.0.0</span>
     </a>
     <nav class="nav-links" aria-label="Primary">
       <a href="#features" data-i18n="nav_feat">Features</a>
@@ -514,9 +514,9 @@
   <!-- 1. Hero + Ghostty/Zed Live 3-Column Playground + Works With -->
   <section class="hero grid-backdrop" id="playground">
     <div class="wrap">
-      <a class="badge-pill" href="https://github.com/maile456/cognivm/releases/tag/v1.5.0" target="_blank" rel="noopener">
+      <a class="badge-pill" href="https://github.com/maile456/cognivm/releases/tag/v2.0.0" target="_blank" rel="noopener">
         <span class="live-dot"></span>
-        <span data-i18n="eyebrow">v1.5.0 · No Go Required · Single Binary · MIT</span>
+        <span data-i18n="eyebrow">v2.0.0 · No Go Required · Single Binary · MIT</span>
       </a>
       <h1 data-i18n="h1">Stop leaking .env secrets<br/>to cloud LLMs.</h1>
       <p class="hero-sub" data-i18n="sub">
@@ -529,7 +529,7 @@
             <button id="osUnixBtn" class="active" onclick="setInstallOS('unix')">macOS / Linux</button>
             <button id="osWinBtn" onclick="setInstallOS('win')">Windows PowerShell</button>
           </div>
-          <a class="rel-link" href="https://github.com/maile456/cognivm/releases/tag/v1.5.0" target="_blank" rel="noopener" data-i18n="rel_link">v1.5.0 Binaries &amp; SHA-256 Checksums ›</a>
+          <a class="rel-link" href="https://github.com/maile456/cognivm/releases/tag/v2.0.0" target="_blank" rel="noopener" data-i18n="rel_link">v2.0.0 Binaries &amp; SHA-256 Checksums ›</a>
         </div>
         <div class="cmd-bar">
           <span class="cmd-prompt">$</span>
@@ -556,6 +556,7 @@
             <button class="ptab" onclick="loadSample(1)" data-i18n="p1">curl Bearer</button>
             <button class="ptab" onclick="loadSample(2)" data-i18n="p2">Stacktrace + 127.0.0.1</button>
             <button class="ptab" onclick="loadSample(3)" data-i18n="p3">Webhook URL</button>
+            <button class="ptab" onclick="loadSample(4)" data-i18n="p4">BP + Salary (Bucketed)</button>
           </div>
         </div>
         <div class="wire-grid">
@@ -935,7 +936,7 @@ $ cognivm-unlearn --topic "legacy-project"<br/>
       </div>
       <div class="foot-col">
         <h5 data-i18n="fc_res">Resources</h5>
-        <a href="https://github.com/maile456/cognivm/releases/tag/v1.5.0" target="_blank" rel="noopener">Releases (v1.5.0)</a>
+        <a href="https://github.com/maile456/cognivm/releases/tag/v2.0.0" target="_blank" rel="noopener">Releases (v2.0.0)</a>
         <a href="https://github.com/maile456/cognivm/blob/main/ARCHITECTURE.md" target="_blank" rel="noopener">Architecture</a>
         <a href="https://github.com/maile456/cognivm/blob/main/EXPERIMENTS.md" target="_blank" rel="noopener">Benchmarks</a>
         <a href="#faq">FAQ</a>
@@ -959,7 +960,8 @@ const SAMPLES = [
   `OPENAI_API_KEY=sk-proj-99887766554433221100abcde\nDATABASE_URL=postgres://admin:ProdPass99!@10.24.88.19:5432/app\nLOCAL_HEALTH=http://127.0.0.1:8080/healthz`,
   `curl -X POST https://api.acme.io/v1/deploy \\\n  -H "Authorization: Bearer live_token_883920192837465" \\\n  -H "X-API-Key: prod_k9x8m7n6p5q4r3s2"`,
   `ERROR dial tcp 10.42.8.19:5432: timeout\nlocal check http://127.0.0.1:8080/healthz ok\nclient=ops@finbank.cn stub=user@example.com version 2.4.1.0`,
-  `Feishu alert: https://open.feishu.cn/open-apis/bot/v2/hook/9a8b7c6d-1234-5678-90ab-cdef12345678\nLocal dev: http://0.0.0.0:3000`
+  `Feishu alert: https://open.feishu.cn/open-apis/bot/v2/hook/9a8b7c6d-1234-5678-90ab-cdef12345678\nLocal dev: http://0.0.0.0:3000`,
+  `Blood Pressure: 168/105 mmHg\nMonthly Salary: 28500\nLocal app: http://127.0.0.1:8080`
 ];
 
 const TOOLS = {
@@ -997,12 +999,12 @@ const DICT = {
   en: {
     title: 'CogniVM — Local Secret Firewall & Dev Memory Proxy for Coding AIs',
     nav_play: 'Live Demo', nav_feat: 'Features', nav_conn: '1-Line Setup', nav_trust: 'Zero-Trust', nav_bench: 'Benchmarks', nav_star: '★ GitHub',
-    eyebrow: 'v1.5.0 · No Go Required · Single Binary · MIT',
+    eyebrow: 'v2.0.0 · No Go Required · Single Binary · MIT',
     h1: 'Stop leaking .env secrets<br/>to cloud LLMs.',
-    sub: 'A local proxy for Cursor, Codex &amp; Claude Code that masks API keys, DB URIs, and prod IPs on the wire—keeping <code>127.0.0.1</code> intact—and retires stale dev memories automatically.',
-    rel_link: 'v1.5.0 Binaries &amp; SHA-256 Checksums ›',
+    sub: 'A local privacy firewall &amp; cognitive memory OS for Cursor, Codex &amp; Claude Code—masks secrets &amp; bucketed PII on the wire, catches leaky relays with Canary tokens, and evolves memory beyond a static filing cabinet.',
+    rel_link: 'v2.0.0 Binaries &amp; SHA-256 Checksums ›',
     copy: 'Copy',
-    p0: '.env + DB URI', p1: 'curl Bearer', p2: 'Stacktrace + 127.0.0.1', p3: 'Webhook URL',
+    p0: '.env + DB URI', p1: 'curl Bearer', p2: 'Stacktrace + 127.0.0.1', p3: 'Webhook URL', p4: 'BP + Salary (Bucketed)',
     c1: '1. You Paste', c2: '2. Cloud Sees', c3: '3. You Receive',
     f1: 'Edit or paste any .env, curl, YAML, or stacktrace.',
     f2: 'Secrets &amp; prod IPs masked locally; loopback &amp; versions untouched.',
@@ -1010,14 +1012,14 @@ const DICT = {
     works_lbl: 'WORKS SEAMLESSLY WITH',
     feat_h: 'Built for how developers actually paste dirty context.',
     feat_sub: 'Four concrete guarantees that neither <code>.cursorrules</code>, ChatGPT Memory, nor cloud RAG frameworks can provide.',
-    fc1_t: 'Syntax-aware secret &amp; PII vault',
-    fc1_d: 'Catches non-standard <code>.env</code> values, <code>Authorization: Bearer</code> headers, YAML passwords, DB URIs, PEM keys, and Slack/Feishu/Discord webhooks—not just <code>sk-</code> prefixes.',
-    fc2_t: 'Zero debugging breakage (Dev Allowlist)',
-    fc2_d: 'Explicitly preserves <code>127.0.0.1</code>, <code>0.0.0.0</code>, <code>@example.com</code>, and software version strings (<code>v1.2.3.4</code>, <code>version 2.4.1.0</code>) so your AI never hallucinates broken fixes.',
+    fc1_t: 'Syntax-aware vault + Bucketed PII &amp; Canary decoys',
+    fc1_d: 'Masks <code>.env</code> secrets, Bearer tokens, DB URIs, PEM keys &amp; webhooks—plus <strong>range-preserving buckets</strong> (<code>168/105</code> → <code>&lt;BP_STAGE2_HIGH_1&gt;</code>) and <code>--canary</code> honey-tokens to catch untrusted relays.',
+    fc2_t: 'Zero debugging breakage + Capability Sandboxes',
+    fc2_d: 'Preserves <code>127.0.0.1</code>, <code>0.0.0.0</code>, <code>@example.com</code> &amp; version numbers while isolating memories per tool via <code>X-CogniVM-Cap</code> tokens and 1-time Ephemeral Leases.',
     fc3_t: 'Full protocol parity + Gzip &amp; SSE',
     fc3_d: 'Speaks OpenAI <code>/v1/chat/completions</code>, Codex <code>/v1/responses</code>, and Anthropic <code>/v1/messages</code> natively. Transparently decompresses gzip and restores tokens split across SSE chunks.',
-    fc4_t: 'Contradiction-free dev memory',
-    fc4_d: 'When you migrate from MySQL to PostgreSQL or REST to gRPC, domain-agnostic 2-gram superseding automatically retires the old belief—no stale stack fights in your prompt.',
+    fc4_t: '4 Cognitive Memory Paradigms + Memory Linter',
+    fc4_d: 'Predictive Coding surprise gate, Cross-Domain Meta-Schema zero-shot transfer, implicit reconsolidation, multi-constraint conflict solver, Mistake Immunity, Memory Blame &amp; 0–100 Memory Linter.',
     sp1_h: 'See every secret blocked,<br/>every token saved.',
     sp1_p: 'Most proxies are silent black boxes you forget until they break. CogniVM streams a live terminal firewall log and serves a local Shield Dashboard at <code>http://localhost:8080</code>.',
     sp1_l1: '<strong>Real-time redacted diffs:</strong> run <code>cognivm --show-diff</code> to verify <code>&lt;SECRET_1&gt; &lt;- sk-p...cde</code> without logging raw secrets.',
@@ -1026,9 +1028,9 @@ const DICT = {
     kpi_lbl: '🛡️ Protected today', kpi_s: 'secrets blocked', kpi_sv: 'saved',
     sp2_h: 'Your memory lives on your disk,<br/>not inside a vendor lock-in.',
     sp2_p: 'Switch from GPT to Claude to Gemini or local Qwen anytime. Your constraints, exact facts, and encrypted history stay portable on your machine.',
-    sp2_l1: '<strong>Crash-proof WAL persistence:</strong> restarts automatically replay <code>~/.cognivm/data</code>; blocked S4 secrets are never written to disk.',
-    sp2_l2: '<strong>True cryptographic erasure:</strong> per-event AES-256-GCM key destruction wipes ledger records, exact facts, and PII vault mappings together.',
-    sp2_l3: '<strong>Single 11 MB binary:</strong> no Docker, no Postgres, no Redis, no Python venv required.',
+    sp2_l1: '<strong>Full-state WAL + Bidirectional Markdown/Git Vault:</strong> edit <code>~/.cognivm/vault/*.md</code> in VS Code/Obsidian or import ChatGPT/Claude <code>conversations.json</code> &amp; <code>.cursorrules</code>.',
+    sp2_l2: '<strong>E2EE Zero-Knowledge Sync + Crypto-Shredding:</strong> PBKDF2 + AES-256-GCM cross-device sync (<code>cognivm sync push/pull</code>) and per-event key destruction.',
+    sp2_l3: '<strong>Visual Cognitive OS at :8080:</strong> 5-axis Meta-Schema radar, pan/zoom/drag SVG graph, live 5-node firewall pipeline, <code>Y/P/N</code> inbox &amp; Memory Linter—all in one 11 MB binary.',
     quote_t: '“Cloud AI platforms are incentivized to absorb everything you paste. Developers deserve a tiny, auditable gatekeeper that sits on their side of the wire.”',
     quote_s: 'Zero external dependencies. Zero telemetry. Built to be audited in 60 seconds and trusted on your daily driver.',
     conn_h: 'Works with your coding AI in 1 line.',
@@ -1075,12 +1077,12 @@ const DICT = {
   zh: {
     title: 'CogniVM — 给开发者用的 AI 编程防泄密防火墙与本地记忆代理',
     nav_play: '实时演练场', nav_feat: '核心能力', nav_conn: '1 行接入', nav_trust: '零信任自证', nav_bench: '实测盲测', nav_star: '★ GitHub',
-    eyebrow: 'v1.5.0 · 无需安装 Go · 单文件即用 · MIT 开源',
+    eyebrow: 'v2.0.0 · 无需安装 Go · 单文件即用 · MIT 开源',
     h1: '别再把 .env 密钥<br/>裸奔发给云端大模型。',
-    sub: '放在 Cursor、Codex 和 Claude Code 前面的本地防火墙：出门自动给 API Key、数据库连接串和生产 IP 打码（放行 <code>127.0.0.1</code> 不破坏调试），回来无感还原，改口换技术栈自动淘汰旧记忆。',
-    rel_link: '下载 v1.5.0 单文件二进制与 SHA-256 校验 ›',
+    sub: '放在 Cursor、Codex 和 Claude Code 前面的端侧隐私防火墙与认知记忆操作系统：出门自动给密钥打码、敏感数值保量级分桶、可选蜜罐抓中转站偷训，并超越“文件柜”实现自演化本地记忆。',
+    rel_link: '下载 v2.0.0 单文件二进制与 SHA-256 校验 ›',
     copy: '复制',
-    p0: '.env + 数据库连接串', p1: 'curl Bearer', p2: '报错栈 + 127.0.0.1', p3: 'Webhook 链接',
+    p0: '.env + 数据库连接串', p1: 'curl Bearer', p2: '报错栈 + 127.0.0.1', p3: 'Webhook 链接', p4: '血压+薪资 (保量级分桶)',
     c1: '1. 你粘贴的原文', c2: '2. 云端看到的', c3: '3. 你收到的回复',
     f1: '支持直接修改或粘贴任意 .env、curl、YAML 或报错日志。',
     f2: '真实密钥与生产 IP 已在本地替换；回环 IP 与版本号原样保留。',
@@ -1088,14 +1090,14 @@ const DICT = {
     works_lbl: '原生兼容你每天在用的工具',
     feat_h: '专为开发者真实贴代码、贴日志的场景打造。',
     feat_sub: '4 项硬核保障，是 <code>.cursorrules</code>、ChatGPT Memory 和云端 RAG 框架都无法替你做的。',
-    fc1_t: '通用语法密钥与隐私保险库',
-    fc1_d: '不只靠 <code>sk-</code> 前缀：自动识别整段 <code>.env</code>、<code>Authorization: Bearer</code> 请求头、YAML/JSON 密码、数据库连接串、PEM 私钥以及飞书/钉钉/企微/Slack Webhook。',
-    fc2_t: '开发白名单，绝不破坏代码调试',
-    fc2_d: '明确放行 <code>127.0.0.1</code>、<code>0.0.0.0</code>、<code>@example.com</code> 与软件版本号（<code>v1.2.3.4</code>、<code>version 2.4.1.0</code>），AI 排错逻辑零变形。',
+    fc1_t: '语法密钥库 + 保量级语义脱敏与蜜罐防偷训',
+    fc1_d: '自动拦截 <code>.env</code>、Bearer、DB 连接串、PEM 私钥与 Webhook；独创<strong>保量级分桶</strong>（<code>168/105</code> → <code>&lt;BP_STAGE2_HIGH_1&gt;</code>）与 <code>--canary</code> 蜜罐诱饵，云端推理不降智且可实锤抓泄密中转站。',
+    fc2_t: '开发白名单 + 按工具最小权限沙箱',
+    fc2_d: '放行 <code>127.0.0.1</code>、<code>0.0.0.0</code>、<code>@example.com</code> 与版本号；支持 <code>X-CogniVM-Cap</code> 按工具隔离记忆可见范围与 1 次阅后即焚临时通行证。',
     fc3_t: '全协议兼容 + Gzip 与跨块 SSE 还原',
     fc3_d: '原生支持 OpenAI <code>/v1/chat/completions</code>、Codex <code>/v1/responses</code> 与 Anthropic <code>/v1/messages</code>，自动解压 gzip 并安全还原跨包拆分的 SSE 占位符。',
-    fc4_t: '技术栈改口不冲突的本地记忆',
-    fc4_d: '从 MySQL 迁到 PostgreSQL 或 REST 换成 gRPC 时，通用 2-gram 冲突覆盖自动淘汰旧信念，告别新旧配置在上下文里打架。',
+    fc4_t: '4 大认知记忆范式 + 记忆体检与回归断言',
+    fc4_d: '预测编码惊奇度写入、跨域元心智零样本迁移、隐式反馈再巩固、多约束冲突求解器，外加犯错免疫、Memory Blame 追责与 0–100 记忆体检 Linter。',
     sp1_h: '每一次挡枪，<br/>都肉眼可见。',
     sp1_p: '普通代理平时像个黑盒，直到出故障才想起它。CogniVM 在终端实时滚动彩色挡枪日志，并在 <code>http://localhost:8080</code> 提供本地挡枪仪表盘。',
     sp1_l1: '<strong>实时局部 Diff 核验：</strong>运行 <code>cognivm --show-diff</code>，每次拦截都会打印 <code>&lt;SECRET_1&gt; &lt;- sk-p...cde</code>，既看清真打码，又不泄露完整明文到日志。',
@@ -1104,9 +1106,9 @@ const DICT = {
     kpi_lbl: '🛡️ 今日挡枪战报', kpi_s: '次密钥外泄已拦截', kpi_sv: '累计已省',
     sp2_h: '你的记忆长在自己硬盘里，<br/>绝不锁死在任何大厂。',
     sp2_p: '今天用 GPT、明天换 Claude、后天切 Gemini 或本地 Qwen——你的开发约束、精确事实与加密历史始终在自己机器上无缝随行。',
-    sp2_l1: '<strong>重启不丢的 WAL 持久化：</strong>默认落盘 <code>~/.cognivm/data</code>，崩溃重启自动重放；被拦截的极高敏秘密永不落盘。',
-    sp2_l2: '<strong>真加密碎纸遗忘：</strong>逐事件 AES-256-GCM 密钥销毁，一键连同账本、符号事实与本地 PII 映射彻底抹除。',
-    sp2_l3: '<strong>11 MB 单文件即用：</strong>不需要 Docker、不需要装 Postgres/Redis，也不需要配 Python 虚拟环境。',
+    sp2_l1: '<strong>全状态 WAL + 双向 Markdown/Git 镜像：</strong>直接用 VS Code / Obsidian 编辑 <code>~/.cognivm/vault/*.md</code>，支持 ChatGPT / Claude 官方导出与 <code>.cursorrules</code> 一键导入。',
+    sp2_l2: '<strong>零知识加密同步 + 真加密碎纸：</strong>PBKDF2 + AES-256-GCM 跨设备密文同步（<code>cognivm sync push/pull</code>）与逐事件密钥销毁彻底遗忘。',
+    sp2_l3: '<strong>内嵌 Clearfolio 认知控制台（:8080）：</strong>5 维元心智雷达图、可拖拽缩放交互图谱、实时 5 节点防火墙管线、<code>Y/P/N</code> 收件箱与记忆体检——全部打包在 11 MB 单文件里。',
     quote_t: '“云端 AI 平台天生希望吸走你粘贴的一切。开发者值得拥有一个极简、可审计、永远站在自己这一边的本地看门人。”',
     quote_s: '零第三方依赖 · 零遥测 · 60 秒自证清白，让你敢放心挂在每天干活的主力机上。',
     conn_h: '4 大 AI 编程工具，1 行命令接入。',
@@ -1270,6 +1272,8 @@ function runLiveWire() {
   collect(/((?:Authorization\s*:\s*(?:Bearer|Basic|Token)\s+|(?:X-API-Key|X-Auth-Token|Api-Key)\s*:\s*|Cookie\s*:\s*[a-zA-Z0-9_\-]+=))([^\s"'\\;]{8,})/gi, 'AUTH_TOKEN', 2);
   collect(/([a-z0-9_]*(?:password|passwd|pwd|requirepass|secret|token|api_?key|access_?key)["']?\s*[:=]\s*["']?)([^\s"'`,;}\]]{8,})/gi, 'SECRET', 2);
   collect(/\b(?:sk-[a-zA-Z0-9_\-]{12,}|gh[pousr]_[a-zA-Z0-9]{16,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_\-]{24,}|rk_(?:live|test)_[a-zA-Z0-9]{12,})\b/g, 'API_KEY');
+  collect(/((?:血压|blood\s*pressure|\bbp)\s*[:：=]?\s*)(\d{2,3}\s*\/\s*\d{2,3}(?:\s*mmhg)?)/gi, 'BP_STAGE2_HIGH', 2);
+  collect(/((?:月薪|工资|薪资|monthly\s*salary|monthly\s*income)\s*[:：=]?\s*(?:¥|￥|\$)?\s*)(\d{4,6}|\d+(?:\.\d+)?[kK万])/gi, 'INCOME_20K_35K', 2);
   collect(/[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}/g, 'EMAIL', 0, val =>
     /@(example\.com|example\.org|example\.net|localhost)$/i.test(val) ? 'keep' : 'mask'
   );
