@@ -8,7 +8,7 @@
 
 **给开发者用的本地 AI 编程防泄密防火墙与可控记忆代理：粘贴 `.env`、日志和连接串时自动在本地打码（放行 `127.0.0.1` 不破坏调试），云端回复回来无感还原，改口换技术栈自动淘汰旧记忆。**
 
-[![Release v2.0.0](https://img.shields.io/badge/Release-v2.0.0-09090B?style=for-the-badge)](https://github.com/maile456/cognivm/releases/tag/v2.0.0)
+[![Release v2.1.0](https://img.shields.io/badge/Release-v2.1.0-09090B?style=for-the-badge)](https://github.com/maile456/cognivm/releases/tag/v2.1.0)
 [![Live Demo](https://img.shields.io/badge/Live%20Showcase-GitHub%20Pages-2B6B59?style=for-the-badge)](https://maile456.github.io/cognivm/)
 [![Go 1.25+](https://img.shields.io/badge/Go-Single%20Binary-00ADD8?style=for-the-badge)](gateway/)
 [![Zero Dependencies](https://img.shields.io/badge/Runtime%20Deps-Zero-1C1917?style=for-the-badge)](gateway/go.mod)
@@ -26,14 +26,14 @@
 
 ---
 
-### What's New in v2.0.0 — Beyond a Static "Filing Cabinet"
+### What's New in v2.1.0 — Beyond a Static "Filing Cabinet"
 
-| Pillar | What CogniVM v2.0.0 Does |
+| Pillar | What CogniVM v2.1.0 Does |
 | :--- | :--- |
-| **Active Privacy & Forensics** | **Bucketed Semantic Pseudonymization** (`168/105` → `<BP_STAGE2_HIGH_1>`, `28500` → `<INCOME_20K_35K_1>`) preserves cloud reasoning without leaking exact values; **`--canary` Honey-Tokens** swap real keys with fingerprinted decoys to catch untrusted relays; **App-Permission Capability Sandboxes (`X-CogniVM-Cap`)** + 1-time Ephemeral Leases isolate memories per tool. |
-| **4 Cognitive Memory Paradigms** | **Predictive Coding Surprise Gate** suppresses redundant writes; **Cross-Domain Meta-Schema** enables zero-shot transfer to never-discussed domains; **Implicit Reconsolidation** splits rules by context (`default:0.95 \| 商务应酬:0.35`); **Executable Constraint Solver** resolves multi-entity conflicts into a Decision Contract before calling the LLM. |
+| **Active Privacy & Forensics** | **Bucketed Semantic Pseudonymization** (`168/105` → `<BP_STAGE2_HIGH_1>`, `28500` → `<INCOME_20K_35K_1>`) preserves cloud reasoning without leaking exact values; **Custom Business Confidential Watchlist** (`<CONFIDENTIAL_N>`) masks unformatted project codenames/clients; **`--canary` Honey-Tokens** catch untrusted relays; **Localhost CSRF/DNS-Rebinding guard** + **Scoped Capability Sandboxes (`X-CogniVM-Cap`)**. |
+| **4 Cognitive Memory Paradigms** | **Predictive Coding Surprise Gate** suppresses **93.8%** of redundant routine writes (with proxy code/stacktrace noise filtering); **Cross-Domain Meta-Schema** enables **100%** zero-shot transfer to unseen domains; **Implicit Reconsolidation** splits rules by context (`default:0.95 \| 商务应酬:0.35`); **Executable Constraint Solver** resolves multi-entity conflicts into a Decision Contract before calling the LLM. |
 | **Memory Engineering & QA** | **Mistake Immunity** auto-captures your corrections so AI stops repeating mistakes; **Memory Blame (`git blame`)** attributes every reply to exact memory entries; **Memory Linter (0–100 score + 1-click Auto-Fix)** & **Regression Assertions** unit-test your AI's memory. |
-| **Local Sovereignty & Visual OS** | Clearfolio Web Workspace (`http://localhost:8080`) with **5-Axis Cognitive Radar**, **Interactive Pan/Zoom/Drag SVG Graph**, **Live 5-Node Firewall Pipeline**, **`Y/P/N` Inbox**, **Time-Travel Rollback**, **Bidirectional Markdown/Git Vault (`~/.cognivm/vault`)**, **ChatGPT/Claude `conversations.json` / `.cursorrules` / `CLAUDE.md` Sync**, and **PBKDF2 + AES-256-GCM E2EE Sync (`cognivm sync push/pull`)**. |
+| **Unified Single-Binary OS** | **One Go binary = Proxy + Native Single-Writer Stdio MCP (`cognivm mcp`) + Clearfolio Web OS (`http://localhost:8080`)** with Simple/Pro UI mode, Warm Paper / Espresso dark theme, 5-Axis Radar, Interactive Pan/Zoom Graph, 1-click Guided Tour, Bidirectional Markdown/Git Vault (`~/.cognivm/vault`), WAL Compaction, and PBKDF2 + AES-256-GCM E2EE Sync (`cognivm sync push/pull`). |
 
 ---
 
@@ -115,8 +115,8 @@ go run ./cmd/cognivm-gateway connect claude
 - **Bidirectional Local Secret/PII Vault**: Generic syntax-aware masking for `.env`, YAML/JSON configs, HTTP `Authorization`/`Cookie`/`X-API-Key` headers, DB URIs, PEM private keys, webhooks, emails, phones, ID cards, and validated non-loopback IPv4s, with chunk-boundary-safe SSE stream detokenization.
 - **Hybrid Local-Cloud Routing**: High-sensitivity personal turns can be physically hijacked to `--local` (Ollama) so zero bytes reach cloud APIs.
 - **Layered Local Memory + Write-Time Superseding**: Hard constraints stay pinned; domain-agnostic 2-gram overlap retires superseded tech-stack/preference beliefs while preserving encrypted append-only history (AES-256-GCM per-event crypto-shredding + JSONL WAL).
-- **Zero External Dependencies**: Pure Go 1.25 stdlib gateway + embedded Clearfolio Cognitive OS Inspector (`http://localhost:8080`) and pure Python 3.10+ SDK/MCP server (`cognivm/`).
-- **Verification**: `go test -v ./...` (**41/41 passing**), `pytest` (16/16 passing), `go run ./cmd/deveval` (30/30 passing).
+- **Unified Single-Binary Architecture**: The Go 1.25 stdlib binary (`gateway/`) is the **single production engine** (Multi-Protocol Proxy + Native Single-Writer Stdio MCP `cognivm mcp` + Clearfolio Cognitive OS UI at `http://localhost:8080` — zero Python or external DB required). The `cognivm/` Python directory serves purely as a lightweight SDK and offline evaluation benchmark suite.
+- **Verification**: `go test -v ./...` (**45/45 passing**), `go run ./cmd/ablation` (reproducible v2.1 ablation table), `go run ./cmd/deveval` (30/30 passing), `pytest` (16/16 passing).
 
 ### 3. Advanced CLI Flags, Sync CLI & Research Docs
 - Flags: `--addr`, `--cloud`, `--local`, `--local-llm-model`, `--embed-model`, `--data`, `--vault`, `--auto-vault`, `--auto-dream-minutes`, `--canary`, `--offline-audit`, `--show-diff`, `--no-persist`, `--api-key`.
