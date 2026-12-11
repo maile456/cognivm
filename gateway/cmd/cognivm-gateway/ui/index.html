@@ -1930,7 +1930,123 @@ async function renderBrainView() {
         </div>
         <div id="solveOut" style="margin-top:8px;"></div>
       </div>
+
+      <div class="card" style="background:#fafaf8;">
+        <div class="card-top" style="margin-bottom:8px;">
+          <strong style="font-size:13px;">🩺 记忆健康体检 &amp; 回归断言（Memory Linter &amp; Unit Tests）</strong>
+          <div style="display:flex;gap:6px;">
+            <button class="sm" onclick="runMemoryLintUI()">刷新体检</button>
+            <button class="sm success" onclick="runLintAutoFixUI()">🔧 一键修复</button>
+          </div>
+        </div>
+        <div id="lintBox" style="margin-bottom:10px;font-size:12px;"></div>
+        <div style="border-top:1px dashed var(--cc-line);padding-top:10px;">
+          <div class="card-top" style="margin-bottom:6px;">
+            <span style="font-size:12.5px;font-weight:600;">✅ 记忆回归断言套件（改记忆 / 换模型自动验回归）</span>
+            <div style="display:flex;gap:6px;">
+              <button class="sm" onclick="seedAssertionsUI()">载入推荐断言</button>
+              <button class="sm primary" onclick="runAssertionsUI()">▶ 运行全部断言</button>
+            </div>
+          </div>
+          <div class="row" style="margin-bottom:6px;flex-wrap:wrap;">
+            <input id="asrtName" placeholder="断言名 (如 红线守护)" style="flex:1;min-width:110px;" />
+            <input id="asrtQuery" placeholder="测试提问" style="flex:1.2;min-width:130px;" />
+            <input id="asrtMust" placeholder="必含词 (逗号)" style="width:110px;" />
+            <input id="asrtForbid" placeholder="禁含词 (逗号)" style="width:110px;" />
+            <button class="sm" onclick="addAssertionUI()">+ 添加</button>
+          </div>
+          <div id="asrtOut" style="font-size:12px;"></div>
+        </div>
+      </div>
     </div>`;
+  runMemoryLintUI();
+  runAssertionsUI();
+}
+
+async function runMemoryLintUI() {
+  const rep = await api('/lint');
+  const box = document.getElementById('lintBox');
+  if (!box) return;
+  const scoreColor = rep.health_score >= 85 ? 'ok' : (rep.health_score >= 65 ? 'heat' : 'danger');
+  const issuesHtml = (rep.issues || []).length
+    ? rep.issues.map(is => `
+      <div style="padding:6px 8px;border-radius:6px;background:${is.severity==='high'?'#fdf5f6':'#fff'};border:1px solid ${is.severity==='high'?'#e4bcc0':'var(--cc-line)'};margin-top:5px;">
+        <span class="chip ${is.severity==='high'?'danger':''}">${esc(is.rule_code)}</span>
+        <b>${esc(is.title)}</b> — ${esc(is.detail)}
+      </div>`).join('')
+    : '<div style="color:#24663b;margin-top:4px;">✨ 未发现隐性矛盾、冗余重复或高敏暴露风险，记忆库健康度极佳。</div>';
+  box.innerHTML = `
+    <div class="chips">
+      <span class="chip ${scoreColor}">健康分: ${rep.health_score} / 100 (${esc(rep.grade)})</span>
+      <span class="chip">体检条目: ${rep.total_entries}</span>
+      <span class="chip">发现问题: ${rep.issue_count} (可自动修复: ${rep.auto_fix_count})</span>
+    </div>
+    ${issuesHtml}`;
+}
+
+async function runLintAutoFixUI() {
+  const res = await api('/lint/autofix', { method: 'POST' });
+  toast(`🔧 自动修复完成：健康分 ${res.score_before} → ${res.score_after}（锁私密 ${res.exposure_locked} 条 · 合并重复 ${res.merged_dups} 条）`);
+  await runMemoryLintUI();
+  await refresh();
+}
+
+async function seedAssertionsUI() {
+  await api('/assertions/seed', { method: 'POST' });
+  toast('已载入 3 条推荐记忆回归断言');
+  await runAssertionsUI();
+}
+
+async function addAssertionUI() {
+  const name = document.getElementById('asrtName').value.trim();
+  const query = document.getElementById('asrtQuery').value.trim();
+  if (!name || !query) return toast('请填写断言名与测试提问');
+  const splitCSV = s => s.split(/[,，]/).map(x => x.trim()).filter(Boolean);
+  await api('/assertions', {
+    method: 'POST',
+    body: JSON.stringify({
+      name,
+      query,
+      exposure_context: workspaceMode,
+      must_contain: splitCSV(document.getElementById('asrtMust').value),
+      must_not_contain: splitCSV(document.getElementById('asrtForbid').value),
+    }),
+  });
+  document.getElementById('asrtName').value = '';
+  document.getElementById('asrtQuery').value = '';
+  document.getElementById('asrtMust').value = '';
+  document.getElementById('asrtForbid').value = '';
+  toast('已添加记忆回归断言');
+  await runAssertionsUI();
+}
+
+async function deleteAssertionUI(id) {
+  await api(`/assertions/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  await runAssertionsUI();
+}
+
+async function runAssertionsUI() {
+  const box = document.getElementById('asrtOut');
+  if (!box) return;
+  const rep = await api('/assertions/run', { method: 'POST' });
+  if (!rep.total) {
+    box.innerHTML = '<div style="color:var(--cc-muted);">暂无记忆回归断言，点击「载入推荐断言」一键体验记忆单元测试！</div>';
+    return;
+  }
+  box.innerHTML = `
+    <div class="chips" style="margin-bottom:6px;">
+      <span class="chip ${rep.failed === 0 ? 'ok' : 'danger'}">${rep.passed} / ${rep.total} PASS</span>
+    </div>
+    ${(rep.results || []).map(r => `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 8px;border-radius:6px;background:${r.passed?'var(--cc-paper-sage)':'#fdf5f6'};border:1px solid ${r.passed?'#cde3d1':'#e4bcc0'};margin-bottom:4px;">
+        <div>
+          <span class="chip ${r.passed?'ok':'danger'}">${r.passed?'PASS':'FAIL'}</span>
+          <b>${esc(r.name)}</b>
+          <span style="font-family:var(--cc-font-mono);font-size:10.5px;color:var(--cc-muted);">(${r.latency_us.toFixed(1)}μs)</span>
+          ${r.failures && r.failures.length ? `<div style="color:var(--cc-danger);margin-top:2px;">${esc(r.failures.join('；'))}</div>` : ''}
+        </div>
+        <button class="sm" onclick="deleteAssertionUI('${esc(r.assertion_id)}')">删</button>
+      </div>`).join('')}`;
 }
 
 async function runPredictiveTest() {

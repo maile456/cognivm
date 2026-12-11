@@ -400,6 +400,41 @@ func main() {
 		writeJSON(w, http.StatusOK, vm.ProcessImplicitFeedback(req.Message, req.TargetIDs))
 	})
 
+	// Memory Health Linter & Regression Assertions ("记忆体检 & 记忆单元测试")
+	mux.HandleFunc("GET /v1/tenants/{tenant}/lint", func(w http.ResponseWriter, r *http.Request) {
+		vm := engine.GetOrCreate(r.PathValue("tenant"))
+		writeJSON(w, http.StatusOK, vm.RunMemoryLint())
+	})
+	mux.HandleFunc("POST /v1/tenants/{tenant}/lint/autofix", func(w http.ResponseWriter, r *http.Request) {
+		vm := engine.GetOrCreate(r.PathValue("tenant"))
+		writeJSON(w, http.StatusOK, vm.AutoFixLint())
+	})
+	mux.HandleFunc("GET /v1/tenants/{tenant}/assertions", func(w http.ResponseWriter, r *http.Request) {
+		vm := engine.GetOrCreate(r.PathValue("tenant"))
+		writeJSON(w, http.StatusOK, map[string]any{"assertions": vm.ListAssertions()})
+	})
+	mux.HandleFunc("POST /v1/tenants/{tenant}/assertions", func(w http.ResponseWriter, r *http.Request) {
+		var req cognivm.MemoryAssertion
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+			return
+		}
+		vm := engine.GetOrCreate(r.PathValue("tenant"))
+		writeJSON(w, http.StatusOK, vm.AddAssertion(req))
+	})
+	mux.HandleFunc("POST /v1/tenants/{tenant}/assertions/seed", func(w http.ResponseWriter, r *http.Request) {
+		vm := engine.GetOrCreate(r.PathValue("tenant"))
+		writeJSON(w, http.StatusOK, map[string]any{"assertions": vm.SeedDefaultAssertions()})
+	})
+	mux.HandleFunc("DELETE /v1/tenants/{tenant}/assertions/{id}", func(w http.ResponseWriter, r *http.Request) {
+		vm := engine.GetOrCreate(r.PathValue("tenant"))
+		writeJSON(w, http.StatusOK, map[string]bool{"deleted": vm.DeleteAssertion(r.PathValue("id"))})
+	})
+	mux.HandleFunc("POST /v1/tenants/{tenant}/assertions/run", func(w http.ResponseWriter, r *http.Request) {
+		vm := engine.GetOrCreate(r.PathValue("tenant"))
+		writeJSON(w, http.StatusOK, vm.RunAssertions())
+	})
+
 	mux.HandleFunc("GET /v1/tenants/{tenant}/vault/status", func(w http.ResponseWriter, r *http.Request) {
 		vm := engine.GetOrCreate(r.PathValue("tenant"))
 		writeJSON(w, http.StatusOK, vm.VaultStatus(*vaultFlag))

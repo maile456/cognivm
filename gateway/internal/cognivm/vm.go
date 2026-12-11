@@ -66,6 +66,7 @@ type TenantVM struct {
 	prior             *PriorModel
 	metaSchemas       []MetaSchema
 	lastRecalledIDs   []string
+	assertions        map[string]*MemoryAssertion
 
 	evictionCount  int
 	kvCompilations int

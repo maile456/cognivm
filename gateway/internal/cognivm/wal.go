@@ -225,6 +225,20 @@ func (e *MultiTenantEngine) EnableWAL(dir string) (int, error) {
 				vm.updateByContentLockedReplay(req.OldContent, req.NewContent)
 				replayed++
 			}
+		case "add_assertion":
+			var req MemoryAssertion
+			if err := json.Unmarshal(rec.Payload, &req); err == nil && req.AssertionID != "" {
+				vm.AddAssertion(req)
+				replayed++
+			}
+		case "delete_assertion":
+			var req struct {
+				AssertionID string `json:"assertion_id"`
+			}
+			if err := json.Unmarshal(rec.Payload, &req); err == nil && req.AssertionID != "" {
+				vm.DeleteAssertion(req.AssertionID)
+				replayed++
+			}
 		}
 	}
 
