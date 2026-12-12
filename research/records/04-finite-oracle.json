@@ -1,0 +1,44 @@
+[
+  {
+    "command": [
+      "python",
+      "-m",
+      "research.certify"
+    ],
+    "started": "2026-12-13T05:17:27+08:00",
+    "ended": "2026-12-13T05:17:30+08:00",
+    "code": 0,
+    "output": "{\"shape\": [3], \"begin\": 0, \"end\": 343, \"graphs\": 343, \"budgets\": 13, \"guarantee_histogram\": [4459, 0, 0, 0], \"sha256\": \"1ed9108ac4319c2cb69aca350d27850dbc9b56094888321c9009b655cbf250f1\", \"started\": \"2026-12-13T05:17:28+08:00\", \"ended\": \"2026-12-13T05:17:29+08:00\", \"cpu_s\": 0.531, \"defs\": 3, \"tests\": 3, \"shard\": 1000, \"code\": \"2e15b62102165d236dd905d6b27fcd48776864cfe9fa9e5040bf7150fec77ad0\"}\r\n{\"shape\": [2, 1], \"begin\": 0, \"end\": 343, \"graphs\": 343, \"budgets\": 13, \"guarantee_histogram\": [2093, 1651, 670, 45], \"sha256\": \"fc95a58ea8b86cd099e66f504f62fb3b3e61f6169496bbb77c6b8b0912c9bb30\", \"started\": \"2026-12-13T05:17:29+08:00\", \"ended\": \"2026-12-13T05:17:29+08:00\", \"cpu_s\": 0.641, \"defs\": 3, \"tests\": 3, \"shard\": 1000, \"code\": \"2e15b62102165d236dd905d6b27fcd48776864cfe9fa9e5040bf7150fec77ad0\"}\r\n{\"shape\": [1, 1, 1], \"begin\": 0, \"end\": 343, \"graphs\": 343, \"budgets\": 13, \"guarantee_histogram\": [1740, 1573, 1046, 100], \"sha256\": \"6c3f6327225e6f91f15707a6276d1c2a18acf73289249e1b7764e764afab0430\", \"started\": \"2026-12-13T05:17:29+08:00\", \"ended\": \"2026-12-13T05:17:30+08:00\", \"cpu_s\": 0.734, \"defs\": 3, \"tests\": 3, \"shard\": 1000, \"code\": \"2e15b62102165d236dd905d6b27fcd48776864cfe9fa9e5040bf7150fec77ad0\"}\r\n{\"previous\": 0, \"new\": 3, \"total\": 3}\r\n"
+  },
+  {
+    "command": [
+      "python",
+      "-m",
+      "research.certify",
+      "--defs",
+      "4",
+      "--tests",
+      "5",
+      "--limit",
+      "7",
+      "--shard",
+      "100"
+    ],
+    "started": "2026-12-13T05:17:30+08:00",
+    "ended": "2026-12-13T05:17:35+08:00",
+    "code": 0,
+    "output": "{\"shape\": [5], \"begin\": 0, \"end\": 100, \"graphs\": 100, \"budgets\": 26, \"guarantee_histogram\": [2600, 0, 0, 0, 0], \"sha256\": \"37339074edf0c4825d5f0ac4ebb804ec5a1cdc5e8ad0a072c1ad522489a27b9d\", \"started\": \"2026-12-13T05:17:31+08:00\", \"ended\": \"2026-12-13T05:17:31+08:00\", \"cpu_s\": 0.453, \"defs\": 4, \"tests\": 5, \"shard\": 100, \"code\": \"2e15b62102165d236dd905d6b27fcd48776864cfe9fa9e5040bf7150fec77ad0\"}\r\n{\"shape\": [4, 1], \"begin\": 0, \"end\": 100, \"graphs\": 100, \"budgets\": 26, \"guarantee_histogram\": [821, 1106, 624, 49, 0], \"sha256\": \"1972f5ae10a9ca9e502fa5bc2d9de704277bc60ce8bf435ee2d60770fe5ef198\", \"started\": \"2026-12-13T05:17:31+08:00\", \"ended\": \"2026-12-13T05:17:32+08:00\", \"cpu_s\": 0.484, \"defs\": 4, \"tests\": 5, \"shard\": 100, \"code\": \"2e15b62102165d236dd905d6b27fcd48776864cfe9fa9e5040bf7150fec77ad0\"}\r\n{\"shape\": [3, 2], \"begin\": 0, \"end\": 100, \"graphs\": 100, \"budgets\": 26, \"guarantee_histogram\": [673, 1927, 0, 0, 0], \"sha256\": \"434aef57ec60e2e8bedefb7ade7a54a1537c963d3b160926ba2fda22b200cb64\", \"started\": \"2026-12-13T05:17:32+08:00\", \"ended\": \"2026-12-13T05:17:32+08:00\", \"cpu_s\": 0.531, \"defs\": 4, \"tests\": 5, \"shard\": 100, \"code\": \"2e15b62102165d236dd905d6b27fcd48776864cfe9fa9e5040bf7150fec77ad0\"}\r\n{\"shape\": [3, 1, 1], \"begin\": 0, \"end\": 100, \"graphs\": 100, \"budgets\": 26, \"guarantee_histogram\": [673, 1059, 791, 77, 0], \"sha256\": \"081158d851e022efa3671e36df899ecbde0baff1d76ca03e7194a63d07f35176\", \"started\": \"2026-12-13T05:17:32+08:00\", \"ended\": \"2026-12-13T05:17:33+08:00\", \"cpu_s\": 0.531, \"defs\": 4, \"tests\": 5, \"shard\": 100, \"code\": \"2e15b62102165d236dd905d6b27fcd48776864cfe9fa9e5040bf7150fec77ad0\"}\r\n{\"shape\": [2, 2, 1], \"begin\": 0, \"end\": 100, \"graphs\": 100, \"budgets\": 26, \"guarantee_histogram\": [500, 1211, 804, 85, 0], \"sha256\": \"fd659bf7e314e5ce218f8656e05cb7d70edbeaad689e5aeec46298adc4eeb4b8\", \"started\": \"2026-12-13T05:17:33+08:00\", \"ended\": \"2026-12-13T05:17:33+08:00\", \"cpu_s\": 0.609, \"defs\": 4, \"tests\": 5, \"shard\": 100, \"code\": \"2e15b62102165d236dd905d6b27fcd48776864cfe9fa9e5040bf7150fec77ad0\"}\r\n{\"shape\": [2, 1, 1, 1], \"begin\": 0, \"end\": 100, \"graphs\": 100, \"budgets\": 26, \"guarantee_histogram\": [500, 1211, 804, 85, 0], \"sha256\": \"fd659bf7e314e5ce218f8656e05cb7d70edbeaad689e5aeec46298adc4eeb4b8\", \"started\": \"2026-12-13T05:17:33+08:00\", \"ended\": \"2026-12-13T05:17:34+08:00\", \"cpu_s\": 0.594, \"defs\": 4, \"tests\": 5, \"shard\": 100, \"code\": \"2e15b62102165d236dd905d6b27fcd48776864cfe9fa9e5040bf7150fec77ad0\"}\r\n{\"shape\": [1, 1, 1, 1, 1], \"begin\": 0, \"end\": 100, \"graphs\": 100, \"budgets\": 26, \"guarantee_histogram\": [400, 1303, 810, 87, 0], \"sha256\": \"66d177c2227f12695a64aff836686a676dfa8a10540362207274622a8ad1e192\", \"started\": \"2026-12-13T05:17:34+08:00\", \"ended\": \"2026-12-13T05:17:35+08:00\", \"cpu_s\": 0.672, \"defs\": 4, \"tests\": 5, \"shard\": 100, \"code\": \"2e15b62102165d236dd905d6b27fcd48776864cfe9fa9e5040bf7150fec77ad0\"}\r\n{\"previous\": 0, \"new\": 7, \"total\": 53158}\r\n"
+  },
+  {
+    "command": [
+      "python",
+      "-m",
+      "pytest",
+      "-q"
+    ],
+    "started": "2026-12-13T05:17:35+08:00",
+    "ended": "2026-12-13T05:17:41+08:00",
+    "code": 0,
+    "output": "...................                                                      [100%]\r\n19 passed in 1.52s\r\n"
+  }
+]
