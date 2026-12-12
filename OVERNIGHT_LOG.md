@@ -49,3 +49,7 @@ python -X utf8 reproduce.py --output build/ae-fresh 已从提交源码和工具�
 ## 2026-12-13T05:42:06+08:00 · 12-curve-verifier
 
 扩展九片段有界核验，按 1 至 6 个目标分层，验证同成本模型的整数预算曲线，与穷举全表的摘要比较。已验证续跑、重复分片拒绝、六种切分抽样及 1 定义 8 测试的全部组形。 [测试原始记录](research/records/12-curve-verifier.json)
+
+## 2026-12-13T05:44:07+08:00 · 13-two-definitions
+
+python -m research.finite --run --defs 2 --complete 已验证两定义七测试的 32805 个图、1049760 个预算决策。单预算和曲线与独立穷举一致。 [测试原始记录](research/records/13-two-definitions.json)
