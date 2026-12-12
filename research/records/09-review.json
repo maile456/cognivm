@@ -1,0 +1,41 @@
+[
+  {
+    "command": [
+      "python",
+      "-m",
+      "research.stress",
+      "research/results"
+    ],
+    "started": "2026-12-13T05:31:25+08:00",
+    "ended": "2026-12-13T05:31:36+08:00",
+    "code": 0,
+    "output": "{\"n\": 1611, \"invariant\": 1611, \"one_domain\": 207, \"multi\": 1404, \"double_below\": 1399, \"production_below\": 402, \"next_cases\": 1080, \"next_below\": 365, \"next_beats_nominal\": 33, \"next_loses_nominal\": 57, \"max_tokens\": 9775, \"max_bytes\": 32527}\r\n"
+  },
+  {
+    "command": [
+      "python",
+      "-m",
+      "pytest",
+      "-q"
+    ],
+    "started": "2026-12-13T05:31:36+08:00",
+    "ended": "2026-12-13T05:31:46+08:00",
+    "code": 0,
+    "output": "..........................                                               [100%]\r\n26 passed in 5.06s\r\n"
+  },
+  {
+    "command": [
+      "go",
+      "-C",
+      "research/extract",
+      "test",
+      "-count=1",
+      "-v",
+      "./..."
+    ],
+    "started": "2026-12-13T05:31:46+08:00",
+    "ended": "2026-12-13T05:31:52+08:00",
+    "code": 0,
+    "output": "=== RUN   TestEdges\n--- PASS: TestEdges (1.03s)\n=== RUN   TestRejectInvalid\n--- PASS: TestRejectInvalid (0.05s)\nPASS\nok  \tgithub.com/maile456/cognivm/research/extract\t3.062s\n"
+  }
+]

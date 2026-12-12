@@ -33,3 +33,7 @@ python -m research.experiment research/results 完成 1611 例，10 个选择器
 ## 2026-12-13T05:29:38+08:00 · 08-budget-curve
 
 python -m research.profile research/results 对 537 组查询编译单一预算曲线，重新按三个预算对 HiGHS 核分。批量中位 1.9831 ms，分算 5.3473 ms，531 组更快。并用随机小图逐字节验算。覆盖目标保持不变。 [测试原始记录](research/records/08-budget-curve.json)
+
+## 2026-12-13T05:31:52+08:00 · 09-review
+
+三位模拟审稿人的六项质疑已逐项实验或划定边界。1404 例可双删中 1399 例下界失效。真实后继有 365/1080 例低于下界。逐例测试复制、文件双射与逆序不变性。 [测试原始记录](research/records/09-review.json)
