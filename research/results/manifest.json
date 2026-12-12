@@ -1,0 +1,289 @@
+{
+  "start": "2026-12-13T05:23:11.364581+08:00",
+  "sdk": {
+    "tag": "f84a84338664d8508a6a474a206962ea301b2c46",
+    "tree": "f778707df09f3c2c4f5e6bd7a0867a9bda44d66b",
+    "files": [
+      "cognivm/__init__.py",
+      "cognivm/action_index.py",
+      "cognivm/consolidation.py",
+      "cognivm/engine.py",
+      "cognivm/ledger.py",
+      "cognivm/mcp_server.py",
+      "cognivm/paging.py",
+      "cognivm/privacy.py",
+      "cognivm/sandbox.py",
+      "cognivm/symbolic.py",
+      "cognivm/types.py",
+      "cognivm/unlearning.py"
+    ]
+  },
+  "python": "3.13.12",
+  "system": "Windows",
+  "machine": "AMD64",
+  "go": "go version go1.25.0 windows/amd64",
+  "sqlite": "3.51.1",
+  "budgets": [
+    8192,
+    16384,
+    32768
+  ],
+  "seeds": [
+    451,
+    1729,
+    2026
+  ],
+  "packages": {
+    "numpy": "2.4.4",
+    "scipy": "1.17.1",
+    "scikit-learn": "1.8.0",
+    "tiktoken": "0.13.0"
+  },
+  "sources": {
+    "d4c33c6fb7042aa5821266ab37fa62e1ecd256ac": {
+      "changes": [
+        "crud.go",
+        "vm_test.go"
+      ],
+      "external": false,
+      "raw_sha256": "17594882b81f1ec66a3f093b74d0f5cae811d26b55a5e772ba8b33f5cfcdb645"
+    },
+    "82cd110198e05315ddad9d2244c2c76afc0691d0": {
+      "changes": [
+        "crud.go",
+        "privacy.go",
+        "types.go",
+        "vm.go",
+        "vm_test.go"
+      ],
+      "external": false,
+      "raw_sha256": "fe8e91f4963ae45e8dcbceb093dd9dcaeda8a0e6312c3b53e32bcf4ee4f78377"
+    },
+    "493afe39166ddae06786520f0aaedb51cd0a501d": {
+      "changes": [
+        "action_index.go",
+        "privacy.go"
+      ],
+      "external": false,
+      "raw_sha256": "5f1d71efc25828c4bb1067e0011226a82ee4903bdaa909fcabe57497b51e0f96"
+    },
+    "7d95c9c54e7a6db1aed04c556f3cab2d3c540e4d": {
+      "changes": [
+        "proxy.go",
+        "proxy_test.go"
+      ],
+      "external": false,
+      "raw_sha256": "6e47f17bfd6c595488187ba538297af818ff62289374b7f1a4d148c4f991abe8"
+    },
+    "711962cd1bc13cac1db5f444b0e35320786e63a3": {
+      "changes": [
+        "pii_vault.go",
+        "proxy.go",
+        "proxy_test.go",
+        "vm.go"
+      ],
+      "external": false,
+      "raw_sha256": "d03681c77cb036ea62dd503002215a58178bf430faac1bc48a1edbb5b9fdb995"
+    },
+    "e85b0a67321bdea6c783dacbdc4cceefd6005903": {
+      "changes": [
+        "ac.go",
+        "action_index.go",
+        "bench_test.go",
+        "crud.go",
+        "pii_vault.go",
+        "privacy.go",
+        "proxy.go",
+        "v07_hardening_test.go",
+        "vm.go",
+        "wal.go"
+      ],
+      "external": false,
+      "raw_sha256": "7c1d4a9675222534366394345f3119481ba7e0648294d21e3150fac2066c8e51"
+    },
+    "40c8a4fff93b102c3ce319132066a16765d4a4da": {
+      "changes": [
+        "proxy.go"
+      ],
+      "external": false,
+      "raw_sha256": "e81b14e159d4d844c0edde8810547c994e9c432baf0e395eca040c22620b62dd"
+    },
+    "b55f9e663694c82173355c7570601a247333f344": {
+      "changes": [
+        "action_index.go",
+        "pii_vault.go",
+        "privacy.go",
+        "proxy_test.go",
+        "v07_hardening_test.go",
+        "vm.go"
+      ],
+      "external": false,
+      "raw_sha256": "87cda3e444ac735f46e7ca9a2f425b24882d54e2466b57a5d6ecdf846fa63ef4"
+    },
+    "8fbf05e446fd629a7d1e4a97a2262f1d9591ba6c": {
+      "changes": [
+        "pii_vault.go",
+        "vm.go"
+      ],
+      "external": false,
+      "raw_sha256": "6b84a1c47b5ecd19a6a5b6c8180728a2564cf483168bb8f4c29abbc52e307fbc"
+    },
+    "f4603210d4ec2314dbfff9e89efbea3afff02ff6": {
+      "changes": [
+        "proxy.go",
+        "shield_stats.go",
+        "vm.go"
+      ],
+      "external": false,
+      "raw_sha256": "fc30bf715befa43d688c37d8bad936e8ec76894ba7bed37557044a2e44c4fe0f"
+    },
+    "a6925a086ca6d1e8cbc589eda2195834b9cd0575": {
+      "changes": [
+        "pii_vault.go",
+        "protocol_compat_test.go",
+        "proxy.go"
+      ],
+      "external": false,
+      "raw_sha256": "88e4aa3443bb62099f50254e0b21da832c4cc6acd938018bbcc19e4099564f26"
+    },
+    "81b47e59e6a48ab739b10d6e5c21b0da13b4c4cb": {
+      "changes": [
+        "pii_vault.go",
+        "protocol_compat_test.go",
+        "proxy.go"
+      ],
+      "external": false,
+      "raw_sha256": "139dd8a0a8670d414c4301880a368566bd0b38bb8d1f1384ce54e3fdbac05e81"
+    },
+    "f84a84338664d8508a6a474a206962ea301b2c46": {
+      "changes": [
+        "crud.go",
+        "enhance.go",
+        "enhance_test.go",
+        "types.go",
+        "vm.go"
+      ],
+      "external": false,
+      "raw_sha256": "15d1aff7971668360ebfaf172f0dfb17d2a96d7361485c66a4a7ad598d31e69f"
+    },
+    "02787a9d2fab15fc48cb86d74490dc0c4859f7e1": {
+      "changes": [
+        "bm25_dream.go",
+        "bucket_mask.go",
+        "pii_vault.go",
+        "v2_innovations_test.go",
+        "vault_sync.go"
+      ],
+      "external": false,
+      "raw_sha256": "d0867caa57d18a658693e03d737629e9c25870549e6949cfdaca750ecb0407e1"
+    },
+    "0507bfac7e535cd7347c2770bfe95d1f2cf4b31e": {
+      "changes": [
+        "capability_canary.go",
+        "crud.go",
+        "e2ee_sync.go",
+        "enhance.go",
+        "immunity_blame.go",
+        "pii_vault.go",
+        "v3_mega_innovations_test.go",
+        "vm.go"
+      ],
+      "external": false,
+      "raw_sha256": "54643faa8b26cfc7f7139b3463fcc264daf281f4b3f1577679ecca600300c94f"
+    },
+    "ec6c8752793cf967efc2127160fd12e4b78d26fe": {
+      "changes": [
+        "capability_canary.go",
+        "crud.go",
+        "enhance.go",
+        "hybrid_vector_2hop.go",
+        "immunity_blame.go",
+        "proxy.go",
+        "v4_production_upgrade_test.go",
+        "vm.go",
+        "wal.go"
+      ],
+      "external": false,
+      "raw_sha256": "c0b6c53ccca7cdc49416b408d6d1e21f04074347402a1ade0ce7ddcede353625"
+    },
+    "5551b7501a02748f145bd9fadd0a8eed62c240fb": {
+      "changes": [
+        "cognitive_paradigm.go",
+        "cognitive_paradigm_test.go",
+        "enhance.go",
+        "types.go",
+        "vm.go"
+      ],
+      "external": false,
+      "raw_sha256": "b9d968262a53406027103ac0c4d04a5f09e4073a2b8da40ef90962cce4604f2d"
+    },
+    "efb88c517203d9b87454ebfe6c417c24a2a3f027": {
+      "changes": [
+        "memory_linter.go",
+        "memory_linter_test.go",
+        "vm.go",
+        "wal.go"
+      ],
+      "external": false,
+      "raw_sha256": "a49900c5eab7053b47620c82afaa79b7e4d4ddf3e4e0ec8414dd440bfe1d877c"
+    },
+    "627cef1ac6d9246828d22adca823258cc37f9531": {
+      "changes": [
+        "hardening_test.go",
+        "pii_vault.go",
+        "proxy.go",
+        "wal.go"
+      ],
+      "external": false,
+      "raw_sha256": "c231dacd4d8ef933d6bdb8ce95f1205815a6c17ccd05fcde9a121896772ddf2c"
+    },
+    "ae7c18d5cbb692d832cee176df24c406fd432e5f": {
+      "changes": [
+        "hardening_test.go",
+        "pii_vault.go",
+        "vm.go",
+        "wal.go"
+      ],
+      "external": false,
+      "raw_sha256": "3bb78fa8b0cdd046caf20af0f62df568f48750c800a61bf3eb3ba215ad71bf5f"
+    },
+    "f91d90f92d6e065830da773e02e9cffaf478d815": {
+      "changes": null,
+      "external": false,
+      "raw_sha256": "8b26c908a3cf222eb9ec7f18802b3ddca9eba0dc6d6c5ea3035949c5505c9d1e"
+    },
+    "bytes": {
+      "changes": null,
+      "external": true,
+      "raw_sha256": "f26fd3fb00527f8a87290331502603480c9636837869fa8f325ab35bffc8b969"
+    },
+    "math": {
+      "changes": null,
+      "external": true,
+      "raw_sha256": "4a78f560985421830a84515a3dd3a5ba7edaddf41f9cf6734bcf98f04820ce80"
+    },
+    "path": {
+      "changes": null,
+      "external": true,
+      "raw_sha256": "4dbea23f9c1f7564d0baf0ae5b53545110b0633eb6e53e11d23e97cccfb03beb"
+    },
+    "slices": {
+      "changes": null,
+      "external": true,
+      "raw_sha256": "4a754509e9f629e5c309c4af48c205a6123c5bc5cce6efcdd6d8703ef4560b09"
+    },
+    "sort": {
+      "changes": null,
+      "external": true,
+      "raw_sha256": "04b9ed6d262cefadb80ae8abff7007623464a91493324f2240a710ac27d47424"
+    },
+    "strings": {
+      "changes": null,
+      "external": true,
+      "raw_sha256": "69898a8818800c365e8fe67ba56a04263bc416258c3ccbd5e247c89d684bb9c5"
+    }
+  },
+  "complete": "2026-12-13T05:27:01.344436+08:00",
+  "count": 1611,
+  "sha256": "67902ebd0726150c339beb2c4406d78bd1494dae2cdbb938339e09dabec04d06"
+}

@@ -25,3 +25,7 @@
 ## 2026-12-13T05:22:26+08:00 · 06-independent-controls
 
 独立 HiGHS 逐情形建模，贪心同时尝试绝对增益和密度。固定 50 组穷举核验，含空问题与同文件多调用。 [测试原始记录](research/records/06-independent-controls.json)
+
+## 2026-12-13T05:27:54+08:00 · 07-paired-traces
+
+python -m research.experiment research/results 完成 1611 例，10 个选择器。重读原始选择并逐文件验算，全量精确目标与 HiGHS 相同。W 对强贪心 36 胜、1575 平，标准库全平。真实后继 Next 3007 低于 nominal 3031，说明最坏情形保证未转为普遍历史收益。固定保留原表，后续迭代专注相同候选池的多档预算成本。 [测试原始记录](research/records/07-paired-traces.json)
