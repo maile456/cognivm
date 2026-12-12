@@ -21,3 +21,7 @@
 ## 2026-12-13T05:21:18+08:00 · 05-snapshots
 
 冻结 21 个项目提交与 6 个标准库包，记录逐快照源码摘要与后继失效域。检索基线共用按片段入包约束。按 v1.5.0 逐文件校对 SDK，取原 L2 页顺序。 [测试原始记录](research/records/05-snapshots.json)
+
+## 2026-12-13T05:22:26+08:00 · 06-independent-controls
+
+独立 HiGHS 逐情形建模，贪心同时尝试绝对增益和密度。固定 50 组穷举核验，含空问题与同文件多调用。 [测试原始记录](research/records/06-independent-controls.json)

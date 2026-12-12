@@ -1,0 +1,15 @@
+[
+  {
+    "command": [
+      "python",
+      "-m",
+      "pytest",
+      "-q",
+      "tests/test_controls.py"
+    ],
+    "started": "2026-12-13T05:22:18+08:00",
+    "ended": "2026-12-13T05:22:26+08:00",
+    "code": 0,
+    "output": "...                                                                      [100%]\r\n3 passed in 3.23s\r\n"
+  }
+]
