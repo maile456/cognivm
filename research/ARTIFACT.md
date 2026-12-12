@@ -23,7 +23,7 @@ Run these commands from the repository root on a frozen, shareable source tree. 
 
 ```sh
 python -m research.preview gateway/internal/cognivm TenantVM.Recall TenantVM.Ingest NewTenantVM
-python -m research.preview gateway/internal/cognivm TenantVM.Recall TenantVM.Ingest NewTenantVM --drop-test-file vm_test.go
+python -m research.preview gateway/internal/cognivm TenantVM.Recall TenantVM.Ingest NewTenantVM --drop-test-file cognitive_paradigm_test.go
 ```
 
 Use --save with a new local filename only when raw source is appropriate. This offline illustration does no masking. A production caller must obtain a consistent snapshot, apply its sharing policy, recheck the snapshot before dispatch and rebuild after any out-of-model change. The displayed budget covers fragments, with no system prompt.

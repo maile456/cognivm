@@ -1,0 +1,32 @@
+[
+  {
+    "command": [
+      "python",
+      "-m",
+      "research.preview",
+      "gateway/internal/cognivm",
+      "TenantVM.Recall",
+      "TenantVM.Ingest",
+      "NewTenantVM",
+      "--drop-test-file",
+      "cognitive_paradigm_test.go"
+    ],
+    "started": "2026-12-13T05:45:59+08:00",
+    "ended": "2026-12-13T05:46:08+08:00",
+    "code": 0,
+    "output": "{\r\n  \"goals\": [\r\n    \"TenantVM.Recall\",\r\n    \"TenantVM.Ingest\",\r\n    \"NewTenantVM\"\r\n  ],\r\n  \"budget\": 16384,\r\n  \"worst\": 2,\r\n  \"nominal\": 2,\r\n  \"packed_bytes\": 7159,\r\n  \"removed_file\": \"cognitive_paradigm_test.go\",\r\n  \"survived\": 2,\r\n  \"final_bytes\": 5792,\r\n  \"sha256\": \"cbf0848a991735f76712cca2b07fbcf14704251fd94554497fd254cee6db56e1\",\r\n  \"fragments\": [\r\n    \"TenantVM.Ingest\",\r\n    \"NewTenantVM\",\r\n    \"TestWriteTimeBeliefSuperseding\"\r\n  ]\r\n}\r\n"
+  },
+  {
+    "command": [
+      "python",
+      "-m",
+      "pytest",
+      "-q",
+      "tests/test_preview.py"
+    ],
+    "started": "2026-12-13T05:46:08+08:00",
+    "ended": "2026-12-13T05:46:10+08:00",
+    "code": 0,
+    "output": ".                                                                        [100%]\r\n1 passed in 0.15s\r\n"
+  }
+]

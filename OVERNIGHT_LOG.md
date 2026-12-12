@@ -57,3 +57,7 @@ python -m research.finite --run --defs 2 --complete 已验证两定义七测试�
 ## 2026-12-13T05:45:41+08:00 · 15-local-replay
 
 加入本地调用示例预览。实际解析当前项目的三个目标，分别模拟原包与 vm_test.go 整体失效，记录片段名、剩余对数、字节数及哈希。默认不落源码。 [测试原始记录](research/records/15-local-replay.json)
+
+## 2026-12-13T05:46:10+08:00 · 16-selected-domain
+
+首次演示的 vm_test.go 未被选中，移除它后哈希保持不变。本轮改用实际入选的 cognitive_paradigm_test.go，验证剩余配对数和更新后的字节数。 [测试原始记录](research/records/16-selected-domain.json)
