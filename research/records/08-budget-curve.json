@@ -1,0 +1,25 @@
+[
+  {
+    "command": [
+      "python",
+      "-m",
+      "pytest",
+      "-q"
+    ],
+    "started": "2026-12-13T05:29:28+08:00",
+    "ended": "2026-12-13T05:29:38+08:00",
+    "code": 0,
+    "output": ".......................                                                  [100%]\r\n23 passed in 5.18s\r\n"
+  },
+  {
+    "command": [
+      "python",
+      "-c",
+      "from pathlib import Path; import json; from research.profile import summary; print(summary([json.loads(x) for x in Path('research/results/curve.jsonl').read_bytes().splitlines()]))"
+    ],
+    "started": "2026-12-13T05:29:38+08:00",
+    "ended": "2026-12-13T05:29:38+08:00",
+    "code": 0,
+    "output": "{'groups': 537, 'faster': 531, 'single_median_ms': 5.3473, 'batch_median_ms': 1.9831}\r\n"
+  }
+]
