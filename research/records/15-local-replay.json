@@ -1,0 +1,46 @@
+[
+  {
+    "command": [
+      "python",
+      "-m",
+      "research.preview",
+      "gateway/internal/cognivm",
+      "TenantVM.Recall",
+      "TenantVM.Ingest",
+      "NewTenantVM"
+    ],
+    "started": "2026-12-13T05:45:19+08:00",
+    "ended": "2026-12-13T05:45:28+08:00",
+    "code": 0,
+    "output": "{\r\n  \"goals\": [\r\n    \"TenantVM.Recall\",\r\n    \"TenantVM.Ingest\",\r\n    \"NewTenantVM\"\r\n  ],\r\n  \"budget\": 16384,\r\n  \"worst\": 2,\r\n  \"nominal\": 2,\r\n  \"packed_bytes\": 7159,\r\n  \"removed_file\": null,\r\n  \"survived\": 2,\r\n  \"final_bytes\": 7159,\r\n  \"sha256\": \"04d0e3e8a16349ca6536fd535155b601cc2171765d2af857319344ec2013354f\",\r\n  \"fragments\": [\r\n    \"TenantVM.Ingest\",\r\n    \"NewTenantVM\",\r\n    \"TestCrossDomainMetaSchemaZeroShotTransfer\",\r\n    \"TestWriteTimeBeliefSuperseding\"\r\n  ]\r\n}\r\n"
+  },
+  {
+    "command": [
+      "python",
+      "-m",
+      "research.preview",
+      "gateway/internal/cognivm",
+      "TenantVM.Recall",
+      "TenantVM.Ingest",
+      "NewTenantVM",
+      "--drop-test-file",
+      "vm_test.go"
+    ],
+    "started": "2026-12-13T05:45:28+08:00",
+    "ended": "2026-12-13T05:45:37+08:00",
+    "code": 0,
+    "output": "{\r\n  \"goals\": [\r\n    \"TenantVM.Recall\",\r\n    \"TenantVM.Ingest\",\r\n    \"NewTenantVM\"\r\n  ],\r\n  \"budget\": 16384,\r\n  \"worst\": 2,\r\n  \"nominal\": 2,\r\n  \"packed_bytes\": 7159,\r\n  \"removed_file\": \"vm_test.go\",\r\n  \"survived\": 2,\r\n  \"final_bytes\": 7159,\r\n  \"sha256\": \"04d0e3e8a16349ca6536fd535155b601cc2171765d2af857319344ec2013354f\",\r\n  \"fragments\": [\r\n    \"TenantVM.Ingest\",\r\n    \"NewTenantVM\",\r\n    \"TestCrossDomainMetaSchemaZeroShotTransfer\",\r\n    \"TestWriteTimeBeliefSuperseding\"\r\n  ]\r\n}\r\n"
+  },
+  {
+    "command": [
+      "python",
+      "-m",
+      "pytest",
+      "-q"
+    ],
+    "started": "2026-12-13T05:45:37+08:00",
+    "ended": "2026-12-13T05:45:41+08:00",
+    "code": 0,
+    "output": "..............................                                           [100%]\r\n30 passed in 1.88s\r\n"
+  }
+]

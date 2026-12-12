@@ -17,6 +17,17 @@ python -X utf8 reproduce.py --verify
 
 This faster path checks frozen logs, recomputes scores, optimality agreement, tables, curve choices and stress cases. It does not call Git, Go, the tokenizer or a model. It does not independently re-extract the candidates or solve the MILP. See [frozen tables](results/TABLES.md), [protocol](../TRUE_INNOVATION.md), [review](REVIEW.md) and [paper outline](../PAPER_OUTLINE.md).
 
+## Local review demo
+
+Run these commands from the repository root on a frozen, shareable source tree. The first prints the selected fragment IDs, actual size and digest. The second simulates a test file edit after planning. Neither sends code to a model.
+
+```sh
+python -m research.preview gateway/internal/cognivm TenantVM.Recall TenantVM.Ingest NewTenantVM
+python -m research.preview gateway/internal/cognivm TenantVM.Recall TenantVM.Ingest NewTenantVM --drop-test-file vm_test.go
+```
+
+Use --save with a new local filename only when raw source is appropriate. This offline illustration does no masking. A production caller must obtain a consistent snapshot, apply its sharing policy, recheck the snapshot before dispatch and rebuild after any out-of-model change. The displayed budget covers fragments, with no system prompt.
+
 ## Protocol and interpretation
 
 1. Read every revision touching gateway/internal/cognivm through a7d8eec. Use the shipped source of bytes, math, path, slices, sort and strings as a second corpus. Extract complete function declarations via go/parser and go/types with host build constraints, LF normalization, bodies including nested closures. Missing direct edges, unexecuted calls, interfaces, helper traversal and assembly are discussed in the review. No project tests from old snapshots are run.

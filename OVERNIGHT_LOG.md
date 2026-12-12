@@ -53,3 +53,7 @@ python -X utf8 reproduce.py --output build/ae-fresh 已从提交源码和工具�
 ## 2026-12-13T05:44:07+08:00 · 13-two-definitions
 
 python -m research.finite --run --defs 2 --complete 已验证两定义七测试的 32805 个图、1049760 个预算决策。单预算和曲线与独立穷举一致。 [测试原始记录](research/records/13-two-definitions.json)
+
+## 2026-12-13T05:45:41+08:00 · 15-local-replay
+
+加入本地调用示例预览。实际解析当前项目的三个目标，分别模拟原包与 vm_test.go 整体失效，记录片段名、剩余对数、字节数及哈希。默认不落源码。 [测试原始记录](research/records/15-local-replay.json)
