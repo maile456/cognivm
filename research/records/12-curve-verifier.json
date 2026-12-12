@@ -1,0 +1,30 @@
+[
+  {
+    "command": [
+      "python",
+      "-m",
+      "pytest",
+      "-q",
+      "tests/test_finite.py"
+    ],
+    "started": "2026-12-13T05:42:04+08:00",
+    "ended": "2026-12-13T05:42:06+08:00",
+    "code": 0,
+    "output": "..                                                                       [100%]\r\n2 passed in 0.30s\r\n"
+  },
+  {
+    "command": [
+      "python",
+      "-m",
+      "research.finite",
+      "--defs",
+      "1",
+      "--run",
+      "--complete"
+    ],
+    "started": "2026-12-13T05:42:06+08:00",
+    "ended": "2026-12-13T05:42:06+08:00",
+    "code": 0,
+    "output": "{\"defs\": 1, \"tests\": 8, \"shards\": 22, \"checked\": 22, \"curve\": 22, \"graphs\": 22, \"decisions\": 836, \"breakpoints\": 65, \"cpu_s\": 0.048}\r\n"
+  }
+]
