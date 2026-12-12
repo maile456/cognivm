@@ -16,6 +16,36 @@
 
 </div>
 
+## Research branch · Which call examples survive the next edit?
+
+[中文研究说明](README.zh-CN.md) · [Reproduce](research/ARTIFACT.md) · [Trace-derived tables](research/results/TABLES.md) · [Assumptions and proof](TRUE_INNOVATION.md) · [Six challenges](research/REVIEW.md)
+
+A local coding agent wants to show a cloud reviewer a definition and one test that calls it for each requested API. Editing a single test file can invalidate several examples at once. The research SDK groups APIs backed by just one common file, marks APIs backed by multiple files, then optimizes which definitions fit. This lets the optimizer forget processed file names while retaining the exact worst-case count. It runs separately from the production proxy.
+
+```sh
+python -m pip install -r research/requirements.txt
+python -X utf8 reproduce.py
+```
+
+In 1,188 CogniVM queries, W counts pairs guaranteed after losing one test file, N counts current pairs, and Next measures pairs surviving the actual next commit touching the package where available. Go W covers 423 external standard library queries. Higher is better. Counts are sums across overlapping requests.
+
+| Selector / 选择器 | W | N | Next | Go W |
+|---|---:|---:|---:|---:|
+| v1.5.0 L2 | 2096 | 4149 | 2226 | 740 |
+| FTS5 BM25 | 2459 | 5102 | 2782 | 774 |
+| TF-IDF | 2349 | 4890 | 2632 | 773 |
+| Pair greedy | 3117 | 5534 | 2943 | 816 |
+| HiGHS | 3153 | 5630 | 3007 | 816 |
+| nominal | 2305 | 5684 | 3031 | 651 |
+| single | 2665 | 5658 | 3051 | 672 |
+| named | 3153 | 5630 | 3007 | 816 |
+| enumerate | 3153 | 5630 | 3007 | 816 |
+| **full** | **3153** | 5630 | 3007 | **816** |
+
+Nominal drops the worst-case objective. Single restricts witness options. Named keeps file names. Enumerate tries definition subsets. The two exact ablations and HiGHS matched full. Across all cases, full beat pair greedy 36 times on W with 1,575 ties. The external W results tied on every query. On actual successor commits, nominal retained more pairs than full. Implementation changes or edits to multiple test files fall outside the guarantee. Static direct calls may never execute. No model success rate or confidentiality guarantee was measured.
+
+The v2.1.0 product overview below describes the pre-existing gateway. Its historical demonstrations and scores are separate from the study above.
+
 ---
 
 ### What Actually Happens On The Wire

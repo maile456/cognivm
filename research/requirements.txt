@@ -1,0 +1,6 @@
+# Direct dependencies used for the measured run (CPython 3.13).
+numpy==2.4.4
+scipy==1.17.1
+scikit-learn==1.8.0
+tiktoken==0.13.0
+pytest==9.0.3

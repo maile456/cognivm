@@ -37,3 +37,7 @@ python -m research.profile research/results 对 537 组查询编译单一预算�
 ## 2026-12-13T05:31:52+08:00 · 09-review
 
 三位模拟审稿人的六项质疑已逐项实验或划定边界。1404 例可双删中 1399 例下界失效。真实后继有 365/1080 例低于下界。逐例测试复制、文件双射与逆序不变性。 [测试原始记录](research/records/09-review.json)
+
+## 2026-12-13T05:38:23+08:00 · 10-reproduction
+
+python -X utf8 reproduce.py --output build/ae-fresh 已从提交源码和工具链全量重跑。主实验 1611 条非计时字段完全一致，曲线、边界、Go 网关、提取与 Python 全过。命令输出和退出码见 research/records/fresh-run.jsonl。更新中英文入口。 [测试原始记录](research/records/10-reproduction.json)

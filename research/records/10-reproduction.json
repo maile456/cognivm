@@ -1,0 +1,15 @@
+[
+  {
+    "command": [
+      "python",
+      "-X",
+      "utf8",
+      "reproduce.py",
+      "--verify"
+    ],
+    "started": "2026-12-13T05:38:11+08:00",
+    "ended": "2026-12-13T05:38:23+08:00",
+    "code": 0,
+    "output": "{\"rows\": 1611, \"curve\": {\"groups\": 537, \"faster\": 531, \"single_median_ms\": 5.3473, \"batch_median_ms\": 1.9831}, \"stress\": {\"n\": 1611, \"invariant\": 1611, \"one_domain\": 207, \"multi\": 1404, \"double_below\": 1399, \"production_below\": 402, \"next_cases\": 1080, \"next_below\": 365, \"next_beats_nominal\": 33, \"next_loses_nominal\": 57, \"max_tokens\": 9775, \"max_bytes\": 32527}}\r\n"
+  }
+]
