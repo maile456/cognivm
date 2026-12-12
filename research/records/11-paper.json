@@ -1,0 +1,54 @@
+[
+  {
+    "command": [
+      "python",
+      "-m",
+      "research.paper"
+    ],
+    "started": "2026-12-13T05:40:21+08:00",
+    "ended": "2026-12-13T05:40:23+08:00",
+    "code": 0,
+    "output": "Matched paper and both README tables to 1611 queries\r\n"
+  },
+  {
+    "command": [
+      "python",
+      "-m",
+      "pytest",
+      "-q"
+    ],
+    "started": "2026-12-13T05:40:23+08:00",
+    "ended": "2026-12-13T05:40:26+08:00",
+    "code": 0,
+    "output": "...........................                                              [100%]\r\n27 passed in 1.68s\r\n"
+  },
+  {
+    "command": [
+      "go",
+      "-C",
+      "gateway",
+      "test",
+      "-count=1",
+      "./..."
+    ],
+    "started": "2026-12-13T05:40:26+08:00",
+    "ended": "2026-12-13T05:40:31+08:00",
+    "code": 0,
+    "output": "?   \tgithub.com/maile456/cognivm/gateway/cmd/ablation\t[no test files]\n?   \tgithub.com/maile456/cognivm/gateway/cmd/bench\t[no test files]\n?   \tgithub.com/maile456/cognivm/gateway/cmd/cognivm-gateway\t[no test files]\n?   \tgithub.com/maile456/cognivm/gateway/cmd/deveval\t[no test files]\nok  \tgithub.com/maile456/cognivm/gateway/internal/cognivm\t2.980s\n"
+  },
+  {
+    "command": [
+      "go",
+      "-C",
+      "research/extract",
+      "test",
+      "-count=1",
+      "-v",
+      "./..."
+    ],
+    "started": "2026-12-13T05:40:31+08:00",
+    "ended": "2026-12-13T05:40:35+08:00",
+    "code": 0,
+    "output": "=== RUN   TestEdges\n--- PASS: TestEdges (0.37s)\n=== RUN   TestRejectInvalid\n--- PASS: TestRejectInvalid (0.01s)\nPASS\nok  \tgithub.com/maile456/cognivm/research/extract\t2.500s\n"
+  }
+]

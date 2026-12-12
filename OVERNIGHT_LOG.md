@@ -41,3 +41,7 @@ python -m research.profile research/results 对 537 组查询编译单一预算�
 ## 2026-12-13T05:38:23+08:00 · 10-reproduction
 
 python -X utf8 reproduce.py --output build/ae-fresh 已从提交源码和工具链全量重跑。主实验 1611 条非计时字段完全一致，曲线、边界、Go 网关、提取与 Python 全过。命令输出和退出码见 research/records/fresh-run.jsonl。更新中英文入口。 [测试原始记录](research/records/10-reproduction.json)
+
+## 2026-12-13T05:40:35+08:00 · 11-paper
+
+完成中英文标题与摘要、形式化证明、三项贡献、对比消融开销表、局限与八项答辩质疑。python -m research.paper --write 从原始轨迹填表，再与双语 README 交叉检查。 [测试原始记录](research/records/11-paper.json)
