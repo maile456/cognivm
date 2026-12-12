@@ -1,0 +1,17 @@
+[
+  {
+    "command": [
+      "go",
+      "-C",
+      "research/extract",
+      "test",
+      "-count=1",
+      "-v",
+      "./..."
+    ],
+    "started": "2026-12-13T05:16:26+08:00",
+    "ended": "2026-12-13T05:16:30+08:00",
+    "code": 0,
+    "output": "=== RUN   TestEdges\n--- PASS: TestEdges (0.36s)\n=== RUN   TestRejectInvalid\n--- PASS: TestRejectInvalid (0.01s)\nPASS\nok  \tgithub.com/maile456/cognivm/research/extract\t2.302s\n"
+  }
+]
