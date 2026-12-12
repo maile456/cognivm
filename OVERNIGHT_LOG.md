@@ -1,0 +1,7 @@
+# CogniVM 研究执行记录
+
+用户指定起点 2026-12-13 05:06:30 +08:00。各段使用本机实际时间，单独记录命令、输出和状态。起点与终点差值本身不作为有效工作时数的证明。首次操作 git checkout -b ccfa-research 成功。保护 main=a7d8eece24a48a80169a2b2b676dc7f7f7573b83 与原有未跟踪 docs/ai-memory-projects-survey.md。仅本地提交。
+
+## 2026-12-13T05:12:59+08:00 · 01-design
+
+核实标签及 SDK 无差异，隔离旧评测常量。完成机制普查和三个构想评议，锁定单个测试文件失效下的调用证据选择。基线 Python 16 项，Go 全包通过。 [测试原始记录](research/records/01-design.json)
