@@ -209,3 +209,7 @@ python -S -m memeval.continuous memeval/results。101 点概率网格未能解�
 ## 2026-12-13T14:44:03+08:00 · 53-evidence-ceilings
 
 python -S -m memeval.ceilings memeval/results。对每个错误用固定分布检验是否有足够多的非金标在所有截断下都排在某金标之前。留出 64 次遗漏中 56 次因此无法靠改收益解决，3 次要求超过五个会话，5 次可由某个截断修复。另有 LoCoMo 4 例暂未判决。 [测试原始记录](research/records/53-evidence-ceilings.json)
+
+## 2026-12-13T14:46:01+08:00 · 54-joint-ceilings
+
+对四条未决题使用两个约束的正有理组合排除共同可行性，显式处理平局。仅这四条派生记录发生变化。LoCoMo 的 332 条遗漏均已分类，逐题允许读金标选函数最多挽回 30 题。 [测试原始记录](research/records/54-joint-ceilings.json)

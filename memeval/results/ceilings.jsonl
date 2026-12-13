@@ -93,7 +93,7 @@
 {"source":"LoCoMo","id":"0-55","split":null,"cause":"recoverable","cap":6}
 {"source":"LoCoMo","id":"0-56","split":null,"cause":"dominated","gold":3,"ahead":[1,2,5,6]}
 {"source":"LoCoMo","id":"0-57","split":null,"cause":"dominated","gold":13,"ahead":[2,3,4,6,7]}
-{"source":"LoCoMo","id":"0-65","split":null,"cause":"unknown"}
+{"source":"LoCoMo","id":"0-65","split":null,"cause":"joint","fixed":[[2,15],[9,10],[13,15]],"pairs":[[5,10],[7,10]],"ratio":[351,1372]}
 {"source":"LoCoMo","id":"0-66","split":null,"cause":"dominated","gold":9,"ahead":[3,11,17,18]}
 {"source":"LoCoMo","id":"0-69","split":null,"cause":"dominated","gold":6,"ahead":[7,9,14]}
 {"source":"LoCoMo","id":"0-75","split":null,"cause":"recoverable","cap":1}
@@ -149,7 +149,7 @@
 {"source":"LoCoMo","id":"2-82","split":null,"cause":"dominated","gold":8,"ahead":[12,13,14,15,18]}
 {"source":"LoCoMo","id":"2-107","split":null,"cause":"dominated","gold":16,"ahead":[1,2,3,5,6]}
 {"source":"LoCoMo","id":"2-131","split":null,"cause":"dominated","gold":25,"ahead":[0,2,3,4,5]}
-{"source":"LoCoMo","id":"2-133","split":null,"cause":"unknown"}
+{"source":"LoCoMo","id":"2-133","split":null,"cause":"joint","fixed":[[4,26],[13,26],[17,26],[30,26]],"pairs":[[0,26],[7,26]],"ratio":[1414653,6327664]}
 {"source":"LoCoMo","id":"3-1","split":null,"cause":"dominated","gold":0,"ahead":[4]}
 {"source":"LoCoMo","id":"3-5","split":null,"cause":"dominated","gold":1,"ahead":[3,5,7,11]}
 {"source":"LoCoMo","id":"3-9","split":null,"cause":"dominated","gold":1,"ahead":[3,5,11,12,13]}
@@ -179,7 +179,7 @@
 {"source":"LoCoMo","id":"3-67","split":null,"cause":"dominated","gold":7,"ahead":[1,12,18]}
 {"source":"LoCoMo","id":"3-68","split":null,"cause":"dominated","gold":6,"ahead":[5,7]}
 {"source":"LoCoMo","id":"3-69","split":null,"cause":"dominated","gold":7,"ahead":[5,19,23,24]}
-{"source":"LoCoMo","id":"3-70","split":null,"cause":"unknown"}
+{"source":"LoCoMo","id":"3-70","split":null,"cause":"joint","fixed":[[7,27],[17,27],[25,24]],"pairs":[[4,24],[28,24]],"ratio":[1527,1534]}
 {"source":"LoCoMo","id":"3-74","split":null,"cause":"dominated","gold":0,"ahead":[8]}
 {"source":"LoCoMo","id":"3-76","split":null,"cause":"dominated","gold":17,"ahead":[2,3,7,9]}
 {"source":"LoCoMo","id":"3-78","split":null,"cause":"capacity"}
@@ -229,7 +229,7 @@
 {"source":"LoCoMo","id":"4-61","split":null,"cause":"dominated","gold":3,"ahead":[4]}
 {"source":"LoCoMo","id":"4-67","split":null,"cause":"dominated","gold":3,"ahead":[0,1]}
 {"source":"LoCoMo","id":"4-113","split":null,"cause":"recoverable","cap":1}
-{"source":"LoCoMo","id":"4-151","split":null,"cause":"unknown"}
+{"source":"LoCoMo","id":"4-151","split":null,"cause":"joint","fixed":[[23,22],[25,22],[26,22],[27,22]],"pairs":[[18,22],[24,22]],"ratio":[3,4]}
 {"source":"LoCoMo","id":"4-166","split":null,"cause":"recoverable","cap":3}
 {"source":"LoCoMo","id":"4-175","split":null,"cause":"dominated","gold":28,"ahead":[1,2,5,6,9]}
 {"source":"LoCoMo","id":"5-0","split":null,"cause":"dominated","gold":0,"ahead":[1,4,16,23,26]}

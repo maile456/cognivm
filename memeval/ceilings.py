@@ -2,12 +2,53 @@
 
 No labels enter retrieval. Per-question oracle choices cannot be deployed.
 """
+from fractions import Fraction
+from itertools import combinations
 import json
 from pathlib import Path
 import sys
 
 from . import certificates, locomo
 from .metrics import read, load
+
+
+def dual(a, b, allow_zero):
+    """Strict separation, or weak separation when a tie defeats a gold item."""
+    lo, hi = Fraction(0), Fraction(1)
+    for x,y in zip(a, b, strict=True):
+        if x > y:
+            lo = max(lo, Fraction(-y, x-y))
+        elif x < y:
+            hi = min(hi, Fraction(y, y-x))
+        elif x < 0 or x == 0 and not allow_zero:
+            return None
+    if lo < hi or allow_zero and lo == hi and 0 < lo < 1:
+        return (lo+hi)/2
+    return None
+
+
+def joint(profiles, gold, k):
+    """If all spare places are forced, two additional comparisons can conflict."""
+    fixed, gaps = {}, {}
+    for j, v in enumerate(profiles):
+        if j in gold:
+            continue
+        for g in gold:
+            diff = [a-b for a,b in zip(v, profiles[g], strict=True)]
+            if min(diff) > 0 or min(diff) == 0 and j > g:
+                fixed[j] = g
+            elif max(diff) > 0 or max(diff) == 0 and j > g:
+                gaps[j, g] = diff
+    if len(fixed) > k-len(gold):
+        return dict(cause="joint", fixed=[list(p) for p in fixed.items()])
+    if len(fixed) == k-len(gold):
+        remaining = [pair for pair in gaps if pair[0] not in fixed]
+        for a,b in combinations(remaining, 2):
+            t = dual(gaps[a], gaps[b], a[0] > a[1] or b[0] > b[1])
+            if t:
+                return dict(cause="joint", fixed=[list(p) for p in fixed.items()],
+                            pairs=[list(a), list(b)], ratio=[t.numerator, t.denominator])
+    return {"cause": "unknown"}
 
 
 def examine(hists, gold, k=5):
@@ -28,7 +69,7 @@ def examine(hists, gold, k=5):
         top = sorted(range(len(hists)), key=lambda i: (profiles[i][cap], i), reverse=True)[:k]
         if set(gold) <= set(top):
             return {"cause": "recoverable", "cap": cap+1}
-    return {"cause": "unknown"}
+    return joint(profiles, gold, k)
 
 
 def generate(root, certs):

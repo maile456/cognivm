@@ -2,7 +2,7 @@ from itertools import product
 import random
 
 from cognivm.recall import rank
-from memeval.ceilings import examine
+from memeval.ceilings import examine, dual
 
 
 def test_capacity_ties_and_non_gold_counts():
@@ -25,9 +25,22 @@ def test_claims_against_small_concave_grid():
             values = [0, 3, 3+a, 3+a+b]
             scores = [sum(values[r]*m for r,m in h.items()) for h in rows]
             top = rank(scores)[:3]
-            if check["cause"] == "dominated":
+            if check["cause"] in ("dominated", "joint"):
                 assert not set(gold) <= set(top)
             elif check["cause"] == "recoverable":
                 cap = check["cap"]
                 if all(x == 3*min(i,cap) for i,x in enumerate(values)):
                     assert set(gold) <= set(top)
+
+
+def test_joint_certificate_uses_strict_tie_break():
+    assert dual([0, 1], [0, -1], False) is None
+    assert dual([0, 1], [0, -1], True) > 0
+    assert dual([1, -1], [-1, 1], True) == .5
+    assert dual([1, -1], [-1, 1], False) is None
+    rows = [{2: 1}, {1: 1, 2: 1}, {1: 2}]
+    assert examine(rows, [1], 1)["cause"] == "recoverable"
+    rows = [{2: 2}, {1: 2, 2: 1}, {1: 3}]
+    assert examine(rows, [1], 1)["cause"] == "recoverable"
+    rows = [{2: 2}, {1: 1, 2: 1}, {1: 2}]
+    assert examine(rows, [1], 1)["cause"] == "joint"
