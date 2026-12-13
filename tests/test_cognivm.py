@@ -1,5 +1,8 @@
 """Comprehensive pytest suite for CogniVM invariants and 6-dimension benchmarks."""
 
+import sqlite3
+import threading
+
 import pytest
 
 from benchmarks.eval_suite import run_benchmark
@@ -197,6 +200,89 @@ def test_unlearning_removes_ingested_procedural_event(tmp_path):
     assert event_id in report.shredded_event_ids
     assert all(event.event_id != event_id for event in vm.corrections.events())
     vm.close()
+
+
+def test_procedures_share_main_sqlite_transaction_store(tmp_path):
+    db_path = str(tmp_path / "memory.sqlite3")
+    vm = CogniVM(db_path=db_path)
+    vm.record_procedure("formatter", "black", session_id="s1", domain="coding")
+    vm.close()
+
+    assert not (tmp_path / "memory.sqlite3.procedures.json").exists()
+    with sqlite3.connect(db_path) as conn:
+        tables = {
+            row[0]
+            for row in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+            )
+        }
+        assert "events" in tables
+        assert "procedural_events" in tables
+        row = conn.execute(
+            "SELECT value, revoked FROM procedural_events WHERE slot='formatter'"
+        ).fetchone()
+        assert row == ("black", 0)
+        assert conn.execute("PRAGMA journal_mode").fetchone()[0].lower() == "wal"
+
+
+def test_procedural_writes_are_safe_across_concurrent_instances(tmp_path):
+    db_path = str(tmp_path / "memory.sqlite3")
+    workers = [CogniVM(db_path=db_path) for _ in range(4)]
+    errors = []
+
+    def write(worker, index):
+        try:
+            worker.record_procedure(
+                f"slot_{index}",
+                f"value_{index}",
+                session_id=f"session_{index}",
+                domain="coding",
+            )
+        except Exception as exc:  # pragma: no cover - assertion reports the error
+            errors.append(exc)
+
+    threads = [
+        threading.Thread(target=write, args=(workers[i], i))
+        for i in range(len(workers))
+    ]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    for worker in workers:
+        worker.close()
+
+    assert errors == []
+    with sqlite3.connect(db_path) as conn:
+        assert conn.execute(
+            "SELECT COUNT(*) FROM procedural_events"
+        ).fetchone()[0] == 4
+
+
+def test_uncommitted_procedure_row_is_not_visible_after_rollback(tmp_path):
+    db_path = str(tmp_path / "memory.sqlite3")
+    vm = CogniVM(db_path=db_path)
+    vm.record_procedure("formatter", "black", session_id="s1")
+    vm.record_procedure("formatter", "black", session_id="s2")
+    vm.close()
+
+    with sqlite3.connect(db_path) as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        conn.execute(
+            """
+            INSERT INTO procedural_events (
+                event_id, session_id, entity_id, slot, value, modality,
+                domain, kind, temporary, expires_at_ms, created_at_ms, revoked
+            ) VALUES ('crash_probe', 'crash', 'user:self', 'formatter',
+                      'lost', 'real', 'general', 'assert', 0, 0, 1, 0)
+            """
+        )
+        conn.rollback()
+
+    restarted = CogniVM(db_path=db_path)
+    values = [record.value for record in restarted.corrections.active()]
+    assert values == ["black"]
+    restarted.close()
 
 
 def test_full_six_dimension_adversarial_benchmark():

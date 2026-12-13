@@ -14,7 +14,7 @@ import re
 import time
 from collections import defaultdict
 
-from .types import Modality
+from .types import Modality, new_id
 
 
 @dataclass(frozen=True, slots=True)
@@ -87,7 +87,6 @@ class CorrectionRegister:
         self._slots: dict[Scope, _Slot] = {}
         self._version: dict[Scope, int] = {}
         self._postings = defaultdict(set)
-        self._next = 0
 
     @staticmethod
     def _scope(entity_id, slot, modality, domain) -> Scope:
@@ -183,8 +182,7 @@ class CorrectionRegister:
             raise ValueError('invalid event time')
         if event_id is None:
             while event_id is None or event_id in self._events:
-                event_id = f'corr_{self._next:08d}'
-                self._next += 1
+                event_id = new_id("corr")
         _valid_text(event_id, 'event_id')
         if event_id in self._events:
             raise ValueError('duplicate event_id')

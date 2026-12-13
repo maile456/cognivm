@@ -16,7 +16,7 @@ import secrets
 import sqlite3
 import threading
 import time
-from typing import Dict, List, Optional
+from typing import Dict, List, Mapping, Optional
 
 from .types import EpistemicStatus, MemoryEvent, Modality, ScopeHeader, TrustTier, new_id
 
@@ -90,6 +90,13 @@ class ImmutableColdLedger:
         self._db_path = db_path
         self._lock = threading.RLock()
         self._conn = sqlite3.connect(db_path, check_same_thread=False)
+        if db_path != ":memory:":
+            # The ledger and procedural register share this connection. WAL
+            # keeps readers available during a writer transaction, while the
+            # busy timeout makes short concurrent writes retry inside SQLite.
+            self._conn.execute("PRAGMA journal_mode=WAL")
+            self._conn.execute("PRAGMA synchronous=FULL")
+            self._conn.execute("PRAGMA busy_timeout=5000")
         self._vault = KeyVault(self._conn, self._lock)
         self._lamport_ts = 0
         self._init_schema()
@@ -125,9 +132,100 @@ class ImmutableColdLedger:
             self._conn.execute(
                 "CREATE INDEX IF NOT EXISTS idx_events_lamport ON events(lamport_ts)"
             )
+            self._conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS procedural_events (
+                    event_id TEXT PRIMARY KEY,
+                    session_id TEXT NOT NULL,
+                    entity_id TEXT NOT NULL,
+                    slot TEXT NOT NULL,
+                    value TEXT NOT NULL,
+                    modality TEXT NOT NULL,
+                    domain TEXT NOT NULL,
+                    kind TEXT NOT NULL CHECK(kind IN ('assert', 'correct')),
+                    temporary INTEGER NOT NULL CHECK(temporary IN (0, 1)),
+                    expires_at_ms INTEGER NOT NULL,
+                    created_at_ms INTEGER NOT NULL,
+                    revoked INTEGER NOT NULL DEFAULT 0 CHECK(revoked IN (0, 1))
+                )
+                """
+            )
+            self._conn.execute(
+                "CREATE INDEX IF NOT EXISTS idx_procedural_scope "
+                "ON procedural_events(entity_id, modality, domain, slot)"
+            )
             row = self._conn.execute("SELECT MAX(lamport_ts) FROM events").fetchone()
             self._lamport_ts = int(row[0]) if row and row[0] is not None else 0
             self._conn.commit()
+
+    def list_procedural_events(self, *, include_revoked: bool = False) -> List[dict]:
+        """Read the structured procedure stream from the main SQLite database."""
+        with self._lock:
+            clause = "" if include_revoked else " WHERE revoked = 0"
+            rows = self._conn.execute(
+                "SELECT event_id, session_id, entity_id, slot, value, modality, "
+                "domain, kind, temporary, expires_at_ms, created_at_ms, revoked "
+                f"FROM procedural_events{clause} ORDER BY rowid ASC"
+            ).fetchall()
+        return [
+            {
+                "event_id": row[0],
+                "session_id": row[1],
+                "entity_id": row[2],
+                "slot": row[3],
+                "value": row[4],
+                "modality": row[5],
+                "domain": row[6],
+                "correction": row[7] == "correct",
+                "temporary": bool(row[8]),
+                "ttl_ms": max(0, int(row[9]) - int(row[10])) if row[8] else 0,
+                "created_at_ms": row[10],
+                "revoked": bool(row[11]),
+            }
+            for row in rows
+        ]
+
+    def save_procedural_event(self, event: Mapping[str, object]) -> None:
+        """Commit one procedure event in the shared WAL-backed SQLite file."""
+        with self._lock:
+            self._conn.execute(
+                """
+                INSERT INTO procedural_events (
+                    event_id, session_id, entity_id, slot, value, modality,
+                    domain, kind, temporary, expires_at_ms, created_at_ms, revoked
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
+                """,
+                (
+                    str(event["event_id"]),
+                    str(event["session_id"]),
+                    str(event["entity_id"]),
+                    str(event["slot"]),
+                    str(event["value"]),
+                    str(event["modality"]),
+                    str(event["domain"]),
+                    "correct" if bool(event.get("correction", False)) else "assert",
+                    int(bool(event.get("temporary", False))),
+                    int(event.get("expires_at_ms", 0))
+                    or (
+                        int(event["created_at_ms"]) + int(event.get("ttl_ms", 0))
+                        if bool(event.get("temporary", False))
+                        else 0
+                    ),
+                    int(event["created_at_ms"]),
+                ),
+            )
+            self._conn.commit()
+
+    def revoke_procedural_event(self, event_id: str) -> bool:
+        """Mark a procedure source revoked without rewriting the event stream."""
+        with self._lock:
+            cur = self._conn.execute(
+                "UPDATE procedural_events SET revoked = 1 "
+                "WHERE event_id = ? AND revoked = 0",
+                (event_id,),
+            )
+            self._conn.commit()
+            return cur.rowcount > 0
 
     def append(
         self,
