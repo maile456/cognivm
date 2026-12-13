@@ -1,118 +1,116 @@
-# 长对话里的一条记忆应该贡献几次证据？
+# MEMORY_INNOVATION.md
 
-目标 SIGIR。以 LongMemEval-S cleaned 的公开会话检索为主。本文锁定一个问题并在跑分前声明比较协议。仓库已有的配置撤回实验单独保存，不作为主证据。首创性、其他系统的未验证能力及录用前景均需人工核实。
+## 研究问题
 
-## 1. 哪些工作已有先例
+开发者每天会反复纠正助手的代码风格、架构选择和输出格式。现有长期记忆通常把每轮内容追加到向量库或摘要，再依赖相似度召回。临时指令、旧方案和新纠正混在一起后，助手会再次提出已经被否定的方案。目标是让纠正形成低成本、可解释、可撤回的程序性记忆。
 
-| 当前实现 | 相关工作与降级理由 |
+## 现有机制降级为基础设施
+
+| CogniVM 或常见系统机制 | 处理定位 |
 |---|---|
-| Python 的 paging、engine 和 Go 的 vm | [MemGPT / Letta](https://arxiv.org/abs/2310.08560) 已有分层上下文管理。此处的页是文本和哈希，不能直接以 KV 张量命中率表述。 |
-| consolidation、cognitive_paradigm、immunity_blame、记忆修正和抽取 | [Mem0](https://arxiv.org/abs/2504.19413) 已研究偏好抽取与更新。[A-MEM](https://arxiv.org/abs/2502.12110) 已研究笔记互联与演化。 |
-| ledger、WAL、历史快照、图与时间线 | [Zep / Graphiti](https://arxiv.org/abs/2501.13956) 已研究时间知识图谱。事件回放、可追溯存储和版本控制均是底座。 |
-| hybrid_vector_2hop、BM25、标签索引 | [HippoRAG](https://arxiv.org/abs/2405.14831) 已用关联图检索。[RAG](https://arxiv.org/abs/2005.11401) 与[长上下文、分解和时间感知检索](https://arxiv.org/abs/2410.10813) 提供直接对照。全文拼接属于保留全部输入的参照。 |
-| 代理、隐私分级、路由、同步、监控、MCP | 保留已有产品功能。记忆质量指标独立于网关指标。 |
+| 事件溯源、WAL、快照、加密删除 | 审计与持久化基础设施 |
+| 正则、BM25、向量召回、摘要和分页 | 记忆存取基础设施 |
+| Mem0 的抽取与更新、Zep/Graphiti 的时间图、Letta/MemGPT 的分层记忆 | 已有研究或工程模式 |
+| 作用域隔离、提示注入隔离、KV 页面 | 产品约束与系统实现 |
+| `PreferenceMemory` 的多来源确认 | 可复用底座，本轮加入程序性纠正状态 |
 
-## 2. 三个竞争假设
+相关工作的版本、论文优先性和相同定义需人工核实。本文只把本地可复现实验作为结果来源。
 
-### A · 对重复不敏感的会话证据（初版 p=1）
+## 高频痛点
 
-对话里，某次旅行的地点和月份可能在同一次发言中出现，也可能分别来自两个互不相关的故事。把整段会话当作词袋会混合两个故事。逐轮计分求和又会让重复提问占优势。取最大值会丢失其他互补的发言。设 Q 是问题的词项集合，Mᵢ 是发言 i 覆盖的 Q 的子集。把用户记住的线索视为一个随机非空子集 C。评分为
+- 同一用户已经纠正多次的格式仍然被旧记忆覆盖。
+- 架构方案改口后，旧方案继续污染后续推理。
+- 一次性的任务指令被错误保存为长期偏好。
+- 召回系统把相关历史全部注入，噪声增加延迟和 token 成本。
+- 每轮调用抽取模型和图合并模型会增加延迟与费用。
 
-    P(存在同一条用户发言 i 使得 C ⊆ Mᵢ | C 非空).
+## 三个候选机制
 
-对每条发言只计它首次支持的子集。实现用带权集合计数。
+### A 纠正驱动的程序记忆
 
-    state = {all_turns: 1}
-    for cue in Q:
-        split each (witnesses, mass) into
-            (witnesses, mass * P(skip))
-            (witnesses ∩ posting(cue), mass * P(take))
-        discard empty witness sets and sum identical states
-    remove mass of the empty cue set and normalize
+**Insight**。把用户明确纠正、重复确认和反证视为小型事件流。每个作用域内的记忆项只维护支持数、反证数、最后确认时间、有效期和状态。查询只读取当前作用域的 `active` 项。
 
-**性质**。把会话表示成各发言幂集的并，任何已被某次发言包含的子集都不会因为再出现一次而增加评分。存在独立支持的新子集且它的概率为正时，评分严格升高。对手若在会话内追加一个完全重复的用户轮次或一段助手回声，按会话文档频率计算的权重不变，整库排序不变。单词被改述、污染发生在其他会话、内容真伪未知时没有此保证。
+**形式化定义**。记忆项为 `r=(key,value,scope,support,contradict,last_confirmed,expires,status)`。给定支持阈值 `a`、反证阈值 `b` 和当前时间 `t`，状态转移如下。
 
-**重叠审查**。[词项邻近](https://www.microsoft.com/en-us/research/publication/how-good-is-a-span-of-terms-exploiting-proximity-to-improve-web-retrieval/)、[按轮最大值汇聚](https://arxiv.org/abs/2606.04194)、[形式概念分析下的证据补全](https://arxiv.org/abs/2610.09348)、[ContextFact](https://arxiv.org/abs/2611.29155)、[加权模型计数](https://cdn.aaai.org/ocs/ws/ws0215/12631-57456-1-PB.pdf) 是近邻。不能声称首创集合计数、邻近度、查询分解或去重。要验证的窄命题是，回忆线索能否由同次发言见证这一事件的概率可以同时区分新证据和会话内重复，并改善公开检索结果。
+- `assert(r)` 令 `support←support+1`。
+- `correct(r')` 对同 key、同 scope 的旧值令 `contradict←contradict+1`，当 `contradict≥b` 变为 `superseded`。
+- `active(r,t)` 当 `support≥a`、`contradict<b` 且 `t<expires`。
+- `temporary` 项只有显式确认后才能进入 active。
 
-### B · 撤回来源后重建旧信念
+在给定 key 和 scope 的查询中，返回 `active` 项按 `(support, last_confirmed, -contradict)` 排序。写入只更新一个 key 的有限状态，复杂度 O(1)。查询使用 key 索引，复杂度 O(log n+k)。不增加 LLM 调用。
 
-改口曾经分隔两段相同观察，撤回中间事件可以让一个过去从未成立的偏好首次满足确认条件。用每段不同会话的支持数量决定是否可以改口。目标为 M(H ∖ F,q)，最近满足 q 个来源的连续同值段。摘要只保留首尾支持集和各门槛的赢家。
+**伪代码**。
 
-    revoke(F): remove leaves indexed by F
-    merge(L,R): combine equal boundary runs, then choose rightmost qualifying value
-    read(q): return the winner at the root
+```text
+observe(key, value, scope, event):
+    r = index[(key, scope, value)] or new_record()
+    if event == ASSERT:
+        r.support += 1
+    if event == CORRECT:
+        for old in index[(key, scope, *)]:
+            old.contradict += 1
+            if old.contradict >= contradiction_threshold:
+                old.status = SUPERSEDED
+        r.support += 1
+    r.last_confirmed = clock()
+    r.status = ACTIVE if r.support >= support_threshold and not expired(r) else TENTATIVE
 
-[反事实撤回](https://arxiv.org/abs/2609.04875) 已讨论选择性重放。这里可对限定的非单调确认规则刻画重放等价性。AC 质疑，LongMemEval 没有标注撤回后唯一正确的个性化策略，从结构化事件到自然语言还有很大差距。保留为前期研究，排除出主论文。
+recall(key, scope, now):
+    expire records whose now >= expires
+    return sort(active records for (key, scope))[:k]
+```
 
-### C · 受前缀复用约束的记忆分页
+它直接解决“教五次还犯”和“旧方案继续污染”。支持和反证是可审计字段，临时事件默认不会晋升。它的开销是哈希表更新和排序，不需要摘要模型。
 
-上一轮的原序前缀只有连续保留才可能复用。设页序列 P，成本 c，相关性效用 u，缓存价格系数 ρ，目标为在预算 B 内最大化 Σu−λ(Σc−(1−ρ)c(LCP(P,P′)))。独立逐页缓存命中估计忽略首个变化会截断整个可复用前缀。
+### B 条件分支时间记忆
 
-    for each possible common prefix length:
-        fix that prefix and solve residual 0/1 knapsack
-    return best feasible sequence with its true longest common prefix
+**Insight**。为默认偏好和例外条件维护区间与版本 DAG，查询时优先最窄作用域。
 
-AC 质疑，线性效用、实际缓存失效与框架有关。缺多轮服务轨迹与实际 KV 指标。很容易只剩经典背包。
+**形式化定义**。断言为 `(value, condition, interval, version)`。条件按包含关系形成偏序，窄条件覆盖宽默认项，互斥条件并存。查询返回所有满足时间和条件的极小元素。
 
-## 3. AC 评议与唯一选择
+**伪代码**。
 
-五分制主观判断。第三栏只反映相对可测性和取胜把握。
+```text
+insert(assertion): add node and parent links by condition inclusion
+query(context,time): active = filter(interval and condition)
+                  minima = remove strict supersets(active)
+                  return unanimous minima or UNRESOLVED
+```
 
-| 方案 | 理论新颖性 | 形式化硬度 | 公开基准胜算 | 个人算力 | 结论 |
+它能表达“平时用 A，值班时用 B”，但自然语言条件抽取和公开数据标注不足，容易把问题退化成分类器误差。
+
+### C 纠正反记忆抑噪
+
+**Insight**。把撤回和否定保存为负证据，在检索分数中减去被否定项的相似度，并在正负分差不足时 abstain。
+
+**形式化定义**。正向记忆分数为 `p(q,r)`，负证据分数为 `n(q,r)`，最终为 `p−λn`。当最高分与第二名差距小于 `δ` 时不注入。
+
+**伪代码**。
+
+```text
+write(text, polarity): add text to positive or negative posting list
+recall(q): score = positive_score(q) - lambda * negative_score(q)
+          return EMPTY if margin(top1, top2) < delta else topk
+```
+
+它能抑制旧记忆插嘴，但否定意图识别容易误判，也难区分“不要使用旧方案”和“不要记住这句话”。
+
+## Area Chair 与资深开发者评分
+
+| 候选 | 现实有用度 /5 | 学术新颖性 /5 | 延迟和成本 /5 | 本机可复现胜率 /5 | 决定 |
 |---|---:|---:|---:|---:|---|
-| A | 3 | 4 | 3 | 5 | 选中。若只比整段 BM25 强，输给逐轮最大值，必须披露。 |
-| B | 3 | 5 | 1 | 5 | 语义条件尚缺公开标注。 |
-| C | 2 | 3 | 2 | 2 | 账面命中率与实付成本之间存在验证缺口。 |
+| A | 5 | 3 | 5 | 5 | 锁定 |
+| B | 4 | 4 | 4 | 3 | 淘汰 |
+| C | 5 | 3 | 5 | 3 | 淘汰 |
 
-## 4. 事前评测约定
+A 的理论新颖性需要谨慎表述。有限状态更新、时间衰减和冲突解决分别已有先例，论文贡献限定为面向 Agent 程序性纠正的确定性状态机、工程实现和双轨实测。公开基准若不能证明增益，保留负结果。
 
-- [官方 LongMemEval](https://github.com/xiaowu0162/LongMemEval) 的 [S cleaned](https://huggingface.co/datasets/xiaowu0162/longmemeval-cleaned)，排除 ID 以 _abs 结尾的拒答题。主口径按 answer_session_ids 在前五个会话全部找齐的比例。另报任一命中、前十全部命中、题型分组和官方脚本的 user.has_answer 口径。公开测试集自划开发部分，SHA-256(question_id) 作为大端整数模 5 为零归开发，其余留出。仅用开发集选择版本，报告全量及留出结果。不得以类别、时间标签、含 answer 的 ID、证据标记或答案作特征。
-- 只给排序器问题和有序发言。主轨对每个方法交付所选会话原文。完整上下文不截断，作为花费与可达上界。基线为整会话 BM25、逐轮 BM25 取最大值、查询无关的抽取摘要后检索及额外对照。摘要是可复查的代表实现，不冒称运行 Mem0。
-- 初版线索取舍比为 (N−df+0.5)/(df+0.5)，df 按用户会话。另测均匀权重、取消同轮约束、重复相加、只取最强发言。若需迭代仅在开发数据上改变权重或局部性假设，再冻结。增益以留出集配对差异和精确双侧 McNemar 检验为主。多个探索性指标不作为显著性主张。
-- 共同预算再评一次，另报传入 token、构建与排序时间。补充弱、强两种本机抽取阅读器的固定截断实验，回答与检索分开。最坏反例公开，模型回答质量不得从证据覆盖率推出。
+## 预注册实验
 
-## 5. 开发集后的冻结规则
+公开轨使用本机已有的 LongMemEval-S cleaned 470 题和 LoCoMo 1,527 题。主指标沿用原始仓库的 All@5、All@10 和 Any@5，报告全部数据和 `knowledge-update`、`single-session-preference`、`temporal-reasoning` 子集。对照包括 Full-Context、BM25、StemBM25、摘要代表和本方法。由于公开基准没有直接的“用户纠正”标签，本方法在该轨使用可观测的纠正词、时间顺序和会话内冲突规则，任何映射均写入日志。
 
-[首轮](research/records/32-development.json) 同轮并集在 91 题中找齐 78 题，整段 BM25 为 79，直接合并会话词项为 80。部分遗漏的目标在词面上没有重叠，另一些主题在不同发言中多次出现。修订后把同一会话内完全相同的发言折成一条，每条不同发言以概率 p 独立保留。同一子集有 r 个不同见证时，期望贡献乘以 1−(1−p)^r。它保留精确重复不变性，允许不同说法重复支持同一线索。独立保留只是数学模型，不是经验校准的记忆遗忘率。
+实用轨使用固定 JSONL，包含代码风格重复纠正、架构改口、临时指令过期、噪声召回和同域多实体五类任务。每条任务给出事件流、查询、预期 active 值和 token 预算。指标是旧值泄漏率、正确纠正率、平均注入 token、查询耗时和状态更新耗时。
 
-[开发网格](research/records/34-retained-witness.json) 选定简单后缀归一、赔率指数 1、p=0.5。按会话频率从低到高取最多 16 个问题线索，同频按字典序。在词表中找不到的线索被省略。选择器按分数排序，同分取较晚者。对每题语料给定的条件下，非空线索集合的共同归一化常数不影响排序。会话数 N 与 df 均不含助手文本的出现次数。
+## 结论边界
 
-主检验为留出集相对同词形 StemBM25 的 All@5 双侧精确检验。全量报告同时列出原始 BM25、逐轮最大值、抽取摘要、MiniLM 逐轮最大余弦和完整上下文的保留上限。统一字节串表示为以角色开头的发言行，每个会话独立编码并加空行。固定 8192 和 16384 个 cl100k_base token，依序放入完整会话，放不下跳过。完整上下文没有排序，不报告其前五命中。所有次要指标按探索性处理。
-
-## 6. 事后理论分析与可证伪的范围
-
-留出集 315/379 对 319/379，原主假说未获支持。以下分析是在这个结果之后增加的。它沿用同一个会话证据分布和冻结排名。目标是确定哪些检索结果依赖于对重复证据的计价。它借用[增凹序](https://arxiv.org/abs/2402.13355)与[多种效用函数下的必要偏好](https://link.springer.com/article/10.1007/s10994-013-5365-4)的思想。经典分解及偏好鲁棒性已有先例，具体问题设置的首创性需人工核实。
-
-令 Q 为保留的线索。对非空 C⊆Q，w(C) 为所选线索赔率之积。r_s(C) 是会话 s 中完整包含 C 的不同原文发言数。用 H_s(r) 汇总 r_s(C)=r 的所有 w(C)，只需保存 r≥1 的质量。分数为 Σ_r H_s(r) f(r)。若要求概率解释，需除以所有非空子集质量，缺失线索无支持时得零。无可用线索时按相同的平局规则返回结果。冻结的 p=1/2 等价于使用 f₀(r)=2(1−2⁻ʳ)。原文按 Python 字符串相等判重，加入不同标点即可改变 r。助手文本仅从 LongMemEval 召回索引排除，仍可能进入交付给阅读器的原文。
-
-**计算。** 在会话内用位图表示每个词项的发言位置，逐个纳入线索，合并支持位图相同的状态。相同状态在任意后续选词下经历相同的交集，故逐步合并与穷举等价。对每个词用整数 2(N−df)+1 和 2df+1 对应选择和跳过，所有子集质量乘同一个分母。聚合后按位图中 1 的数量分桶。冻结浮点检索与整数认证分别执行并按集合核对。
-
-**定理。** 固定 H、k 和平局次序。对所有会话共享一个函数 f，满足 f(0)=0，f(1)=1，边际非负且不增。前 k 集合对所有 f 不变，当且仅当每个截断函数 g_j(r)=min(r,j) 选择相同的集合，其中 j=1,…,R，R 是最大支持数。所有质量为零时直接按平局次序选择。
-
-**证明。** 写 Δ_j=f(j)−f(j−1)，Δ_{R+1}=0。则 f=Σ_j (Δ_j−Δ_{j+1})g_j，权重非负且和为 1。对任意入选与未入选的会话对，每个截断函数下得分差均非负。如平局对入选者不利，差值须全部严格为正。凸组合保留这两种约束。反向取一个使集合不同的 g_j 即得反例。定义 V_j=Σ_r H(r) min(r,j)，则 V_j−V_{j−1}=Σ_{r≥j}H(r)，再作一次差分即可恢复 H。故支持度分布与全族得分信息等价，这没有给出仅保存排序所需的最小空间。
-
-**定量边界。** 令 f=(1−a)f₀+a g，0≤a≤1，g 属于同一函数族。设入选 i 对未入选 l 在 f₀ 下领先 D，在 g_j 下领先 E。若 E<0，或 E=0 且 l 在平局占优，则切换比例下确界为 D/(D−E)。若平局偏向 i，须严格大于该比例才切换。遍历跨界对与截断函数取最小比例，相等时优先可达到的边界。固定 a 后仍可使用上面的凸组合证明。该比例度量偏离基准收益的混合量，与发言改写比例没有换算关系。
-
-    H = count_by_support(query, sessions)
-    T = top_k(H · f₀)
-    for j in 1..R:
-        V_j = V_{j−1} + tail_mass(H, j)
-        compare top_k(V_j) with T
-        for each crossing pair compute its switch fraction and tie rule
-    return T, first differing cap, nearest switch if any
-
-设 m≤16，单会话不同发言至多 L，任一时刻不同非空位图最多 U≤min(2^m−1,2^L−1)。忽略大整数位宽时统计需 O(NmU) 次状态操作，处理一个会话需 O(U) 个临时状态，分布至多 O(NR) 个桶。实际位图宽度依赖 L，质量整数有 O(m log(N+1)) 位，精确 f₀ 另需 O(R) 位。证书按当前实现至多 O(RN log N)，边界另需 O(Rk(N−k)) 次成对比较（k≤N）。仅保证集合，内部次序、按 token 裁剪后的集合和回答正确性均须分开测量。
-
-**补充对照协议。** 在两套已冻结的 H 上比较只查 g₁ 与 g_R、枚举 p=0,0.1,…,1、枚举 p=0,0.01,…,1 及完整增凹族。p=0 表示归一化极限 r，p>0 使用 [1−(1−p)^r]/p。统计发现集合变化的题数和首个反例对证据找齐的影响。有限网格只是原概率模型的敏感性检查，完整增凹族的假设更宽，不将二者差额解释为概率参数搜索漏检或原检索精度提升。
-
-**网格外核实。** 增凹判据稳定的题覆盖全部 p。出现网格反例的题已证实对 p 敏感。对剩余的 15 题检查 x=1−p∈[0,1]。每个跨界对的得分差为 D(x)=Σ_d x^d Σ_{r>d}(H_i(r)−H_l(r))。转为 n=R−1 阶 Bernstein 基，第 k 个系数乘 n! 后为 Σ_{d≤k} C(k,d)d!(n−d)![x^d]D。基函数非负且和为 1，全系数非负即保证全区间非负。要求严格时再检查两端均为正。若有负系数，使用 de Casteljau 二分区间重新检验。深度上限后的未决项保留为未决。两项会话对各需二分一次，本批没有未决。由此可排除因 0.01 步长过粗遗漏反例的解释，仅对两份已存档数据成立。
-
-## 7. 一个更直接的诊断问题
-
-遗漏能靠更换重复证据的收益函数解决吗？以下分析仅用于事后诊断。标签从未提供给排名过程。
-
-设金标集合为 G。若 |G|>k，必然漏检。否则所有金标进入前 k 时，至多有 k−|G| 个非金标排在至少一个金标之前。若某非金标在所有 g_j 下都先于同一个金标，称其必占一个位置。按非金标去重。数量超过空位数时原分布无解。反之，找到任何补齐 G 的 g_j 都是可行证据。
-
-若必占者恰好填满空位，其余非金标必须全在所有金标之后。对两项这样的比较，用向量 A 和 B 表示各截断下非金标减金标的差。若有 0<t<1 使 tA+(1−t)B 各分量严格为正，则由凸组合可知任意共享 f 下至少一项比较失败。若有一项平局时非金标胜，则全向量非负也足够。对每个分量得到 t 的上下界，交集取有理数见证。证据文件保存必占者、比较对和系数。算法可返回未决，没有声称它对任意输入完备。
-
-本次两份数据恰好全部判定。留出集 64 次失误中容量不足 3，单项支配 56，某个截断可补齐 5。LoCoMo 332 次失误中对应为 12、286、30，另有 4 项由联合条件排除。因此逐题允许用标签挑最有利函数时，找齐数上限分别是 320/379 与 1225/1527。它们是给定 H 的逐题可达上界。实际 315 与 1195，跨题统一换函数也未必达到上界。
+机制保证的是显式事件语义下的状态一致性和低开销。它不自动理解隐含反讽、复杂自然语言条件或未被标记的纠正。公开基准上的效果不能替代真实连续使用体验。所有数字须来自 `research/records` 和 `practical/results` 的原始日志。
