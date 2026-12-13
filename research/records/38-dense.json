@@ -1,0 +1,27 @@
+[
+  {
+    "command": [
+      "python",
+      "-m",
+      "memeval.metrics",
+      "memeval/results"
+    ],
+    "started": "2026-12-13T14:03:30+08:00",
+    "ended": "2026-12-13T14:03:30+08:00",
+    "code": 0,
+    "output": "all 470 held 379 tagged 419\r\nBM25 311 268 {'wins': 11, 'ties': 361, 'losses': 7, 'p': 0.480682373046875}\r\nTurnBM25 303 262 {'wins': 17, 'ties': 357, 'losses': 5, 'p': 0.01690053939819336}\r\nSummary 219 190 {'wins': 101, 'ties': 273, 'losses': 5, 'p': 2.6256041585124165e-24}\r\nStemBM25 319 275 {'wins': 1, 'ties': 373, 'losses': 5, 'p': 0.21875}\r\nv0 306 267 {'wins': 14, 'ties': 360, 'losses': 5, 'p': 0.063568115234375}\r\nWitness 315 266 {'wins': 0, 'ties': 379, 'losses': 0, 'p': 1.0}\r\nNoStem 306 269 {'wins': 12, 'ties': 364, 'losses': 3, 'p': 0.03515625}\r\nNoDistinct 315 266 {'wins': 0, 'ties': 379, 'losses': 0, 'p': 1.0}\r\nUniform 307 258 {'wins': 14, 'ties': 359, 'losses': 6, 'p': 0.11531829833984375}\r\nNoRetention 313 264 {'wins': 3, 'ties': 375, 'losses': 1, 'p': 0.625}\r\nSessionPool 310 259 {'wins': 6, 'ties': 372, 'losses': 1, 'p': 0.125}\r\nTurnSum 317 266 {'wins': 2, 'ties': 373, 'losses': 4, 'p': 0.6875}\r\nTurnMax 312 265 {'wins': 6, 'ties': 370, 'losses': 3, 'p': 0.5078125}\r\nMiniLM 323 260 {'wins': 22, 'ties': 327, 'losses': 30, 'p': 0.3317497633694906}\r\n"
+  },
+  {
+    "command": [
+      "python",
+      "-m",
+      "pytest",
+      "-q",
+      "tests/test_dense.py"
+    ],
+    "started": "2026-12-13T14:03:30+08:00",
+    "ended": "2026-12-13T14:03:32+08:00",
+    "code": 0,
+    "output": "...                                                                      [100%]\r\n3 passed in 0.13s\r\n"
+  }
+]

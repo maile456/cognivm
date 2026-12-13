@@ -145,3 +145,7 @@ python -m memeval.run memeval/results/main.jsonl 已落盘全量会话排名、�
 ## 2026-12-13T13:59:33+08:00 · 37-reader-scoring
 
 原数字测试暴露摘要调用 int.encode 异常，未提交失败版本，修为先转字符串并通过测试。两种抽取模型共享相同问句与上下文上限，右侧截断。 [测试原始记录](research/records/37-reader-scoring.json)
+
+## 2026-12-13T14:03:32+08:00 · 38-dense
+
+python -m memeval.dense memeval/results/dense.jsonl 全量 470 题，114902 次发言、89540 个不同用户文本。检索时每题独立按会话汇聚，跨题只复用相同字符串的向量编码。 [测试原始记录](research/records/38-dense.json)
