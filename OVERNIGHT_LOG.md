@@ -149,3 +149,7 @@ python -m memeval.run memeval/results/main.jsonl 已落盘全量会话排名、�
 ## 2026-12-13T14:03:32+08:00 · 38-dense
 
 python -m memeval.dense memeval/results/dense.jsonl 全量 470 题，114902 次发言、89540 个不同用户文本。检索时每题独立按会话汇聚，跨题只复用相同字符串的向量编码。 [测试原始记录](research/records/38-dense.json)
+
+## 2026-12-13T14:04:42+08:00 · 39-locomo
+
+LoCoMo 仅用文本，查询对应证据按会话投影。全量 1986 题，1527 合格。各类及每段对话的分母与三个截断结果均落盘。 [测试原始记录](research/records/39-locomo.json)
