@@ -33,6 +33,15 @@ Each run executes the Python and Go suites, validates or downloads both datasets
 
 The final comparison checks every parsed field except recorded timestamps and elapsed times. Timing columns are regenerated from each run. Different CPU kernels can change floating point logits and ties. A difference fails the strict check and preserves both directories. Inspect the first mismatched row reported by the command. Failed commands leave partial results and a status in the command log. Run again in a fresh directory. A completed output can be audited without downloading models. Keep the frozen reference files unchanged.
 
+Optional source-level cross-check after downloading the datasets
+
+```powershell
+python -S -m memeval.enumerate_support memeval/results
+python -S -m memeval.publish
+```
+
+The first command directly enumerates subsets within each utterance using Python sets and combinations. It shares the tokenizer with the index and bypasses the bitset dynamic program. The second checks the tables embedded in both READMEs and the manuscript outline against the archived report.
+
 ## Inputs and attribution
 
 | Input | Upstream terms | Pinned version and checks |

@@ -1,0 +1,29 @@
+[
+  {
+    "command": [
+      "python",
+      "-m",
+      "pytest",
+      "-q",
+      "tests/test_enumerate_support.py",
+      "tests/test_publish.py"
+    ],
+    "started": "2026-12-13T15:20:46+08:00",
+    "ended": "2026-12-13T15:20:48+08:00",
+    "code": 0,
+    "output": "...                                                                      [100%]\r\n3 passed in 0.39s\r\n"
+  },
+  {
+    "command": [
+      "python",
+      "-S",
+      "-m",
+      "memeval.enumerate_support",
+      "memeval/results"
+    ],
+    "started": "2026-12-13T15:20:48+08:00",
+    "ended": "2026-12-13T15:20:55+08:00",
+    "code": 0,
+    "output": "{\"LongMemEval\": {\"questions\": 470, \"sessions\": 22419, \"nonempty\": 8190, \"subsets\": 50981, \"max_cues\": 12}, \"LoCoMo\": {\"questions\": 1527, \"sessions\": 42348, \"nonempty\": 41353, \"subsets\": 126837, \"max_cues\": 9}}\r\n"
+  }
+]

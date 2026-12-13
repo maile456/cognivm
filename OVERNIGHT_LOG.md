@@ -253,3 +253,7 @@ python -m memeval.stress memeval/results。在 TurnBM25 前五之外选定同一
 ## 2026-12-13T15:08:12+08:00 · 64-bilingual
 
 中英文研究首页同步原始记录生成的对照、消融与可修复性表。原 README 完整保留为 PRODUCT_GUIDE.md。首次链接检查误将代码块中的 H[r] 后括号当作链接，修正为仅检验正文后通过。 [测试原始记录](research/records/64-bilingual.json)
+
+## 2026-12-13T15:20:55+08:00 · 65-enumeration
+
+使用相同分词器和独立的逐条原文组合穷举法核对 22,419 和 42,348 个题目会话对，所有分布完全吻合。早先用 JSONL 读取单个 JSON 格式的分层名单记录时报错，已按单一 JSON 对象重新读取。 [测试原始记录](research/records/65-enumeration.json)
