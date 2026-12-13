@@ -1,0 +1,27 @@
+[
+  {
+    "command": [
+      "python",
+      "-m",
+      "research.corpus",
+      "--online"
+    ],
+    "started": "2026-12-13T13:21:52+08:00",
+    "ended": "2026-12-13T13:22:01+08:00",
+    "code": 0,
+    "output": "{\"changes\": {\"black\": 5, \"flake8\": 6, \"mypy\": 4, \"pip\": 7, \"pytest\": 20, \"ruff\": 0, \"setuptools\": 6}, \"counts\": {\"black\": 68, \"flake8\": 36, \"mypy\": 64, \"pip\": 92, \"pytest\": 126, \"ruff\": 382, \"setuptools\": 225}, \"events\": 993, \"first\": \"2016-11-02T18:24:19.320860Z\", \"last\": \"2025-12-18T19:28:57.980903Z\", \"sha256\": \"50689e83d30a5505943c0ff15bfe6878bb7405ce64cbfc2b9b4438238a4004bb\"}\r\n"
+  },
+  {
+    "command": [
+      "python",
+      "-m",
+      "pytest",
+      "-q",
+      "tests/test_corpus.py"
+    ],
+    "started": "2026-12-13T13:22:01+08:00",
+    "ended": "2026-12-13T13:22:02+08:00",
+    "code": 0,
+    "output": "...                                                                      [100%]\r\n3 passed in 0.14s\r\n"
+  }
+]

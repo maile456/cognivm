@@ -97,3 +97,7 @@ python -m research.cooccurrence research/results 事后核对 2388 个由共同�
 ## 2026-12-13T13:21:47+08:00 · 25-exact-controls
 
 四个精确比较基线为按序全量重放、按键倒序早停、SQLite 窗口函数、双向分段索引与阈值堆。实现及随机小例核验独立于主算法。 [测试原始记录](research/records/25-exact-controls.json)
+
+## 2026-12-13T13:22:02+08:00 · 26-real-traces
+
+冻结 7 个工具的 993 条 PyPI 发行版声明，截止 2026-01-01 UTC。再次在线核对元数据和本地摘要。属性为 Requires-Python 原文，源 ID 是发行版本，撤回为模拟。 [测试原始记录](research/records/26-real-traces.json)

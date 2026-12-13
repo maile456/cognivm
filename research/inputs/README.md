@@ -1,0 +1,9 @@
+# Project configuration history
+
+These records are public version facts from [PyPI](https://pypi.org/). The [Simple Repository API specification](https://packaging.python.org/en/latest/specifications/simple-repository-api/) defines the metadata fields. Sources include [Black](https://pypi.org/simple/black/), [Flake8](https://pypi.org/simple/flake8/), [mypy](https://pypi.org/simple/mypy/), [pip](https://pypi.org/simple/pip/), [pytest](https://pypi.org/simple/pytest/), [Ruff](https://pypi.org/simple/ruff/) and [setuptools](https://pypi.org/simple/setuptools/).
+
+The frozen file contains JSON arrays ordered by upload time in UTC, then project name and version. Each array contains the upload timestamp, project, version, the exact Requires-Python string, and the source archive SHA-256 advertised by PyPI. Only canonical lowercase PROJECT-VERSION.tar.gz metadata with a nonempty requirement and an upload time before 2026-01-01 UTC is included. Versions with prerelease or yanked status are included when eligible. Package files were never downloaded. The snapshot records what was available at collection time. Deleted releases can be missing.
+
+The experiment treats each project version as a distinct source of one observation about a project's stated Python compatibility. The raw strings retain formatting differences and equivalent constraints can appear as changes. Repeated declarations across versions are correlated. This trace tests memory maintenance on real settings. It cannot establish that a given threshold identifies a user's intent or that withdrawn releases correspond to real deletion requests.
+
+Run `python -m research.corpus` to validate and count the frozen data offline. Run `python -m research.corpus --online` to compare fresh metadata with the snapshot without modifying local data. The original `--capture` operation requires absent output files and refuses to overwrite the snapshot.
