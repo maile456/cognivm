@@ -73,3 +73,7 @@ python -m research.finite --run --defs 2 --complete 已验证两定义七测试�
 ## 2026-12-13T09:56:43+08:00 · 19-data-integrity
 
 对六份冻结结果进行 LF 规范化后生成 SHA-256 清单，验证每个文件独立变更时均触发错误，完整复现会写独立清单。 [测试原始记录](research/records/19-data-integrity.json)
+
+## 2026-12-13T10:57:51+08:00 · 20-archive-solver
+
+增加源码归档上的独立选择器复算入口。在没有 Git 和 Go 的代码路径上重新求解 1611 个目标三元组，核对动态规划、贪心和 HiGHS。 [测试原始记录](research/records/20-archive-solver.json)

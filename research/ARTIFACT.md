@@ -19,6 +19,17 @@ python -S -X utf8 reproduce.py --verify
 
 The replay works with the Python standard library alone. It checks frozen logs, recomputes scores, compares exact solutions and checks tables, curve choices and stress cases. Both modes compare the paper and the two README tables against the original measurements. New timings stay in the rerun directory. The frozen replay skips Git, Go, extraction, tokenization and solving the MILP. See [frozen tables](results/TABLES.md), [protocol](../TRUE_INNOVATION.md), [review](REVIEW.md) and [paper outline](../PAPER_OUTLINE.md).
 
+## Re-solve from a source archive
+
+The following commands use just the checked-in graph inputs. The first needs only the Python standard library. It re-solves the exact dynamic program and pair-aware greedy baseline for each input. The second also invokes the independent solver in SciPy. The original source fragments are required for token counts and ranking, so those measurements remain part of the full reproduction.
+
+```sh
+python -S -m research.resolve
+python -m research.resolve --milp
+```
+
+仅有源码压缩包时，在根目录运行第一条命令，可从已提交的图重新求解 1611 个案例。第二条命令还会对每个案例重新求解整数规划。重建原文、重跑检索和重新分词需要带完整历史和标签的仓库。
+
 ## Local review demo
 
 Run these commands from the repository root on a frozen, shareable source tree. The first prints the selected fragment IDs, actual size and digest. The second simulates a test file edit after planning. Neither sends code to a model.
