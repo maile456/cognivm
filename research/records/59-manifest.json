@@ -1,0 +1,27 @@
+[
+  {
+    "command": [
+      "python",
+      "-m",
+      "pytest",
+      "-q",
+      "tests/test_artifact.py"
+    ],
+    "started": "2026-12-13T14:56:26+08:00",
+    "ended": "2026-12-13T14:56:28+08:00",
+    "code": 0,
+    "output": "..                                                                       [100%]\r\n2 passed in 0.91s\r\n"
+  },
+  {
+    "command": [
+      "python",
+      "-S",
+      "-c",
+      "from memeval.artifacts import *; print(compare(PUBLISHED))"
+    ],
+    "started": "2026-12-13T14:56:28+08:00",
+    "ended": "2026-12-13T14:56:29+08:00",
+    "code": 0,
+    "output": "{'main.jsonl': 470, 'dense.jsonl': 470, 'locomo.jsonl': 1986, 'locomo_dense.jsonl': 1527, 'certificates.jsonl': 1997, 'boundaries.jsonl': 1997, 'ceilings.jsonl': 406, 'sensitivity.jsonl': 1997, 'continuous.jsonl': 15, 'minilm.jsonl': 470, 'distilbert.jsonl': 470, 'stress.jsonl': 470, 'windows.jsonl': 96, 'dev-v0.jsonl': 91, 'dev-grid.jsonl': 91}\r\n"
+  }
+]

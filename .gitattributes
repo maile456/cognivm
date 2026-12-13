@@ -1,2 +1,4 @@
 docs/* linguist-documentation
 research/**/*.jsonl text eol=lf
+memeval/**/*.jsonl text eol=lf
+memeval/results/*.md text eol=lf

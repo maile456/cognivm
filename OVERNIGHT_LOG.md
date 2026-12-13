@@ -229,3 +229,7 @@ python -m memeval.stress memeval/results。在 TurnBM25 前五之外选定同一
 ## 2026-12-13T14:55:16+08:00 · 58-review
 
 完成阶段 3 审稿复盘。保留语义和时间边界，加入去重对照、预算对比、两种阅读器和整段滑窗对照。区分可证的集合一致性、证据找齐和回答正确性。 [测试原始记录](research/records/58-review.json)
+
+## 2026-12-13T14:56:29+08:00 · 59-manifest
+
+锁定 13 份主实验与 2 份开发集日志的 SHA-256 和 LF 行尾。提供标准库追踪比较器，唯一豁免为记录时钟的字段。锁定本机实验软件直接依赖。 [测试原始记录](research/records/59-manifest.json)
