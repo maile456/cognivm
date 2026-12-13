@@ -1,78 +1,56 @@
-# CogniVM · 长期记忆中的重复证据应该算几次？
+# CogniVM · 让智能体记住跨会话的纠正
 
-[English](README.md) · [选题与证明](MEMORY_INNOVATION.md) · [复现手册](memeval/ARTIFACT.md) · [原始表格](memeval/results/TABLES.md) · [审稿复盘](memeval/REVIEW.md) · [原产品使用说明](PRODUCT_GUIDE.md)
+[English](README.md) · [选题与协议](MEMORY_INNOVATION.md) · [审稿复盘](REVIEW.md) · [论文大纲](PAPER_OUTLINE.md) · [原产品手册](PRODUCT_GUIDE.md)
 
-**最有用的发现是，调权重能挽回的错误很少。** LongMemEval-S 留出集有 379 道题，冻结方法在前五个会话中找齐了 315 题的全部证据，同词形处理的 BM25 找齐 319 题。配对双侧精确检验 p=0.21875。我们漏掉的 64 题里，即使看过金标再逐题选择边际收益递减的规则，也只有 5 题能补齐。
+前两天都用 Black，今天决定这个项目改用 `ruff format`。明天再让助手格式化代码，它该收到哪条指令？如果撤回这次决定，旧习惯还能恢复吗？CogniVM 按作用域保存当前做法和它的证据来源。
 
-## 科学问题
+## 在本地体验
 
-“五月去了奥斯陆”和“五月出差，另一次聊天提到奥斯陆”都包含月份和地点。整段词频会把两个故事拼在一起。逐条累加又可能把重复讲述当成新信息。我们研究哪些入选决定会随重复证据的权重变化，以及哪些遗漏已经受到证据表示的限制。
+在仓库根目录运行 `python -m examples.procedural_demo`。示例使用 Python 3.10 以上版本和模拟时钟，自动核对五次输出，离线即可运行。
 
 ```text
-问题和会话 → 构建词项到发言的索引 → 求同一条发言支持的线索交集
-                                             ↓
-                              按支持次数 r 汇总质量 H[r]
-                               ↙                       ↘
-               冻结得分 Σ H[r](1−2⁻ʳ)           检查所有 min(r,j)
-                       ↓                                ↓
-                  选前五个会话                    返回稳定证明或反例
+两次独立会话确认 Black  →  black
+明确换工具              →  ruff format
+本次临时要求详细输出     →  verbose
+到达过期时刻            →  []
+撤回换工具的决定        →  black
 ```
 
-[检索器](cognivm/recall.py)统计每个线索子集由几条不同原文共同支持。[精确算法](cognivm/stability.py)对一题的所有会话使用同一个非递减凹函数，要求 f(0)=0、f(1)=1。其边际收益递减，可以分解成截断线性函数的凸组合。如果所有截断点的前五集合都相同，就能证明换成该函数族的任意规则都不会改集合。[独立校验器](memeval/check_proofs.py)逐题核查遗漏原因。
+```python
+from cognivm import CogniVM
 
-## 复现
+vm = CogniVM()
+for day in ("Monday", "Tuesday"):
+    vm.record_procedure("formatter", "black", session_id=day)
+vm.record_procedure("formatter", "ruff format", session_id="Wednesday", correction=True)
+print(vm.recall("Which formatter should I use?").render_system_prefix())
+```
+
+[程序记忆寄存器](cognivm/correction_memory.py)按实体、槽位、模态和领域区分作用域。普通观察按不同会话计票，明确纠正即时生效。召回检查有效期和查询词匹配。状态更新无需调用模型。调用方负责传入作用域和稳定的会话标识。自由表达的改口、反讽和隐含例外仍可能漏掉。
+
+## 实验与复现
+
+默认阈值、公开检索、消融和成本主表见 `practical/study/TABLES.md`，边界检查见 `practical/study/PROBES.md`。在仓库根目录运行第一条命令可离线验收，第二条在 `build/` 下独立重跑。
 
 ```powershell
-python -S reproduce.py --verify
-python -m pip install -r memeval/requirements.txt
-python reproduce.py
+python -S reproduce.py --memory-verify
+python reproduce.py --memory
 ```
 
-第一条仅用标准库离线验收。完整复现需 Python 和 Go，第一次运行自动获取公开语料和本地模型，结果写入独立的 build 子目录。详见[手册](memeval/ARTIFACT.md)。
+[LongMemEval-S 先导实验](research/records/public-eval-held.json)中，**证据找齐率没有超过 StemBM25**。两者在 379 题中找齐了完全相同的 319 题。先导实验将显式改口都映射到同一个槽位，难以代表结构化的开发流程。该指标也没有测量模型最终是否答对、是否照做。
 
-## 实测结果
+[20 条开发用例](practical/results/rows.jsonl)参与过词形规则调整。支持阈值为一时，寄存器在 20 例中返回预期值或按要求保持为空，末次写入基线为 12 例。基线忽略有效期并返回所有实体，设置对寄存器有利。旧日志的 `*_tokens` 字段为字符数。用例没有测量用户每周遇到问题的频率、连续使用收益或留存。
 
-All@k 统计前 k 个会话中包含全部金标会话的题数。LongMemEval-S 自划开发集 91 题，留出 379 题。LoCoMo 取十段对话中可完整定位证据的 1,527 题。全文按定义保留 379/379 题的证据，平均 104,079.8 个 token。Summary 为每个会话抽取两条发言的代表基线，本研究没有运行 Mem0。
+<details>
+<summary>历史研究中的 LongMemEval-S 标签核查</summary>
 
-<!-- table:Retrieval -->
-| Method | Held All@3 | Held All@5 | Held All@10 | All@5 /470 | LoCoMo @3 | LoCoMo @5 | LoCoMo @10 |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Summary | 196 | 219 | 249 | 273 | 427 | 548 | 753 |
-| BM25 | 289 | 311 | 338 | 390 | 1078 | 1158 | 1275 |
-| TurnBM25 | 278 | 303 | 331 | 379 | 1029 | 1121 | 1259 |
-| StemBM25 | 298 | 319 | 346 | 399 | 1102 | 1188 | 1297 |
-| MiniLM | 281 | 323 | 355 | 401 | 696 | 845 | 1076 |
-| Witness | 289 | 315 | 341 | 396 | 1099 | 1195 | 1300 |
+[历史会话检索研究](memeval/ARTIFACT.md)核对了金标会话 ID 与更窄的发言标记口径。先导实验使用会话 ID。完整历史按定义包含全部会话。
+
+<!-- table:Labels -->
+| Scope | n | Same labels | Nonempty different | Empty tags | Full hits |
+| --- | --- | --- | --- | --- | --- |
+| held | 379 | 311 | 27 | 41 | 379 |
+| all | 470 | 387 | 32 | 51 | 470 |
 <!-- endtable -->
 
-### 消融
-
-<!-- table:Ablation -->
-| Method | Held All@3 | Held All@5 | Held All@10 | All@5 /470 | LoCoMo @3 | LoCoMo @5 | LoCoMo @10 |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| v0 | 285 | 306 | 331 | 384 | 1062 | 1138 | 1261 |
-| NoStem | 285 | 306 | 335 | 385 | 1077 | 1160 | 1272 |
-| NoDistinct | 289 | 315 | 341 | 396 | 1099 | 1195 | 1300 |
-| Uniform | 273 | 307 | 341 | 387 | 1029 | 1137 | 1281 |
-| NoRetention | 286 | 313 | 336 | 394 | 1087 | 1178 | 1288 |
-| SessionPool | 284 | 310 | 338 | 391 | 1053 | 1155 | 1282 |
-| TurnSum | 288 | 317 | 344 | 398 | 1093 | 1192 | 1305 |
-| TurnMax | 287 | 312 | 338 | 392 | 1073 | 1169 | 1278 |
-| Witness | 289 | 315 | 341 | 396 | 1099 | 1195 | 1300 |
-<!-- endtable -->
-
-以下诊断在主指标未领先后补做。最后一列允许读取金标逐题挑选收益函数，仅给出同一证据表示下的可达上限。
-
-<!-- table:Diagnosis -->
-| Dataset | Hits | Capacity | Dominated | Joint | Recoverable | Unknown | Oracle bound |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| LongMemEval | 396 | 3 | 64 | 0 | 7 | 0 | 403 |
-| held | 315 | 3 | 56 | 0 | 5 | 0 | 320 |
-| LoCoMo | 1195 | 12 | 286 | 4 | 30 | 0 | 1225 |
-<!-- endtable -->
-
-### 边界
-
-本研究按问题划分开发集与留出集，50 道留出题的金标会话全文也出现在开发集中。剔除这些题后，Witness 与 StemBM25 分别找齐 283/329 和 287/329 题。更多细节见[论文大纲](PAPER_OUTLINE.md)。
-
-证书要求词项分布、会话和同分排序规则不变，只保证入选集合。改标点、语义改写、跨月改口和反讽均可能改变结果。删除直接事实后，其他线索仍可能支持间接推断。抽取式阅读实验只能辅助判断上下文是否有用。去掉 LoCoMo 最后一组对话后，对同词形 BM25 的净增益为零。现有结果不足以证明生成式问答改善或达到领先水平。更多细节见[开销与案例](memeval/results/TABLES.md)和[工作日志](OVERNIGHT_LOG.md)。
+</details>
