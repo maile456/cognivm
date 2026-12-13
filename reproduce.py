@@ -17,6 +17,7 @@ def identity(row):
 
 def verify(folder):
     from research import integrity
+    from research import cooccurrence
     from cognivm.evidence import Selection, measure
     from research.profile import summary
     from research.paper import verify_tables
@@ -27,6 +28,7 @@ def verify(folder):
     if folder != FROZEN:
         integrity.verify(folder)
     meta, rows = validate(folder)
+    cooccurrence.check(folder)
     resolved = [json.loads(x) for x in (folder / "resolved.jsonl").read_bytes().splitlines()]
     expected = [r for r in rows if r["results"]["full"]["next"] is not None]
     for r, record in zip(expected, resolved, strict=True):
@@ -58,6 +60,8 @@ def verify(folder):
         verify_tables(meta, rows)
     else:
         original, reference = validate(FROZEN)
+        if (folder / "cooccurrence.jsonl").read_bytes() != (FROZEN / "cooccurrence.jsonl").read_bytes():
+            raise ValueError("co-occurrence decisions differ")
         if (folder / "resolved.jsonl").read_bytes() != (FROZEN / "resolved.jsonl").read_bytes():
             raise ValueError("successor re-resolution mismatch")
         verify_tables(original, reference)

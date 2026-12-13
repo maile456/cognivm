@@ -77,3 +77,7 @@ python -m research.finite --run --defs 2 --complete 已验证两定义七测试�
 ## 2026-12-13T10:57:51+08:00 · 20-archive-solver
 
 增加源码归档上的独立选择器复算入口。在没有 Git 和 Go 的代码路径上重新求解 1611 个目标三元组，核对动态规划、贪心和 HiGHS。 [测试原始记录](research/records/20-archive-solver.json)
+
+## 2026-12-13T12:59:38+08:00 · 21-cooccurrence
+
+python -m research.cooccurrence research/results 事后核对 2388 个由共同调用关系构造的查询。保留与移除来源测试时，CogniVM 最坏覆盖分别有 34 与 20 例高于强贪心，外部包两种设置仍均持平。保留移除后无见证的案例。 [测试原始记录](research/records/21-cooccurrence.json)

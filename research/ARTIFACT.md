@@ -54,6 +54,10 @@ Use --save with a new local filename only when raw source is appropriate. This o
 
 The original Next uses file survival on the old call graph. In the supplemental check, each retained test and definition must still appear at the same file and ID and the direct call must resolve again in the next package snapshot. See [resolved.jsonl](results/resolved.jsonl). Each lost edge would be recorded as a definition and test index pair. Reproduction includes this check after selection. For an independent rerun use `python -m research.successor build/your-run` after a full pass in that directory.
 
+## Post hoc sensitivity
+
+The full run also emits [a separate comparison](results/COOCCURRENCE.md) and its [paired log](results/cooccurrence.jsonl). Co-occurring sets of two to six distinct API goals come from the resolved calls in each test. Deduplicate identical goal sets within the same snapshot. Each set is evaluated with the tests that proposed the set present and held out. The latter excludes every test with exactly that set of calls. All queries, including empty pools, keep the original three budgets. This comparison addresses dependence on random grouping and was added after inspecting the main results.
+
 ## Trace schema
 
 The source, seed, block and budget identify a row. Goal index i maps to bit i of d. Test index j maps to bit j of t. Test tuples store ID, size, call mask. Files list definitions first. Score stores W, N and negative bytes. Edit lists surviving pair counts after removal of each lexicographically sorted candidate test file. Next is null when no package successor exists. Validate a run by checking the manifest hash and recomputing each selected cost and file loss. Rebuild from pinned sources for the actual text.

@@ -1,0 +1,44 @@
+[
+  {
+    "command": [
+      "python",
+      "-S",
+      "-m",
+      "research.cooccurrence",
+      "research/results",
+      "--verify"
+    ],
+    "started": "2026-12-13T12:59:27+08:00",
+    "ended": "2026-12-13T12:59:28+08:00",
+    "code": 0,
+    "output": "# Co-occurring API sensitivity\r\n\r\nPost hoc comparison. W is the guaranteed count after one test file expires. N counts pairs before the edit. Wins compare full to greedy on W. Empty counts queries with no matching test after exclusion.\r\n\r\n| Corpus | Source tests | Queries | Goals | Greedy W | Nominal W | Full W | Full N | Nominal N | Wins | Empty |\r\n|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|\r\n| CogniVM | held out | 861 | 3729 | 1732 | 415 | 1752 | 2395 | 2461 | 20 | 0 |\r\n| CogniVM | present | 861 | 3729 | 2018 | 38 | 2052 | 3251 | 3355 | 34 | 0 |\r\n| Go | held out | 333 | 882 | 257 | 74 | 257 | 668 | 668 | 0 | 39 |\r\n| Go | present | 333 | 882 | 288 | 16 | 288 | 881 | 881 | 0 | 0 |\r\n\r\n"
+  },
+  {
+    "command": [
+      "python",
+      "-m",
+      "pytest",
+      "-q",
+      "tests/test_cooccurrence.py",
+      "tests/test_integrity.py"
+    ],
+    "started": "2026-12-13T12:59:28+08:00",
+    "ended": "2026-12-13T12:59:32+08:00",
+    "code": 0,
+    "output": "..                                                                       [100%]\r\n2 passed in 1.31s\r\n"
+  },
+  {
+    "command": [
+      "python",
+      "-S",
+      "-X",
+      "utf8",
+      "reproduce.py",
+      "--verify"
+    ],
+    "started": "2026-12-13T12:59:32+08:00",
+    "ended": "2026-12-13T12:59:38+08:00",
+    "code": 0,
+    "output": "{\"transitions\": 20, \"cases\": 1080, \"totals\": {\"v1.5.0 L2\": {\"next\": 2226, \"resolved\": 2226, \"lost_edges\": 0}, \"FTS5 BM25\": {\"next\": 2782, \"resolved\": 2782, \"lost_edges\": 0}, \"TF-IDF\": {\"next\": 2632, \"resolved\": 2632, \"lost_edges\": 0}, \"Pair greedy\": {\"next\": 2943, \"resolved\": 2943, \"lost_edges\": 0}, \"HiGHS\": {\"next\": 3007, \"resolved\": 3007, \"lost_edges\": 0}, \"nominal\": {\"next\": 3031, \"resolved\": 3031, \"lost_edges\": 0}, \"single\": {\"next\": 3051, \"resolved\": 3051, \"lost_edges\": 0}, \"named\": {\"next\": 3007, \"resolved\": 3007, \"lost_edges\": 0}, \"enumerate\": {\"next\": 3007, \"resolved\": 3007, \"lost_edges\": 0}, \"full\": {\"next\": 3007, \"resolved\": 3007, \"lost_edges\": 0}}}\r\n{\"rows\": 1611, \"curve\": {\"groups\": 537, \"faster\": 531, \"single_median_ms\": 5.3473, \"batch_median_ms\": 1.9831}, \"stress\": {\"n\": 1611, \"invariant\": 1611, \"one_domain\": 207, \"multi\": 1404, \"double_below\": 1399, \"production_below\": 402, \"next_cases\": 1080, \"next_below\": 365, \"next_beats_nominal\": 33, \"next_loses_nominal\": 57, \"max_tokens\": 9775, \"max_bytes\": 32527}}\r\nMatched paper and both README tables to 1611 queries\r\n"
+  }
+]

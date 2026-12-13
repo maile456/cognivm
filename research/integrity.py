@@ -2,7 +2,8 @@
 import hashlib
 from pathlib import Path
 
-FILES = ("raw.jsonl", "curve.jsonl", "stress.jsonl", "resolved.jsonl", "manifest.json", "TABLES.md")
+FILES = ("raw.jsonl", "curve.jsonl", "stress.jsonl", "resolved.jsonl", "manifest.json", "TABLES.md",
+         "cooccurrence.jsonl", "COOCCURRENCE.md")
 
 
 def checksums(root: Path):

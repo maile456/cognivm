@@ -96,6 +96,8 @@ def main(target):
     (target / "manifest.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
     from .successor import save
     save(target, list(map(json.loads, path.read_bytes().splitlines())), meta, corpus)
+    from . import cooccurrence
+    cooccurrence.save(target, meta, corpus)
 
 
 if __name__ == "__main__":
