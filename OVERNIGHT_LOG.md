@@ -81,3 +81,7 @@ python -m research.finite --run --defs 2 --complete 已验证两定义七测试�
 ## 2026-12-13T12:59:38+08:00 · 21-cooccurrence
 
 python -m research.cooccurrence research/results 事后核对 2388 个由共同调用关系构造的查询。保留与移除来源测试时，CogniVM 最坏覆盖分别有 34 与 20 例高于强贪心，外部包两种设置仍均持平。保留移除后无见证的案例。 [测试原始记录](research/records/21-cooccurrence.json)
+
+## 2026-12-13T13:13:48+08:00 · 22-archive-selection
+
+用户聚焦隐私与记忆，停止旧选题扩展穷举，两个进程人工结束，退出 1。4+5 与 5+4 核验为部分覆盖。两组共完成 7835 个单预算分片，曲线仅按已保存范围计。旧工作完整归档至本地 codex/archive-call-evidence。 [测试原始记录](research/records/22-archive-selection.json)
