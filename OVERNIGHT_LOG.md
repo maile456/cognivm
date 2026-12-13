@@ -101,3 +101,7 @@ python -m research.cooccurrence research/results 事后核对 2388 个由共同�
 ## 2026-12-13T13:22:02+08:00 · 26-real-traces
 
 冻结 7 个工具的 993 条 PyPI 发行版声明，截止 2026-01-01 UTC。再次在线核对元数据和本地摘要。属性为 Requires-Python 原文，源 ID 是发行版本，撤回为模拟。 [测试原始记录](research/records/26-real-traces.json)
+
+## 2026-12-13T13:22:50+08:00 · 27-bounded-oracle
+
+用限制增长串枚举单属性的会话分区与值分区，逐个撤回每个来源，并将所有门槛与独立重放比对。完成长度 5 的全部 2704 种历史。 [测试原始记录](research/records/27-bounded-oracle.json)
