@@ -1,0 +1,58 @@
+{
+  "n": 20,
+  "by_category": {
+    "architecture_revision": {
+      "n": 4,
+      "naive_correct": 4,
+      "register_correct": 4,
+      "naive_clean": 4,
+      "register_clean": 4,
+      "naive_tokens_mean": 5.5,
+      "register_tokens_mean": 5.5
+    },
+    "entity_scope": {
+      "n": 4,
+      "naive_correct": 4,
+      "register_correct": 4,
+      "naive_clean": 0,
+      "register_clean": 4,
+      "naive_tokens_mean": 11.0,
+      "register_tokens_mean": 6.25
+    },
+    "noise_recall": {
+      "n": 4,
+      "naive_correct": 0,
+      "register_correct": 4,
+      "naive_clean": 0,
+      "register_clean": 4,
+      "naive_tokens_mean": 5.75,
+      "register_tokens_mean": 5.75
+    },
+    "style_correction": {
+      "n": 4,
+      "naive_correct": 4,
+      "register_correct": 4,
+      "naive_clean": 4,
+      "register_clean": 4,
+      "naive_tokens_mean": 11.0,
+      "register_tokens_mean": 11.0
+    },
+    "temporary_expiry": {
+      "n": 4,
+      "naive_correct": 0,
+      "register_correct": 4,
+      "naive_clean": 0,
+      "register_clean": 4,
+      "naive_tokens_mean": 6.75,
+      "register_tokens_mean": 0.0
+    }
+  },
+  "naive_correct": 12,
+  "register_correct": 20,
+  "naive_clean": 8,
+  "register_clean": 20,
+  "naive_tokens_mean": 8.0,
+  "register_tokens_mean": 5.7,
+  "naive_p99_ns": 3800,
+  "register_p99_ns": 152900
+}

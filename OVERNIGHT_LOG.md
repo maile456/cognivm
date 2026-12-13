@@ -277,3 +277,11 @@ python -m memeval.stress memeval/results。在 TurnBM25 前五之外选定同一
 ## 2026-12-13T16:13:35+08:00 · 70-archive-audit
 
 从 3e2bd03 执行 git archive 导出独立 ZIP。逐文件核对解压后的 255 个文件，ZIP 大小 11,141,809 字节，SHA-256 ad1e964f8589fcbdc1672936c9ea31828ec3f43767ef48f41ae95b7955a853ba。验收不依赖现有数据模型缓存，[独立副本的五条验收命令与原始输出](research/records/ae-export-tests.json)全部成功。按共享金标会话全文将 379 题归为 370 个连通组，6 个分歧均来自单题组。该核查不排除语义相似和共享干扰会话。 [测试原始记录](research/records/70-archive-audit.json)
+
+## 2026-12-13 · practical-memory-stage1
+
+Selected correction-driven procedural memory after auditing current engine and adversarial benchmark logs. Existing tests: 13 passed with repository-local temp directory. Prior benchmark scan recorded B update score 4/10, 91.5% context-token saving versus full context, and public LongMemEval Witness 315/379 versus StemBM25 319/379. The numbers are archived prior-run logs, not new claims.
+
+## 2026-12-13 · practical-memory-statefix
+
+Added conservative plural-token normalization to the correction register lexical recall path. This keeps stored values exact and does not add an embedding or LLM call. Added regression tests for plural slot wording and repeated same-session corrections. With `TEMP` and `TMP` set to the repository-local `.tmp`, `python -m pytest -q tests/test_correction_memory.py tests/test_cognivm.py` passed 17 tests. The fixed 20-row practical scenario run reported register `20/20` correct and `20/20` clean, versus naive `12/20` correct and `8/20` clean. Register mean injected value length was `5.7` characters versus naive `8.0`; measured register P99 was `152900 ns` in this run. Raw rows and summary are in `practical/results/`.
