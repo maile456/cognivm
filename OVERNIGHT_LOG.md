@@ -109,3 +109,7 @@ python -m research.cooccurrence research/results 事后核对 2388 个由共同�
 ## 2026-12-13T13:24:41+08:00 · 28-legacy-replay
 
 从 v1.5.0 标签抽取原版 Python SDK 并隔离运行全部六个有序 OS 改口对，原版删完活动页为空，新模块 q=1 恢复第一项。此处只验证两步反事实恢复。 [测试原始记录](research/records/28-legacy-replay.json)
+
+## 2026-12-13T13:45:21+08:00 · 29-memory-protocol
+
+从 ccfa-research 新建 ccfa-memory，锁定 SIGIR 主任务。三案比较与评分、公开基准指标、开发留出规则和证据计数假说先于主评测记录。此前研究仅作背景。 [测试原始记录](research/records/29-memory-protocol.json)
