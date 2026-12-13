@@ -85,3 +85,7 @@ python -m research.cooccurrence research/results 事后核对 2388 个由共同�
 ## 2026-12-13T13:13:48+08:00 · 22-archive-selection
 
 用户聚焦隐私与记忆，停止旧选题扩展穷举，两个进程人工结束，退出 1。4+5 与 5+4 核验为部分覆盖。两组共完成 7835 个单预算分片，曲线仅按已保存范围计。旧工作完整归档至本地 codex/archive-call-evidence。 [测试原始记录](research/records/22-archive-selection.json)
+
+## 2026-12-13T13:19:01+08:00 · 23-memory-design
+
+用户确认以长期记忆为核心。归档旧方向于 codex/archive-call-evidence@703705c，仅恢复此前由本轮改动的研究文件，保留旧日志。先验设计锁定按不同会话连续支持形成偏好、撤回后与未摄取历史一致的函数。验原 SDK 及网关。 [测试原始记录](research/records/23-memory-design.json)

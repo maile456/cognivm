@@ -1,6 +1,6 @@
-# 编辑之后，云端还剩几个可核对的调用例子？
+# 当用户撤回一段会话，代理该记得什么？
 
-目标会场 ICSE。以下为在观察新实验分数前锁定的问题、对照与否证条件。检索到的相邻工作并非系统综述，全球首创性、审稿结果均**需人工核实**。
+以 ICSE 为目标的研究设计。本文把长期记忆的形成、修订和撤回作为核心。先前的代码片段研究已归档在本地 codex/archive-call-evidence 分支，指标与本题分开。选题与验证规则在主实验前锁定。首创性和录用潜力需人工核实。
 
 ## 1. 仓库清点与降级
 
@@ -19,67 +19,76 @@
 
 历史数字隔离。gateway/cmd/ablation/main.go 输出格式串固定了部分 Direct 和 v1.0 值。benchmarks/comparative_experiments.py 是自制词袋、拼接和规则对照。EXPERIMENTS.md 中的旧结果不转引。v1.5.0 实际提交 f84a84338664d8508a6a474a206962ea301b2c46，Python SDK 与 a7d8eec 相同，使用标签对象验证来源。
 
-## 2. 三个机制假设，各自的最小反例
+具体到记忆，cognivm/consolidation.py 把同一实体的相同文本合并，并记录强化次数。cognivm/engine.py 的写入会撤下发生冲突的旧条目。cognivm/unlearning.py 对已批准候选执行删除并再编译脏页。这里缺少一个明确的等价条件，规定旧条目在后来的证据撤回后是否应该重新成立。ETHICS 边界也很明确，撤回来源和永久禁止某个主题是两种用户意图。
 
-**A · 一次编辑后的调用证据选择。** 读文件、运行测试后，下一次局部编辑可能使同一测试文件中的所有例子同时失效。单独的定义或调用都不构成可审阅的配对，第二份独立测试的价值取决于其他 API 的共同失效域。[Concord](https://arxiv.org/abs/2610.05281) 处理发现变化后的刷新，[完整版本发布](https://arxiv.org/abs/2611.21616) 解决混合快照，[DraCo](https://aclanthology.org/2024.acl-long.431/) 做跨文件数据流检索，[工具首屏背包](https://arxiv.org/abs/2608.26130) 选择首屏内容。单靠这些约束没有指定下一次整文件失效时应保住多少对。下面给出形式化和伪代码。
+## 2. 三个矛盾与候选机制
 
-**B · 允许发布的构建结论与不可发布的执行细节。** 终端进度和文件内容处于不同信任级。洞见是用类型化构建计划的静态发布时刻取代按输出到达的时刻发送。设 P 为公开输入，D 是批准公开的离散结果，理想离散轮迹满足 P(x)=P(y) 且 D(x)=D(y) ⇒ trace(x)=trace(y)。仅做文本识别没有约束事件个数，授权检查也没有固定调度。伪代码如下。
+### A. 同一代理重复十次，和十次独立工作会话各确认一次，应该等价吗？
 
-    slots = schedule(public_build_DAG)
-    for tick in slots:
-        result = locally_validate(typed_observation[tick])
-        emit(canonical_frame(approved_projection(result), tick))
+一个仓库先后用 A、A、B、B。每个字母来自独立工作会话。要求两份连续一致的跨会话证据才接受改口。撤回最后的 B 应恢复 A。另一个序列 A、B、A 没有已确认值。撤回中间的 B 会让 A 首次成立。只追踪当前赢家的正向来源，连第二种情形需要更新的事实都找不到。
 
-最小反例是两次同结论构建出现不同条数进度。AC 质疑：声明的离散调度掩盖了真实等待时间、超时和自适应工具选择。固定速率填充与信息流控制已有大量工作，需人工核实差异。放弃。
+**洞见**。跨区间拼接只会改变相邻的两段证据。保存这两段的有限来源集合以及各确认门槛下最近满足条件的值，即可精确回答历史撤回。云端可使用比本地更高的门槛，两种视图共享同一摘要。门槛是证据要求，不替代访问控制。[HabitusMem](https://arxiv.org/abs/2611.25855) 讨论偏好演化，[Supersede](https://arxiv.org/abs/2606.27472) 研究更新，[Forgetting Without Restarting](https://arxiv.org/abs/2609.04875) 已形式化反事实代理状态并重放后缀。我们只处理可分解的结构化状态，任意模型生成的下游决策仍可能需要重放。形式和算法见第四节。
 
-**C · 对编辑意图的可重放判据。** 同名符号在变基后可能指向另一个定义。洞见是为重命名的使用点保留可重算的绑定约束。设 R_s(u) 为快照 s 的静态解析，π 是编辑映射，只有对每个受影响的 u 满足 R_t(πu)=πR_s(u) 且映射存在且单值，旧建议才可重放。版本完整只规定单次读取来自哪个快照，未建立两个快照之间的语义映射。
+### B. 今天知道的事实和昨天当时可知的事实能否共存？
 
-    obligations = resolve_uses(before, edit)
-    for use, symbol in obligations:
-        if ambiguous(mapping) or resolve(after, mapping[use]) != mapping[symbol]:
-            return request_fresh_analysis
-    return replay
+**洞见**。编程工具先产生日志，代理很久后才读到，修改生效日期和摄取日期应分开索引。对有效时刻 t 和观察时刻 u，返回
 
-最小反例是引入同名局部声明。AC 质疑：重构工具本就检查名称绑定，π 的可靠构造才是难点。动态分派和跨语言宏拉高验证成本。放弃。
+    argmax (valid_start, ingest_time) among e:
+        valid_start ≤ t < valid_end and ingest_time ≤ u < retract_time
+    for each correction: split the valid interval in the newest observation version
+    on read(t,u): choose version at u, predecessor at t, reject gaps
 
-## 3. 选题裁决
+仅按写入顺序保留最新偏好会把晚到的构建信息误投到早期上下文。AC 质疑，双时态数据库、时间知识图谱与 [Zep](https://arxiv.org/abs/2501.13956) 有直接先例。只实现索引差异太小。淘汰。
 
-主观可行性评分，满分五，非实验数据。
+### C. 撤回与后续记忆写入的因果依赖如何区分？
 
-| 构想 | 新颖性 | 理论 | 本机 | 毕设 | AC 意见 |
+**洞见**。工具计划所依赖的记忆即使没出现在输出文本里，也可能影响后续写入。令 D(e) 为写入 e 的显式、传递读取依赖，S 为撤回来源。只有 D(e)∩S 为空的写入可保留。
+
+    tag(tool_result) = union(tags of plan's reads) ∪ own_origin
+    ingest(e) = persist(payload, tag(e))
+    on revoke(S): quarantine intersecting tags, replay from the earliest affected choice
+
+文本过滤缺乏读取关系。AC 质疑，人工声明读取集的完整性难证，[CaMeL](https://arxiv.org/abs/2503.18813)、来源图与选择性重放已有相关工作。影响控制流的依赖若无法分离，只能保守扩大影响范围。淘汰。
+
+## 3. 模拟评审
+
+主观评分，五分最高。和实验数据分开。
+
+| 候选 | 新颖性 | 理论硬度 | 本机可实现性 | 毕设稳妥度 | 评语 |
 |---|---:|---:|---:|---:|---|
-| A | 3 | 4 | 5 | 5 | 如只做检索拼装应拒稿。必须证明能消掉文件身份，验证精确性，并展示最坏情形和真实提交之间的差距。 |
-| B | 2 | 5 | 2 | 2 | 理想时间模型的保证极易被误读。 |
-| C | 2 | 4 | 3 | 3 | 绑定判据已有深厚先例，复杂映射会占满毕设。 |
+| A 可撤回的偏好确认 | 3 | 4 | 5 | 5 | 有强基线。要证明有限摘要充分，量化必须保存多少历史信息。 |
+| B 双时间回忆 | 2 | 3 | 5 | 4 | 应与既有时态数据库做差异分析。 |
+| C 因果隔离 | 3 | 4 | 2 | 2 | 对自主工具计划的完整追踪超出已观测输入。 |
 
-只实现 A。[集合并成本背包](https://onlinelibrary.wiley.com/doi/abs/10.1002/1520-6750%28199410%2941%3A6%3C833%3A%3AAID-NAV3220410611%3E3.0.CO%3B2-Q)、[广义预算覆盖](https://drops.dagstuhl.de/entities/document/10.4230/LIPIcs.MFCS.2018.31)、[删除鲁棒优化](https://arxiv.org/abs/1711.07112) 都有先例。拟检验的狭窄贡献是针对定义与整文件相关失效的**无文件名状态等价关系与延迟选择定义的精确算法**。现有结果若已给出同一等价关系，应降低创新声明。
+仅实现 A。[追溯式数据结构](https://erikdemaine.org/papers/Retroactive_TALG/paper.pdf) 已研究修改历史操作，[增量视图维护](https://www.cs.umd.edu/projects/hermes/publications/abstracts/mvi.html) 已有删除后重推。[AfterDeleteBench](https://arxiv.org/abs/2610.31366) 与 [Subtract or Replay?](https://arxiv.org/abs/2607.27539) 是撤回评测和状态重算的重要近邻。候选贡献限于有折返、去重与多门槛的记忆函数及其精确区间摘要。线段树、重放、分级授权和反事实定义本身都有先例。
 
-## 4. 目标和算法
+## 4. 形式化
 
-上游指定 m 个想审阅的 API。一次不可变快照中，dᵢ 是定义片段，Tᵢ 是含直接调用的测试函数片段集合。每个测试属于一个文件 f。成本 c 是片段连同来源头与分隔符的 UTF-8 字节。选择集合 S 后，只有 dᵢ∈S 且有一个 Tᵢ 中的测试仍在 S 内才记一分。令 N(S) 为总分。给定预算 B，最大化字典序
+输入为已许可、已规范化的有序三元组 (session,key,value)。会话 ID 只表示来源区分，不推断统计独立性。先过滤撤回集合 F，再按项目属性 key 投影。把连续同值的观察合成极大段 r。s(r) 为不同会话数。给定 1≤q≤K，记忆 M(q) 为满足 s(r)≥q 的最后一段的值，空缺则不注入。若用户要永久忘掉整个属性，另行清空它的全部证据。撤回一次会话时，其他来源的相同信息仍可保留。
 
-    (min_f N(S 去掉 f 的全部测试), N(S), -Σ_{s∈S} c(s)),  Σ c ≤ B
+契约为任意确定、同序的后续外生事件及查询下，撤回后生成的规范记忆前缀与从一开始就没摄取 F 的前缀逐字节相等。比较内容、顺序与缺失状态。物理时间、内存占用、已发请求、磁盘副本和受旧记忆影响的未来事件不在此等式中。
 
-允许空编辑。只研究一轮内的测试文件失效，无补读，定义保持稳定，调用关系取自同一快照。缓存失效之后才拼接下一轮请求。本地丢弃旧块不撤回云端历史。对一个 API，先加测试再加定义的边际收益可以从 0 变 1，违反普通子模递减假设。两个 API 若都只有同一文件的例子，删一次损失二者。分散到两个文件则最多损失一个。只记录覆盖次数分不清这两种状态。
+每个非空区间保存是否同值、首尾两段的值及至多 K 个不同来源、长度 K 的答案表。来源取规范排序前 K 个，确保有歧义的合并顺序也产生同一摘要。合并时对任意 q 执行
 
-    frontier = { (multi=∅, partition=∅): (cost=0, chosen=∅) }
-    for file in ordered_files:
-        options = cheapest_test_subset_per_union_mask(file)
-        for state, option in frontier × options:
-            move previously singleton hits to multi
-            group previously unseen hits into one new block
-            discard empty blocks, canonicalize partition, retain cheapest predecessor per key
-    for state in frontier:
-        for loss_cap L in [0,m]:
-            pool = multi + cheapest L definitions per singleton block
-            take cheapest affordable prefix of pool
-            score with actual largest selected block loss
-    return lexicographic optimum with source IDs
+    join(L, R):
+        if either empty: return the other
+        bridge = same(L.last, R.first) ? union_capped(L.last,R.first) : empty
+        winner[q] = first_defined(R.winner[q], bridge if support≥q, L.winner[q])
+        extend first only when L is uniform and bridge exists
+        extend last only when R is uniform and bridge exists
+    revoke(session):
+        remove all its observations via the reverse index
+        repair distinct affected ancestors bottom up
+        render only surviving winners in canonical key order
 
-证明要点。处理完一个文件，以后遇到的文件都与它不同。每个 API 只可能尚未出现、只由同一个旧文件组支持、或至少两个文件支持。新文件命中会把第二类移到第三类，第三类永远不回退。故重命名已处理文件不影响任何后缀，等价状态中保留最低成本即可。固定测试集合后损失等于选中定义在各单文件组中的最大计数。固定上界 L，每组超过前 L 便宜的定义可交换掉，其余取全局最便宜前缀即可。最优解的真实损失也在枚举范围内，故不丢最优值。以两个标记表示未出现与多重支持，状态数至多 Bell(m+2)，每文件至多 2^m 个并集。忽略回溯和多项式因子，转移上界 O(F·Bell(m+2)·2^m)，面向小查询。若失效概率随文件而变、一次失效两个文件、先前文件再次到达或定义同时变化，则此等价性需要重证。
+**充分性**。跨边界最多产生一个合并段。若右侧已有胜者，它要么更晚，要么正是合并段的同一值。若右侧无胜者，则依次检查合并段和左侧胜者。截断并集的前 K 个元素只依赖两边各自的前 K 个，故截断不会影响可见门槛。由串接归纳可得结合律。删除叶子等价于拼接空串，根上读取等价于重放。相同后续外生操作延续等价性。
 
-## 5. 事前协议和失败条件
+**必要信息**。对一个固定值 A，考虑由 U 个可选来源里任意 K−1 个构成的单段。两个不同子集存在一个在前者而不在后者的会话 x。再拼入 (x,A)，门槛 K 下只有后者达标。因此任何精确可组合摘要至少需要 log₂ C(U,K−1) 位区分边界。此结论只针对来源集合的辨识信息。
 
-- 在真实 Go 源上解析测试调用，对同一候选池和同一预算比较标签 v1.5.0 SDK 分页、BM25、另一强检索或优化对照、懂配对的贪心、无鲁棒目标的精确选择和本文算法。独立精确解应该打平，任何优于精确上界的结果均视为错误。
-- 记录逐例选择、损失最重文件、当前分、保证分、字节、耗时。按快照与预算报告平局和负例。历史后继变更单独报告，不将重叠查询当作独立用户。观察模型的成功率与静态证据覆盖分开。
-- 消融至少隔离相关失效、备用证据、状态合并和延迟选择定义。小图穷举尝试证伪。若收益只来自给本文额外标注，或只在由目标定义的最坏情形出现，必须收窄结论。严禁把受控压力测试写成超越某个未运行的系统。
+**开销假设**。单属性 n 次观察，固定上限 K 下追加和单叶撤回为 O(log n) 量级，读取为 O(1)。线性归并有序来源可得 O(K) 合并，若实现采用集合排序则应报告 O(K log K)。批量撤回应按实际受影响祖先数计。内存与构建时间要同报。
+
+## 5. 预注册评测口径
+
+- 原 v1.5.0 的真实确认与删除路径用单独小型兼容性实验，报告其原有契约，避免把未支持的多门槛操作算成得分。与直接全量重放、按受影响键重放、SQLite 窗口查询和独立有序段索引比较同一函数。
+- 主指标为重放等价、撤回到更新可读状态的延迟、构建和查询成本、最坏尾部以及空间。主方法超过精确重放的正确性意味着评测错误。比较不同历史长度、会话扇出、改口频率与门槛，报告非优势区域。
+- 消融来源去重、跨界合并、旧胜者恢复，以及按共同祖先修复的工作量。全量和定向重放、逐字节对照与穷举独立复核。真实仓库历史是软件工程配置观察，模拟工作负载标为模拟。仅分析结构化记忆，避免把函数等价冒充真实偏好预测准确率。

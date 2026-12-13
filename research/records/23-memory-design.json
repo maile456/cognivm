@@ -1,0 +1,45 @@
+[
+  {
+    "command": [
+      "python",
+      "-X",
+      "utf8",
+      "-m",
+      "pytest",
+      "-q"
+    ],
+    "started": "2026-12-13T13:18:43+08:00",
+    "ended": "2026-12-13T13:18:49+08:00",
+    "code": 0,
+    "output": "................                                                         [100%]\r\n16 passed in 0.87s\r\n"
+  },
+  {
+    "command": [
+      "go",
+      "-C",
+      "gateway",
+      "test",
+      "-count=1",
+      "./..."
+    ],
+    "started": "2026-12-13T13:18:49+08:00",
+    "ended": "2026-12-13T13:19:01+08:00",
+    "code": 0,
+    "output": "?   \tgithub.com/maile456/cognivm/gateway/cmd/ablation\t[no test files]\n?   \tgithub.com/maile456/cognivm/gateway/cmd/bench\t[no test files]\n?   \tgithub.com/maile456/cognivm/gateway/cmd/cognivm-gateway\t[no test files]\n?   \tgithub.com/maile456/cognivm/gateway/cmd/deveval\t[no test files]\nok  \tgithub.com/maile456/cognivm/gateway/internal/cognivm\t3.671s\n"
+  },
+  {
+    "command": [
+      "git",
+      "diff",
+      "--exit-code",
+      "main",
+      "--",
+      "cognivm",
+      "gateway"
+    ],
+    "started": "2026-12-13T13:19:01+08:00",
+    "ended": "2026-12-13T13:19:01+08:00",
+    "code": 0,
+    "output": ""
+  }
+]
