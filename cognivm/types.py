@@ -164,6 +164,7 @@ class RecallBundle:
     kv_cache_hits: int
     kv_cache_misses: int
     hot_path_latency_ms: float
+    procedure_records: List[object] = field(default_factory=list)
 
     def render_system_prefix(self) -> str:
         """Render the complete model-agnostic structured prefix (deduplicated)."""
@@ -190,6 +191,15 @@ class RecallBundle:
             lines = ["[EXACT SYMBOLIC FACTS]"]
             for f in self.exact_facts:
                 lines.append(f"- ({f.entity_id} | {f.category}) {f.key}: {f.value}")
+            sections.append("\n".join(lines))
+        if self.procedure_records:
+            lines = ["[ACTIVE PROCEDURAL MEMORY]"]
+            for record in self.procedure_records:
+                lines.append(
+                    f"- {record.slot} = {record.value} "
+                    f"(support={len(record.support_sessions)}, "
+                    f"corrections={record.correction_count})"
+                )
             sections.append("\n".join(lines))
         return "\n\n".join(sections)
 

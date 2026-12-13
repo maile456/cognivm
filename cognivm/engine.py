@@ -19,6 +19,7 @@ from .consolidation import GroundedConsolidator
 from .ledger import ImmutableColdLedger
 from .paging import VirtualMemoryPager
 from .preferences import PreferenceMemory
+from .correction_memory import CorrectionRegister
 from .sandbox import WorkspaceScratchpad
 from .symbolic import ExactSymbolicStore
 from .types import (
@@ -64,6 +65,7 @@ class CogniVM:
         )
         # Explicit ingestion keeps structured preferences separate from chat logs.
         self.preferences = PreferenceMemory()
+        self.corrections = CorrectionRegister(support_threshold=2)
         self.unlearner = ZeroRippleUnlearner(
             ledger=self.ledger,
             symbolic=self.symbolic,
@@ -138,6 +140,15 @@ class CogniVM:
             status=initial_status,
             content=content,
             impact_tags=tags,
+        )
+
+        self._record_procedure_event(
+            content,
+            event_id=event.event_id,
+            session_id=session_id,
+            entity_id=entity_id,
+            modality=modality,
+            domain=domain,
         )
 
         # Auto-extract lossless high-entropy facts into Exact Symbolic Store
@@ -311,6 +322,12 @@ class CogniVM:
             if modality == Modality.FICTIONAL
             else self.symbolic.query(query, entity_id=entity)
         )
+        procedure_records = self.corrections.recall(
+            query,
+            entity_id=entity,
+            modality=modality,
+            domain="general",
+        )
 
         latency_ms = (time.perf_counter() - t0) * 1000.0
         return RecallBundle(
@@ -324,6 +341,71 @@ class CogniVM:
             kv_cache_hits=kv_hits,
             kv_cache_misses=kv_misses,
             hot_path_latency_ms=latency_ms,
+            procedure_records=procedure_records,
+        )
+
+    def record_procedure(
+        self,
+        slot: str,
+        value: str,
+        *,
+        session_id: str = "default",
+        entity_id: str = "user:self",
+        modality: Modality = Modality.REAL,
+        domain: str = "general",
+        correction: bool = False,
+        temporary: bool = False,
+        ttl_ms: int = 0,
+    ):
+        """Record a typed procedural correction without an LLM extraction call."""
+        return self.corrections.observe(
+            session_id=session_id,
+            slot=slot,
+            value=value,
+            entity_id=entity_id,
+            modality=modality,
+            domain=domain,
+            correction=correction,
+            temporary=temporary,
+            ttl_ms=ttl_ms,
+        )
+
+    def _record_procedure_event(
+        self,
+        content: str,
+        *,
+        event_id: str,
+        session_id: str,
+        entity_id: str,
+        modality: Modality,
+        domain: str,
+    ) -> None:
+        """Recognize only explicit correction markers on the zero-LLM path."""
+        low = content.casefold()
+        markers = (
+            "改成", "改用", "更正", "不要再", "不再", "以后都",
+            "switch to", "from now on", "no longer", "correction",
+        )
+        if not any(marker in low for marker in markers):
+            if not ("use " in low and " instead" in low):
+                return
+        if "format" in low or "格式" in low or "style" in low or "风格" in low:
+            slot = "output_style"
+        elif "architect" in low or "架构" in low or "framework" in low:
+            slot = "architecture"
+        elif "test" in low or "测试" in low:
+            slot = "testing"
+        else:
+            slot = "procedure"
+        self.corrections.observe(
+            session_id=session_id,
+            slot=slot,
+            value=content.strip(),
+            entity_id=entity_id,
+            modality=modality,
+            domain=domain,
+            correction=True,
+            event_id=event_id,
         )
 
     # ------------------------------------------------------------------

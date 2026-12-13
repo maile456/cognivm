@@ -144,6 +144,17 @@ def test_cross_generation_base_model_migration():
     vm.close()
 
 
+def test_correction_register_is_available_on_normal_engine_path():
+    vm = CogniVM()
+    vm.record_procedure("output_style", "concise", session_id="s1")
+    vm.record_procedure("output_style", "concise", session_id="s2")
+    vm.record_procedure("output_style", "verbose", session_id="s3", correction=True)
+    text = vm.recall("What output style should I use?").render_system_prefix()
+    assert "verbose" in text
+    assert "concise" not in text
+    vm.close()
+
+
 def test_full_six_dimension_adversarial_benchmark():
     r = run_benchmark()
     assert r["implicit_constraint_recall"] == 1.0
