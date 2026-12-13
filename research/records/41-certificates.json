@@ -1,0 +1,28 @@
+[
+  {
+    "command": [
+      "python",
+      "-m",
+      "memeval.certificates",
+      "memeval/results"
+    ],
+    "started": "2026-12-13T14:08:08+08:00",
+    "ended": "2026-12-13T14:08:15+08:00",
+    "code": 0,
+    "output": "{\"LongMemEval\": {\"n\": 470, \"stable\": 273, \"empty\": 0, \"stable_hit\": 237, \"disagreements\": 0, \"informative\": 254, \"informative_hits\": 220}, \"LoCoMo\": {\"n\": 1527, \"stable\": 389, \"empty\": 0, \"stable_hit\": 312, \"disagreements\": 0, \"informative\": 385, \"informative_hits\": 308}}\r\n"
+  },
+  {
+    "command": [
+      "python",
+      "-S",
+      "-m",
+      "memeval.certificates",
+      "memeval/results",
+      "--verify"
+    ],
+    "started": "2026-12-13T14:08:15+08:00",
+    "ended": "2026-12-13T14:08:15+08:00",
+    "code": 0,
+    "output": "{\"LongMemEval\": {\"n\": 470, \"stable\": 273, \"empty\": 0, \"stable_hit\": 237, \"disagreements\": 0, \"informative\": 254, \"informative_hits\": 220}, \"LoCoMo\": {\"n\": 1527, \"stable\": 389, \"empty\": 0, \"stable_hit\": 312, \"disagreements\": 0, \"informative\": 385, \"informative_hits\": 308}}\r\n"
+  }
+]
