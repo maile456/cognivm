@@ -1,0 +1,45 @@
+[
+  {
+    "command": [
+      "python",
+      "-m",
+      "pytest",
+      "-q",
+      "tests/test_memory_limits.py",
+      "tests/test_memory_metrics.py",
+      "tests/test_stress.py",
+      "tests/test_windows.py",
+      "tests/test_clusters.py"
+    ],
+    "started": "2026-12-13T14:55:13+08:00",
+    "ended": "2026-12-13T14:55:15+08:00",
+    "code": 0,
+    "output": ".............                                                            [100%]\r\n13 passed in 0.31s\r\n"
+  },
+  {
+    "command": [
+      "python",
+      "-S",
+      "-m",
+      "memeval.metrics",
+      "memeval/results"
+    ],
+    "started": "2026-12-13T14:55:15+08:00",
+    "ended": "2026-12-13T14:55:15+08:00",
+    "code": 0,
+    "output": "all 470 held 379 tagged 419\r\nBM25 311 268 {'wins': 11, 'ties': 361, 'losses': 7, 'p': 0.480682373046875}\r\nTurnBM25 303 262 {'wins': 17, 'ties': 357, 'losses': 5, 'p': 0.01690053939819336}\r\nSummary 219 190 {'wins': 101, 'ties': 273, 'losses': 5, 'p': 2.6256041585124165e-24}\r\nStemBM25 319 275 {'wins': 1, 'ties': 373, 'losses': 5, 'p': 0.21875}\r\nv0 306 267 {'wins': 14, 'ties': 360, 'losses': 5, 'p': 0.063568115234375}\r\nWitness 315 266 {'wins': 0, 'ties': 379, 'losses': 0, 'p': 1.0}\r\nNoStem 306 269 {'wins': 12, 'ties': 364, 'losses': 3, 'p': 0.03515625}\r\nNoDistinct 315 266 {'wins': 0, 'ties': 379, 'losses': 0, 'p': 1.0}\r\nUniform 307 258 {'wins': 14, 'ties': 359, 'losses': 6, 'p': 0.11531829833984375}\r\nNoRetention 313 264 {'wins': 3, 'ties': 375, 'losses': 1, 'p': 0.625}\r\nSessionPool 310 259 {'wins': 6, 'ties': 372, 'losses': 1, 'p': 0.125}\r\nTurnSum 317 266 {'wins': 2, 'ties': 373, 'losses': 4, 'p': 0.6875}\r\nTurnMax 312 265 {'wins': 6, 'ties': 370, 'losses': 3, 'p': 0.5078125}\r\nMiniLM 323 260 {'wins': 22, 'ties': 327, 'losses': 30, 'p': 0.3317497633694906}\r\n"
+  },
+  {
+    "command": [
+      "python",
+      "-S",
+      "-m",
+      "memeval.qa_report",
+      "memeval/results"
+    ],
+    "started": "2026-12-13T14:55:15+08:00",
+    "ended": "2026-12-13T14:55:16+08:00",
+    "code": 0,
+    "output": "minilm 470 {\"Chronological\": {\"f1\": 0.01023580982836934, \"exact\": 0}, \"Summary\": {\"f1\": 0.10177009536768424, \"exact\": 30}, \"BM25\": {\"f1\": 0.12543013916055132, \"exact\": 34}, \"StemBM25\": {\"f1\": 0.11755000489418106, \"exact\": 31}, \"MiniLM\": {\"f1\": 0.10930179997301849, \"exact\": 27}, \"Witness\": {\"f1\": 0.11888729226085921, \"exact\": 36}}\r\ndistilbert 470 {\"Chronological\": {\"f1\": 0.01865384655863794, \"exact\": 3}, \"Summary\": {\"f1\": 0.09653526915296777, \"exact\": 24}, \"BM25\": {\"f1\": 0.11834213277244741, \"exact\": 28}, \"StemBM25\": {\"f1\": 0.1146738464720646, \"exact\": 26}, \"MiniLM\": {\"f1\": 0.10648346533061968, \"exact\": 25}, \"Witness\": {\"f1\": 0.11607135795398672, \"exact\": 31}}\r\n"
+  }
+]
