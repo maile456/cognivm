@@ -1,0 +1,48 @@
+{"task":"python","hour":0,"case":"cold-start","add":[{"session":"init","slot":"formatter","value":"Black"},{"session":"init","slot":"formatter","value":"Black"}],"query":"Which formatter do I prefer?","gold":{}}
+{"task":"python","hour":24,"case":"confirmed","add":[{"session":"lint","slot":"formatter","value":"Black"},{"session":"lint","slot":"tests","value":"pytest","kind":"correct"}],"query":"Check formatter and tests before the PR","gold":{"formatter":"Black","tests":"pytest"}}
+{"task":"python","hour":48,"case":"correction","add":[{"session":"migrate","slot":"formatter","value":"ruff format","kind":"correct"}],"query":"Use the current formatter","gold":{"formatter":"ruff format"}}
+{"task":"python","hour":56,"case":"stale","add":[{"session":"old-ci","slot":"formatter","value":"Black"}],"query":"Show formatter and test commands","gold":{"formatter":"ruff format","tests":"pytest"}}
+{"task":"python","hour":72,"case":"live","add":[{"session":"bisect","slot":"tests","value":"pytest -x","hours":4}],"query":"Run the tests","gold":{"tests":"pytest -x"}}
+{"task":"python","hour":76,"case":"expired","query":"Run tests on main","gold":{"tests":"pytest"}}
+{"task":"python","hour":120,"case":"paraphrase","query":"How should I autoformat the sources?","gold":{"formatter":"ruff format"}}
+{"task":"python","hour":144,"case":"unrelated","query":"Which database are we using?","gold":{}}
+{"task":"migration","hour":0,"case":"one-shot","add":[{"session":"readme","slot":"database","value":"SQLite"}],"query":"What is the database for this service?","gold":{"database":"SQLite"}}
+{"task":"migration","hour":24,"case":"confirmed","add":[{"session":"prototype","slot":"database","value":"SQLite"},{"session":"prototype","slot":"queue","value":"Redis","kind":"correct"}],"query":"Show database and queue","gold":{"database":"SQLite","queue":"Redis"}}
+{"task":"migration","hour":48,"case":"correction","add":[{"session":"prod","slot":"database","value":"PostgreSQL","kind":"correct"},{"session":"prod","slot":"queue","value":"NATS","kind":"correct"}],"query":"What database and queue should I deploy?","gold":{"database":"PostgreSQL","queue":"NATS"}}
+{"task":"migration","hour":72,"case":"scope","add":[{"session":"testenv","domain":"sandbox","slot":"database","value":"DuckDB","kind":"correct"}],"query":"Use the database for production","gold":{"database":"PostgreSQL"}}
+{"task":"migration","hour":80,"case":"scope","domain":"sandbox","query":"Which database and queue here?","gold":{"database":"DuckDB"}}
+{"task":"migration","hour":168,"case":"rollback","add":[{"session":"rollback","slot":"database","value":"SQLite","kind":"correct"}],"query":"Identify the database","gold":{"database":"SQLite"}}
+{"task":"migration","hour":336,"case":"stale","add":[{"session":"archive","slot":"queue","value":"Redis"},{"session":"archive","slot":"queue","value":"Redis"}],"query":"What is the current queue?","gold":{"queue":"NATS"}}
+{"task":"migration","hour":744,"case":"implicit-change","add":[{"session":"release","slot":"queue","value":"RabbitMQ"}],"query":"Check database and queue for this release","gold":{"database":"SQLite","queue":"RabbitMQ"}}
+{"task":"docs","hour":0,"case":"correction","add":[{"session":"style","slot":"language","value":"English","kind":"correct"},{"session":"style","slot":"tone","value":"terse","kind":"correct"}],"query":"Language and tone for user guides?","gold":{"language":"English","tone":"terse"}}
+{"task":"docs","hour":26,"case":"live","add":[{"session":"launch","slot":"language","value":"Chinese","hours":8}],"query":"Language for the launch note?","gold":{"language":"Chinese"}}
+{"task":"docs","hour":28,"case":"live","add":[{"session":"press","slot":"language","value":"Japanese","hours":2}],"query":"Select language and tone","gold":{"language":"Japanese","tone":"terse"}}
+{"task":"docs","hour":30,"case":"expired","query":"Which language for the note?","gold":{"language":"Chinese"}}
+{"task":"docs","hour":34,"case":"expired","query":"Which language should I use now?","gold":{"language":"English"}}
+{"task":"docs","hour":48,"case":"scope","add":[{"session":"guest","entity":"guest","slot":"tone","value":"playful","kind":"correct"}],"query":"What tone suits my guide?","gold":{"tone":"terse"}}
+{"task":"docs","hour":72,"case":"one-shot","add":[{"session":"brief","slot":"format","value":"Markdown"}],"query":"What format did I specify?","gold":{"format":"Markdown"}}
+{"task":"docs","hour":120,"case":"paraphrase","query":"What writing voice should the guide use?","gold":{"tone":"terse"}}
+{"task":"mobile","hour":0,"case":"cold-start","add":[{"session":"spike","slot":"framework","value":"Flutter"},{"session":"spike","slot":"framework","value":"Flutter"},{"session":"spike","slot":"framework","value":"Flutter"}],"query":"Have we settled on a framework?","gold":{}}
+{"task":"mobile","hour":24,"case":"correction","add":[{"session":"decision","slot":"framework","value":"React Native","kind":"correct"},{"session":"decision","slot":"manager","value":"pnpm","kind":"correct"}],"query":"Pick framework and package manager","gold":{"framework":"React Native","manager":"pnpm"}}
+{"task":"mobile","hour":48,"case":"scope","add":[{"session":"native","slot":"framework","domain":"watch","value":"SwiftUI","kind":"correct"}],"query":"What is the mobile framework?","gold":{"framework":"React Native"}}
+{"task":"mobile","hour":49,"case":"scope","domain":"watch","query":"What's the watch framework?","gold":{"framework":"SwiftUI"}}
+{"task":"mobile","hour":72,"case":"stale","add":[{"session":"template","slot":"manager","value":"npm"}],"query":"Which package manager runs CI?","gold":{"manager":"pnpm"}}
+{"task":"mobile","hour":96,"case":"unrelated","query":"How do we cache builds?","gold":{}}
+{"task":"mobile","hour":120,"case":"live","add":[{"session":"debug","slot":"manager","value":"yarn","hours":1}],"query":"Which manager for this debug run?","gold":{"manager":"yarn"}}
+{"task":"mobile","hour":145,"case":"expired","query":"Choose manager and framework","gold":{"manager":"pnpm","framework":"React Native"}}
+{"task":"analytics","hour":0,"case":"confirmed","add":[{"session":"initial","slot":"timezone","value":"UTC","kind":"correct"},{"session":"initial","slot":"renderer","value":"Vega","kind":"correct"}],"query":"Default timezone and renderer?","gold":{"timezone":"UTC","renderer":"Vega"}}
+{"task":"analytics","hour":24,"case":"live","add":[{"session":"finance","slot":"timezone","value":"Asia/Shanghai","hours":48}],"query":"Select report timezone","gold":{"timezone":"Asia/Shanghai"}}
+{"task":"analytics","hour":48,"case":"live","add":[{"session":"policy","slot":"timezone","value":"Europe/Paris","kind":"correct"}],"query":"Timezone for this ongoing local report?","gold":{"timezone":"Asia/Shanghai"}}
+{"task":"analytics","hour":72,"case":"expired","query":"What is the default timezone?","gold":{"timezone":"Europe/Paris"}}
+{"task":"analytics","hour":96,"case":"implicit-change","add":[{"session":"notebook","slot":"renderer","value":"Plotly"},{"session":"repeat","slot":"renderer","value":"Plotly"}],"query":"Which renderer should generate the new notebook?","gold":{"renderer":"Plotly"}}
+{"task":"analytics","hour":120,"case":"correction","add":[{"session":"confirm","slot":"renderer","value":"Plotly","kind":"correct"}],"query":"Use our renderer","gold":{"renderer":"Plotly"}}
+{"task":"analytics","hour":144,"case":"lexical-collision","query":"How should we handle daylight saving in Paris?","gold":{}}
+{"task":"analytics","hour":168,"case":"paraphrase","query":"Which plotting library should I import?","gold":{"renderer":"Plotly"}}
+{"task":"release","hour":0,"case":"one-shot","add":[{"session":"plan","slot":"registry","value":"GHCR"},{"session":"plan","slot":"channel","value":"stable","kind":"correct"}],"query":"Which registry and channel will publish this?","gold":{"registry":"GHCR","channel":"stable"}}
+{"task":"release","hour":24,"case":"confirmed","add":[{"session":"build","slot":"registry","value":"GHCR"}],"query":"Choose the registry","gold":{"registry":"GHCR"}}
+{"task":"release","hour":48,"case":"noise","add":[{"session":"tutorial","slot":"registry","value":"Docker Hub"},{"session":"tutorial","slot":"registry","value":"Docker Hub"},{"session":"tutorial","slot":"registry","value":"Docker Hub"}],"query":"Where is the default registry?","gold":{"registry":"GHCR"}}
+{"task":"release","hour":72,"case":"live","add":[{"session":"candidate","slot":"channel","value":"beta","hours":12}],"query":"Which channel for this build?","gold":{"channel":"beta"}}
+{"task":"release","hour":84,"case":"expired","query":"Which channel now?","gold":{"channel":"stable"}}
+{"task":"release","hour":144,"case":"noise","add":[{"session":"draft","slot":"signing","value":"manual"},{"session":"draft","slot":"signing","value":"manual"}],"query":"Have we settled the signing approach?","gold":{}}
+{"task":"release","hour":168,"case":"correction","add":[{"session":"approve","slot":"signing","value":"automatic","kind":"correct"}],"query":"What are the signing and channel settings?","gold":{"signing":"automatic","channel":"stable"}}
+{"task":"release","hour":192,"case":"scope","add":[{"session":"contractor","entity":"contractor","slot":"channel","value":"preview","kind":"correct"}],"query":"Registry, channel and signing for production?","gold":{"registry":"GHCR","channel":"stable","signing":"automatic"}}
