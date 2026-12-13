@@ -201,3 +201,7 @@ python -m memeval.locomo_dense memeval/results 对两名说话者使用相同纯
 ## 2026-12-13T14:29:40+08:00 · 51-retention-grid
 
 python -S -m memeval.sensitivity memeval/results。101 点概率网格分别发现 196、1124 题变化，完整增凹类分别 197、1138。第一个换集合的截断函数在两套语料增 4 失 6、增 21 失 37。以构造例验证连续概率族也可能只覆盖部分增凹规则。 [测试原始记录](research/records/51-retention-grid.json)
+
+## 2026-12-13T14:31:56+08:00 · 52-continuous-retention
+
+python -S -m memeval.continuous memeval/results。101 点概率网格未能解释的 15 个变化均以整数 Bernstein 系数证明在整个 [0,1] 内概率排名集合不变。4-38 与 5-92 各需一次区间二分，未决数为零。 [测试原始记录](research/records/52-continuous-retention.json)
