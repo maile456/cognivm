@@ -153,3 +153,7 @@ python -m memeval.dense memeval/results/dense.jsonl 全量 470 题，114902 次�
 ## 2026-12-13T14:04:42+08:00 · 39-locomo
 
 LoCoMo 仅用文本，查询对应证据按会话投影。全量 1986 题，1527 合格。各类及每段对话的分母与三个截断结果均落盘。 [测试原始记录](research/records/39-locomo.json)
+
+## 2026-12-13T14:07:10+08:00 · 40-stability-theorem
+
+首轮主指标未领先。追加相同支持分布的一项性质，不调整排名参数。用整数表示证据质量，检查全部截断线性函数对应的前 k 集合是否一致。对照子集穷举与所有四段小整数边际收益，验证充要条件。 [测试原始记录](research/records/40-stability-theorem.json)
