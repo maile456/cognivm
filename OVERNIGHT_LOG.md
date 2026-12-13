@@ -265,3 +265,7 @@ python -m memeval.stress memeval/results。在 TurnBM25 前五之外选定同一
 ## 2026-12-13T16:02:21+08:00 · 67-casebook
 
 阶段 5 复查论文例子。逐题命令输出金标位置、切换边界、各截断结果和遗漏证书。验证 3ba21379 从第 3 个截断开始找全，77eafa52 只换集合不换找齐结果，dd2973ad 稳定却遗漏。 [测试原始记录](research/records/67-casebook.json)
+
+## 2026-12-13T16:07:01+08:00 · 68-manuscript
+
+形成英文题目三选、中文毕设题目、中英摘要、三个可核验的贡献、复杂度、14 组主表与辅助结果、案例和 8 条答辩预案。摘要明确区分事前主检验与事后可修复性诊断。 [测试原始记录](research/records/68-manuscript.json)
