@@ -133,3 +133,7 @@ python -m research.cooccurrence research/results 事后核对 2388 个由共同�
 ## 2026-12-13T13:51:46+08:00 · 34-retained-witness
 
 只在开发集搜索不同发言保留概率、词形规范化和线索权重。求和时按独立保留后至少剩一位见证的概率计入，精确枚举验证。选择顺序为 All@5、All@10、All@1，最后按固定循环顺序。 [测试原始记录](research/records/34-retained-witness.json)
+
+## 2026-12-13T13:52:53+08:00 · 35-freeze
+
+dev 上锁定归一化、独立保留率 0.5，赔率指数 1。主对照 StemBM25 同词形，留出 379 题。冻结前没有检查留出集检索指标。 [测试原始记录](research/records/35-freeze.json)

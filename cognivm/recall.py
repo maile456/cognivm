@@ -108,3 +108,14 @@ class RecallIndex:
 
     def retrieve(self, question, k=5):
         return rank(self.scores(question))[:k]
+
+
+class SessionMemory(RecallIndex):
+    """Frozen SIGIR study configuration. Supply one list of user texts per session."""
+    def __init__(self, sessions):
+        super().__init__(sessions, stemming=True, distinct=True)
+
+    def retrieve(self, question, k=5):
+        if k < 0:
+            raise ValueError("negative result limit")
+        return rank(self.scores(question, retention=.5))[:k]

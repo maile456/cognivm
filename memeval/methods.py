@@ -2,7 +2,7 @@
 from collections import Counter
 import math
 
-from cognivm.recall import RecallIndex, rank, words, normalize
+from cognivm.recall import RecallIndex, SessionMemory, rank, words, normalize
 
 
 class BM25:
@@ -60,10 +60,20 @@ LEXICAL = ("BM25", "TurnBM25", "Summary", "StemBM25")
 VARIANTS = {"v0": ("union", 1.), "uniform": ("union", 0.),
             "pooled": ("pooled", 1.), "sum": ("sum", 1.), "max": ("max", 1.)}
 
+FINAL = ("Witness", "NoStem", "NoDistinct", "Uniform", "NoRetention",
+         "SessionPool", "TurnSum", "TurnMax")
+
 
 def build(sessions, name):
     if name in LEXICAL:
         return Lexical(sessions, name).order
+    if name == "Witness":
+        return lambda q, index=SessionMemory(sessions): index.retrieve(q, len(sessions))
+    if name in FINAL:
+        index = RecallIndex(sessions, stemming=name != "NoStem", distinct=name != "NoDistinct")
+        mode = {"SessionPool": "pooled", "TurnMax": "max", "TurnSum": "sum"}.get(name, "union")
+        return lambda q: rank(index.scores(q, mode, float(name != "Uniform"),
+                                            1.0 if name == "NoRetention" else .5))
     index = RecallIndex(sessions)
     mode, power = VARIANTS[name]
     return lambda question: rank(index.scores(question, mode, power))
