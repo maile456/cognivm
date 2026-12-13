@@ -233,3 +233,7 @@ python -m memeval.stress memeval/results。在 TurnBM25 前五之外选定同一
 ## 2026-12-13T14:56:29+08:00 · 59-manifest
 
 锁定 13 份主实验与 2 份开发集日志的 SHA-256 和 LF 行尾。提供标准库追踪比较器，唯一豁免为记录时钟的字段。锁定本机实验软件直接依赖。 [测试原始记录](research/records/59-manifest.json)
+
+## 2026-12-13T14:59:36+08:00 · 60-fix-dev-replay
+
+从空目录复现发现历史 dev 脚本引用了后来新增的 StemBM25。固定第一版方法名单后，新生成的 91 行与提交的 dev-v0 逐字节相等。首次目录仅用于诊断。全流程将在独立新目录重跑。 [测试原始记录](research/records/60-fix-dev-replay.json)

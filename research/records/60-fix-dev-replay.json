@@ -1,0 +1,28 @@
+[
+  {
+    "command": [
+      "python",
+      "-m",
+      "pytest",
+      "-q",
+      "tests/test_artifact.py",
+      "tests/test_long_protocol.py"
+    ],
+    "started": "2026-12-13T14:59:32+08:00",
+    "ended": "2026-12-13T14:59:35+08:00",
+    "code": 0,
+    "output": "...                                                                      [100%]\r\n3 passed in 0.96s\r\n"
+  },
+  {
+    "command": [
+      "python",
+      "-S",
+      "-c",
+      "from memeval.artifacts import *; names=['dev-v0','dev-recheck']; files=[ROOT/'build/ae-full-01'/(s+'.jsonl') for s in names]; ref=ROOT/'research/records/dev-v0.jsonl'; print([(x.name,sha256(x.read_bytes()).hexdigest()) for x in files+[ref]]); print(set(load(files[0])[0]['ranks'])-set(load(ref)[0]['ranks'])); assert files[1].read_bytes()==ref.read_bytes()"
+    ],
+    "started": "2026-12-13T14:59:35+08:00",
+    "ended": "2026-12-13T14:59:36+08:00",
+    "code": 0,
+    "output": "[('dev-v0.jsonl', '28c8665a37935488bef57172085be291a5ab8635f904087591ac4750c45d5169'), ('dev-recheck.jsonl', '427c5303ae62acde30cf6d3368c53ea5ad1c5a1d22a47fbb181a68fcf71ee0b5'), ('dev-v0.jsonl', '427c5303ae62acde30cf6d3368c53ea5ad1c5a1d22a47fbb181a68fcf71ee0b5')]\r\n{'StemBM25'}\r\n"
+  }
+]

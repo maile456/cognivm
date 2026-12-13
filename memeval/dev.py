@@ -3,11 +3,12 @@ import json
 from pathlib import Path
 import sys
 from .protocol import inputs, labels, stream, all_at
-from .methods import build, LEXICAL, VARIANTS
+from .methods import build, VARIANTS
 
 
 def main(dest):
-    methods = (*LEXICAL, *VARIANTS)
+    # This historical run predates the shared-normalizer control in tune.py.
+    methods = ("BM25", "TurnBM25", "Summary", *VARIANTS)
     success = {name: [0]*3 for name in methods}
     count = 0
     with dest.open("x", encoding="utf-8", newline="\n") as out:
