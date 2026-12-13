@@ -165,3 +165,7 @@ LoCoMo 仅用文本，查询对应证据按会话投影。全量 1986 题，1527
 ## 2026-12-13T14:10:02+08:00 · 42-reader-evaluation
 
 python -m memeval.answers memeval/results 真实 CPU 运行 MiniLM 与 DistilBERT，每款 470 题、六种输入顺序。保留逐例回答摘要与匹配词数。MiniLM 加载时有两个未用于抽取头的池化张量。分数是诊断用强制非空短跨度 F1，不与生成答案的官方评分等同。 [测试原始记录](research/records/42-reader-evaluation.json)
+
+## 2026-12-13T14:12:06+08:00 · 43-window-protocol
+
+事后补充阅读诊断，按留出题型分层各 16 题，锁定 96 个 ID。每个会话滑窗覆盖全部文本，窗口重叠 32，大于候选答案长度 30。全量上下文与每种前五候选共用同一 MiniLM 阅读输出。 [测试原始记录](research/records/43-window-protocol.json)

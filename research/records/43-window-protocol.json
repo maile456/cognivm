@@ -1,0 +1,26 @@
+[
+  {
+    "command": [
+      "python",
+      "-m",
+      "pytest",
+      "-q",
+      "tests/test_windows.py"
+    ],
+    "started": "2026-12-13T14:12:04+08:00",
+    "ended": "2026-12-13T14:12:05+08:00",
+    "code": 0,
+    "output": "..                                                                       [100%]\r\n2 passed in 0.18s\r\n"
+  },
+  {
+    "command": [
+      "python",
+      "-c",
+      "from memeval.windows import *;r=read(Path('memeval/results'));print(sorted(select(r)))"
+    ],
+    "started": "2026-12-13T14:12:05+08:00",
+    "ended": "2026-12-13T14:12:06+08:00",
+    "code": 0,
+    "output": "['01493427', '031748ae', '06878be2', '06f04340', '07b6f563', '0862e8bf', '0ddfec37', '0ea62687', '0f05491a', '195a1a1b', '1a1907b4', '1d4e3b97', '1da05512', '2311e44b', '27016adc', '28bcfaac', '29f2956b', '2a1811e2', '311778f1', '352ab8bd', '35a27287', '38146c39', '3ba21379', '3d86fd0a', '3e321797', '488d3006', '4adc0475', '4b24c848', '4baee567', '4f54b7c9', '545bd2b5', '55241a1f', '57f827a0', '59524333', '603deb26', '60472f9c', '61f8c8f8', '65240037', '66f24dbb', '6ade9755', '6f9b354f', '70b3e69b', '71315a70', '7161e7e2', '7401057b', '75499fd8', '76d63226', '77eafa52', '7e00a6cb', '8464fc84', '86f00804', '89941a93', '89941a94', '8a2466db', '94f70d80', '982b5123', 'a11281a2', 'a1eacc2a', 'a3838d2b', 'a40e080f', 'a89d7624', 'afdc33df', 'b46e15ed', 'bb7c3b45', 'bcbe585f', 'c4f10528', 'c7dc5443', 'c8090214', 'c8c3f81d', 'caf03d32', 'cf22b7bf', 'd24813b1', 'd3ab962e', 'd52b4f67', 'd905b33f', 'dccbc061', 'e48988bc', 'e493bb7c', 'e8a79c70', 'e982271f', 'f0e564bc', 'f4f1d8a4', 'f523d9fe', 'fca70973', 'gpt4_1a1dc16d', 'gpt4_1d4ab0c9', 'gpt4_1d80365e', 'gpt4_2c50253f', 'gpt4_2f56ae70', 'gpt4_2f8be40d', 'gpt4_4ef30696', 'gpt4_8279ba03', 'gpt4_85da3956', 'gpt4_93159ced', 'gpt4_d12ceb0e', 'gpt4_e414231e']\r\n"
+  }
+]
