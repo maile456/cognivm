@@ -261,3 +261,7 @@ python -m memeval.stress memeval/results。在 TurnBM25 前五之外选定同一
 ## 2026-12-13T16:00:14+08:00 · 66-complete-replay
 
 阶段 4 完成。python -X utf8 reproduce.py --output build/ae-full-02 于北京时间 15:00:20 开始，15:59:07 入口成功结束。17 个子命令状态全为零，15 份新日志除时钟外逐字段和归档相等。第二次生成的表格仅 9 行计时不同。保留 [命令输出](research/records/ae-replay-commands.jsonl)、[二次表格](research/records/ae-replay-TABLES.md) 与 [二次哈希](research/records/ae-replay-sha256.json)。 [测试原始记录](research/records/66-complete-replay.json)
+
+## 2026-12-13T16:02:21+08:00 · 67-casebook
+
+阶段 5 复查论文例子。逐题命令输出金标位置、切换边界、各截断结果和遗漏证书。验证 3ba21379 从第 3 个截断开始找全，77eafa52 只换集合不换找齐结果，dd2973ad 稳定却遗漏。 [测试原始记录](research/records/67-casebook.json)

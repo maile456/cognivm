@@ -1,0 +1,82 @@
+[
+  {
+    "command": [
+      "python",
+      "-m",
+      "pytest",
+      "-q",
+      "tests/test_case.py"
+    ],
+    "started": "2026-12-13T16:02:17+08:00",
+    "ended": "2026-12-13T16:02:19+08:00",
+    "code": 0,
+    "output": "..                                                                       [100%]\r\n2 passed in 0.66s\r\n"
+  },
+  {
+    "command": [
+      "python",
+      "-S",
+      "-m",
+      "memeval.case",
+      "dd2973ad"
+    ],
+    "started": "2026-12-13T16:02:19+08:00",
+    "ended": "2026-12-13T16:02:20+08:00",
+    "code": 0,
+    "output": "{\r\n  \"source\": \"LongMemEval\",\r\n  \"id\": \"dd2973ad\",\r\n  \"gold\": [\r\n    22,\r\n    44\r\n  ],\r\n  \"top\": [\r\n    22,\r\n    2,\r\n    10,\r\n    13,\r\n    14\r\n  ],\r\n  \"stem\": [\r\n    22,\r\n    2,\r\n    13,\r\n    44,\r\n    10\r\n  ],\r\n  \"stable\": true,\r\n  \"switch\": null,\r\n  \"caps\": [\r\n    {\r\n      \"cap\": 1,\r\n      \"top\": [\r\n        22,\r\n        2,\r\n        13,\r\n        10,\r\n        14\r\n      ],\r\n      \"positions\": [\r\n        1,\r\n        7\r\n      ],\r\n      \"hit\": false\r\n    },\r\n    {\r\n      \"cap\": 2,\r\n      \"top\": [\r\n        22,\r\n        2,\r\n        10,\r\n        13,\r\n        14\r\n      ],\r\n      \"positions\": [\r\n        1,\r\n        6\r\n      ],\r\n      \"hit\": false\r\n    }\r\n  ],\r\n  \"failure\": {\r\n    \"source\": \"LongMemEval\",\r\n    \"id\": \"dd2973ad\",\r\n    \"split\": \"held\",\r\n    \"cause\": \"dominated\",\r\n    \"gold\": 44,\r\n    \"ahead\": [\r\n      2,\r\n      10,\r\n      13,\r\n      14\r\n    ]\r\n  }\r\n}\r\n"
+  },
+  {
+    "command": [
+      "python",
+      "-S",
+      "-m",
+      "memeval.case",
+      "3ba21379"
+    ],
+    "started": "2026-12-13T16:02:20+08:00",
+    "ended": "2026-12-13T16:02:20+08:00",
+    "code": 0,
+    "output": "{\r\n  \"source\": \"LongMemEval\",\r\n  \"id\": \"3ba21379\",\r\n  \"gold\": [\r\n    7,\r\n    8\r\n  ],\r\n  \"top\": [\r\n    6,\r\n    17,\r\n    24,\r\n    2,\r\n    8\r\n  ],\r\n  \"stem\": [\r\n    2,\r\n    7,\r\n    8,\r\n    17,\r\n    14\r\n  ],\r\n  \"stable\": false,\r\n  \"switch\": {\r\n    \"numerator\": 1179,\r\n    \"denominator\": 26411,\r\n    \"attained\": true,\r\n    \"cap\": 5,\r\n    \"inside\": 2,\r\n    \"outside\": 7\r\n  },\r\n  \"caps\": [\r\n    {\r\n      \"cap\": 1,\r\n      \"top\": [\r\n        6,\r\n        17,\r\n        24,\r\n        2,\r\n        27\r\n      ],\r\n      \"positions\": [\r\n        9,\r\n        8\r\n      ],\r\n      \"hit\": false\r\n    },\r\n    {\r\n      \"cap\": 2,\r\n      \"top\": [\r\n        6,\r\n        17,\r\n        24,\r\n        2,\r\n        18\r\n      ],\r\n      \"positions\": [\r\n        7,\r\n        6\r\n      ],\r\n      \"hit\": false\r\n    },\r\n    {\r\n      \"cap\": 3,\r\n      \"top\": [\r\n        6,\r\n        17,\r\n        8,\r\n        7,\r\n        24\r\n      ],\r\n      \"positions\": [\r\n        4,\r\n        3\r\n      ],\r\n      \"hit\": true\r\n    },\r\n    {\r\n      \"cap\": 4,\r\n      \"top\": [\r\n        6,\r\n        17,\r\n        8,\r\n        7,\r\n        37\r\n      ],\r\n      \"positions\": [\r\n        4,\r\n        3\r\n      ],\r\n      \"hit\": true\r\n    },\r\n    {\r\n      \"cap\": 5,\r\n      \"top\": [\r\n        6,\r\n        17,\r\n        8,\r\n        7,\r\n        37\r\n      ],\r\n      \"positions\": [\r\n        4,\r\n        3\r\n      ],\r\n      \"hit\": true\r\n    }\r\n  ],\r\n  \"failure\": {\r\n    \"source\": \"LongMemEval\",\r\n    \"id\": \"3ba21379\",\r\n    \"split\": \"held\",\r\n    \"cause\": \"recoverable\",\r\n    \"cap\": 3\r\n  }\r\n}\r\n"
+  },
+  {
+    "command": [
+      "python",
+      "-S",
+      "-m",
+      "memeval.case",
+      "77eafa52"
+    ],
+    "started": "2026-12-13T16:02:20+08:00",
+    "ended": "2026-12-13T16:02:20+08:00",
+    "code": 0,
+    "output": "{\r\n  \"source\": \"LongMemEval\",\r\n  \"id\": \"77eafa52\",\r\n  \"gold\": [\r\n    1,\r\n    34\r\n  ],\r\n  \"top\": [\r\n    29,\r\n    1,\r\n    34,\r\n    33,\r\n    39\r\n  ],\r\n  \"stem\": [\r\n    1,\r\n    34,\r\n    29,\r\n    39,\r\n    18\r\n  ],\r\n  \"stable\": false,\r\n  \"switch\": {\r\n    \"numerator\": 44489,\r\n    \"denominator\": 55305,\r\n    \"attained\": true,\r\n    \"cap\": 2,\r\n    \"inside\": 39,\r\n    \"outside\": 50\r\n  },\r\n  \"caps\": [\r\n    {\r\n      \"cap\": 1,\r\n      \"top\": [\r\n        29,\r\n        1,\r\n        34,\r\n        33,\r\n        39\r\n      ],\r\n      \"positions\": [\r\n        2,\r\n        3\r\n      ],\r\n      \"hit\": true\r\n    },\r\n    {\r\n      \"cap\": 2,\r\n      \"top\": [\r\n        29,\r\n        1,\r\n        34,\r\n        33,\r\n        50\r\n      ],\r\n      \"positions\": [\r\n        2,\r\n        3\r\n      ],\r\n      \"hit\": true\r\n    },\r\n    {\r\n      \"cap\": 3,\r\n      \"top\": [\r\n        29,\r\n        1,\r\n        34,\r\n        33,\r\n        39\r\n      ],\r\n      \"positions\": [\r\n        2,\r\n        3\r\n      ],\r\n      \"hit\": true\r\n    },\r\n    {\r\n      \"cap\": 4,\r\n      \"top\": [\r\n        29,\r\n        1,\r\n        34,\r\n        33,\r\n        39\r\n      ],\r\n      \"positions\": [\r\n        2,\r\n        3\r\n      ],\r\n      \"hit\": true\r\n    }\r\n  ],\r\n  \"failure\": null\r\n}\r\n"
+  },
+  {
+    "command": [
+      "python",
+      "-S",
+      "-m",
+      "memeval.case",
+      "gpt4_5438fa52"
+    ],
+    "started": "2026-12-13T16:02:20+08:00",
+    "ended": "2026-12-13T16:02:20+08:00",
+    "code": 0,
+    "output": "{\r\n  \"source\": \"LongMemEval\",\r\n  \"id\": \"gpt4_5438fa52\",\r\n  \"gold\": [\r\n    3,\r\n    24\r\n  ],\r\n  \"top\": [\r\n    18,\r\n    24,\r\n    49,\r\n    3,\r\n    40\r\n  ],\r\n  \"stem\": [\r\n    24,\r\n    18,\r\n    49,\r\n    23,\r\n    22\r\n  ],\r\n  \"stable\": true,\r\n  \"switch\": null,\r\n  \"caps\": [\r\n    {\r\n      \"cap\": 1,\r\n      \"top\": [\r\n        18,\r\n        24,\r\n        49,\r\n        3,\r\n        40\r\n      ],\r\n      \"positions\": [\r\n        4,\r\n        2\r\n      ],\r\n      \"hit\": true\r\n    },\r\n    {\r\n      \"cap\": 2,\r\n      \"top\": [\r\n        24,\r\n        18,\r\n        49,\r\n        3,\r\n        40\r\n      ],\r\n      \"positions\": [\r\n        4,\r\n        1\r\n      ],\r\n      \"hit\": true\r\n    },\r\n    {\r\n      \"cap\": 3,\r\n      \"top\": [\r\n        24,\r\n        18,\r\n        49,\r\n        3,\r\n        40\r\n      ],\r\n      \"positions\": [\r\n        4,\r\n        1\r\n      ],\r\n      \"hit\": true\r\n    },\r\n    {\r\n      \"cap\": 4,\r\n      \"top\": [\r\n        24,\r\n        18,\r\n        49,\r\n        3,\r\n        40\r\n      ],\r\n      \"positions\": [\r\n        4,\r\n        1\r\n      ],\r\n      \"hit\": true\r\n    },\r\n    {\r\n      \"cap\": 5,\r\n      \"top\": [\r\n        24,\r\n        18,\r\n        49,\r\n        3,\r\n        40\r\n      ],\r\n      \"positions\": [\r\n        4,\r\n        1\r\n      ],\r\n      \"hit\": true\r\n    }\r\n  ],\r\n  \"failure\": null\r\n}\r\n"
+  },
+  {
+    "command": [
+      "python",
+      "-S",
+      "-m",
+      "memeval.case",
+      "3-70",
+      "--source",
+      "LoCoMo"
+    ],
+    "started": "2026-12-13T16:02:20+08:00",
+    "ended": "2026-12-13T16:02:21+08:00",
+    "code": 0,
+    "output": "{\r\n  \"source\": \"LoCoMo\",\r\n  \"id\": \"3-70\",\r\n  \"gold\": [\r\n    24,\r\n    27\r\n  ],\r\n  \"top\": [\r\n    7,\r\n    17,\r\n    27,\r\n    25,\r\n    4\r\n  ],\r\n  \"stem\": [\r\n    7,\r\n    17,\r\n    24,\r\n    25,\r\n    4\r\n  ],\r\n  \"stable\": false,\r\n  \"switch\": {\r\n    \"numerator\": 4491,\r\n    \"denominator\": 4595,\r\n    \"attained\": true,\r\n    \"cap\": 1,\r\n    \"inside\": 4,\r\n    \"outside\": 26\r\n  },\r\n  \"caps\": [\r\n    {\r\n      \"cap\": 1,\r\n      \"top\": [\r\n        7,\r\n        17,\r\n        26,\r\n        19,\r\n        28\r\n      ],\r\n      \"positions\": [\r\n        8,\r\n        6\r\n      ],\r\n      \"hit\": false\r\n    },\r\n    {\r\n      \"cap\": 2,\r\n      \"top\": [\r\n        7,\r\n        17,\r\n        28,\r\n        27,\r\n        25\r\n      ],\r\n      \"positions\": [\r\n        6,\r\n        4\r\n      ],\r\n      \"hit\": false\r\n    },\r\n    {\r\n      \"cap\": 3,\r\n      \"top\": [\r\n        7,\r\n        17,\r\n        27,\r\n        25,\r\n        4\r\n      ],\r\n      \"positions\": [\r\n        6,\r\n        3\r\n      ],\r\n      \"hit\": false\r\n    },\r\n    {\r\n      \"cap\": 4,\r\n      \"top\": [\r\n        7,\r\n        17,\r\n        27,\r\n        25,\r\n        4\r\n      ],\r\n      \"positions\": [\r\n        6,\r\n        3\r\n      ],\r\n      \"hit\": false\r\n    },\r\n    {\r\n      \"cap\": 5,\r\n      \"top\": [\r\n        7,\r\n        17,\r\n        27,\r\n        25,\r\n        4\r\n      ],\r\n      \"positions\": [\r\n        6,\r\n        3\r\n      ],\r\n      \"hit\": false\r\n    },\r\n    {\r\n      \"cap\": 6,\r\n      \"top\": [\r\n        7,\r\n        17,\r\n        27,\r\n        25,\r\n        4\r\n      ],\r\n      \"positions\": [\r\n        6,\r\n        3\r\n      ],\r\n      \"hit\": false\r\n    },\r\n    {\r\n      \"cap\": 7,\r\n      \"top\": [\r\n        7,\r\n        17,\r\n        27,\r\n        25,\r\n        4\r\n      ],\r\n      \"positions\": [\r\n        6,\r\n        3\r\n      ],\r\n      \"hit\": false\r\n    },\r\n    {\r\n      \"cap\": 8,\r\n      \"top\": [\r\n        7,\r\n        17,\r\n        27,\r\n        25,\r\n        4\r\n      ],\r\n      \"positions\": [\r\n        6,\r\n        3\r\n      ],\r\n      \"hit\": false\r\n    },\r\n    {\r\n      \"cap\": 9,\r\n      \"top\": [\r\n        7,\r\n        17,\r\n        27,\r\n        25,\r\n        4\r\n      ],\r\n      \"positions\": [\r\n        6,\r\n        3\r\n      ],\r\n      \"hit\": false\r\n    }\r\n  ],\r\n  \"failure\": {\r\n    \"source\": \"LoCoMo\",\r\n    \"id\": \"3-70\",\r\n    \"split\": null,\r\n    \"cause\": \"joint\",\r\n    \"fixed\": [\r\n      [\r\n        7,\r\n        27\r\n      ],\r\n      [\r\n        17,\r\n        27\r\n      ],\r\n      [\r\n        25,\r\n        24\r\n      ]\r\n    ],\r\n    \"pairs\": [\r\n      [\r\n        4,\r\n        24\r\n      ],\r\n      [\r\n        28,\r\n        24\r\n      ]\r\n    ],\r\n    \"ratio\": [\r\n      1527,\r\n      1534\r\n    ]\r\n  }\r\n}\r\n"
+  }
+]
