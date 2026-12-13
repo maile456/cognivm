@@ -1,0 +1,66 @@
+[
+  {
+    "start": "2026-12-13T16:10:27.287479+08:00",
+    "end": "2026-12-13T16:10:35.235445+08:00",
+    "command": [
+      "D:\\env\\miniconda3\\python.exe",
+      "-S",
+      "reproduce.py",
+      "--verify"
+    ],
+    "output": "{\"boundaries.jsonl\": 1997, \"ceilings.jsonl\": 406, \"certificates.jsonl\": 1997, \"continuous.jsonl\": 15, \"dense.jsonl\": 470, \"dev-grid.jsonl\": 91, \"dev-v0.jsonl\": 91, \"distilbert.jsonl\": 470, \"locomo.jsonl\": 1986, \"locomo_dense.jsonl\": 1527, \"main.jsonl\": 470, \"minilm.jsonl\": 470, \"sensitivity.jsonl\": 1997, \"stress.jsonl\": 470, \"windows.jsonl\": 96}\r\nVerified D:\\Memory\\build\\ae-export-3e2bd03\\checkout\\memeval\\results\\TABLES.md 2026-12-13T16:10:35+08:00\r\n",
+    "status": 0
+  },
+  {
+    "start": "2026-12-13T16:10:35.236114+08:00",
+    "end": "2026-12-13T16:10:36.239858+08:00",
+    "command": [
+      "D:\\env\\miniconda3\\python.exe",
+      "-S",
+      "-m",
+      "memeval.check_proofs",
+      "memeval/results"
+    ],
+    "output": "{\"LoCoMo\": {\"capacity\": 12, \"dominated\": 286, \"joint\": 4, \"recoverable\": 30, \"success\": 1195}, \"LongMemEval\": {\"capacity\": 3, \"dominated\": 64, \"recoverable\": 7, \"success\": 396}, \"held\": {\"capacity\": 3, \"dominated\": 56, \"recoverable\": 5, \"success\": 315}}\r\n",
+    "status": 0
+  },
+  {
+    "start": "2026-12-13T16:10:36.240578+08:00",
+    "end": "2026-12-13T16:10:36.485255+08:00",
+    "command": [
+      "D:\\env\\miniconda3\\python.exe",
+      "-S",
+      "-m",
+      "memeval.publish"
+    ],
+    "output": "Checked README.md\r\nChecked README.zh-CN.md\r\nChecked PAPER_OUTLINE.md\r\n",
+    "status": 0
+  },
+  {
+    "start": "2026-12-13T16:10:36.485819+08:00",
+    "end": "2026-12-13T16:10:48.988077+08:00",
+    "command": [
+      "D:\\env\\miniconda3\\python.exe",
+      "-m",
+      "pytest",
+      "-q"
+    ],
+    "output": "........................................................................ [ 67%]\r\n..................................                                       [100%]\r\n106 passed in 10.91s\r\n",
+    "status": 0
+  },
+  {
+    "start": "2026-12-13T16:10:48.988728+08:00",
+    "end": "2026-12-13T16:10:55.903754+08:00",
+    "command": [
+      "go",
+      "-C",
+      "gateway",
+      "test",
+      "-count=1",
+      "-v",
+      "./..."
+    ],
+    "output": "?   \tgithub.com/maile456/cognivm/gateway/cmd/ablation\t[no test files]\n?   \tgithub.com/maile456/cognivm/gateway/cmd/bench\t[no test files]\n?   \tgithub.com/maile456/cognivm/gateway/cmd/cognivm-gateway\t[no test files]\n?   \tgithub.com/maile456/cognivm/gateway/cmd/deveval\t[no test files]\n=== RUN   TestPredictiveCodingSurpriseGatedWrite\n    cognitive_paradigm_test.go:44: Predictive Coding verified: suppressed=5/6 redundant writes, novel surprise=0.98\n--- PASS: TestPredictiveCodingSurpriseGatedWrite (0.00s)\n=== RUN   TestCrossDomainMetaSchemaZeroShotTransfer\n--- PASS: TestCrossDomainMetaSchemaZeroShotTransfer (0.00s)\n=== RUN   TestReconsolidationImplicitFeedbackAndContextSplitting\n--- PASS: TestReconsolidationImplicitFeedbackAndContextSplitting (0.00s)\n=== RUN   TestExecutableCognitiveConstraintSolver\n--- PASS: TestExecutableCognitiveConstraintSolver (0.00s)\n=== RUN   TestImportExportAndS4Gate\n--- PASS: TestImportExportAndS4Gate (0.00s)\n=== RUN   TestTimelineSupersedeAndRollback\n--- PASS: TestTimelineSupersedeAndRollback (0.00s)\n=== RUN   TestGraphConsolidateAndPlaygroundChat\n--- PASS: TestGraphConsolidateAndPlaygroundChat (0.00s)\n=== RUN   TestPIIVaultBoundedLRUEviction\n--- PASS: TestPIIVaultBoundedLRUEviction (0.10s)\n=== RUN   TestWALSnapshotCompactionPreservesActiveState\n--- PASS: TestWALSnapshotCompactionPreservesActiveState (0.02s)\n=== RUN   TestProxySkipsCodeNoiseWhileStillMaskingSecrets\n2026/12/13 16:10:55 \ud83d\udee1\ufe0f \u6321\u67aa\u6210\u529f\uff01[/chat/completions] \u62e6\u622a 2 \u9879\u5bc6\u94a5/PII -> \u2601\ufe0f cloud_llm (1ms) -> \u2705 \u672c\u5730\u5df2\u8fd8\u539f | \u4eca\u65e5\u5df2\u62e6\u622a 2 \u6b21\u5916\u6cc4 \u00b7 \u7d2f\u8ba1\u7701\u4e0b 0 Tokens\n--- PASS: TestProxySkipsCodeNoiseWhileStillMaskingSecrets (0.02s)\n=== RUN   TestConfidentialWatchlistMaskingRoundTripAndWAL\n--- PASS: TestConfidentialWatchlistMaskingRoundTripAndWAL (0.02s)\n=== RUN   TestMemoryLinterDetectsIssuesAndAutoFix\n    memory_linter_test.go:46: Memory Linter Auto-Fix verified: score 72 -> 88 (locked=1, merged=1)\n--- PASS: TestMemoryLinterDetectsIssuesAndAutoFix (0.00s)\n=== RUN   TestMemoryRegressionAssertionsSuite\n--- PASS: TestMemoryRegressionAssertionsSuite (0.00s)\n=== RUN   TestOpenAIChatCompletionsGzipAndMultilinePEMJSONSafety\n2026/12/13 16:10:55 \ud83d\udee1\ufe0f \u6321\u67aa\u6210\u529f\uff01[/chat/completions] \u62e6\u622a 1 \u9879\u5bc6\u94a5/PII -> \u2601\ufe0f cloud_llm (1ms) -> \u2705 \u672c\u5730\u5df2\u8fd8\u539f | \u4eca\u65e5\u5df2\u62e6\u622a 1 \u6b21\u5916\u6cc4 \u00b7 \u7d2f\u8ba1\u7701\u4e0b 0 Tokens\n--- PASS: TestOpenAIChatCompletionsGzipAndMultilinePEMJSONSafety (0.00s)\n=== RUN   TestCodexOpenAIResponsesProtocolAndSSECrossChunk\n2026/12/13 16:10:55 \ud83d\udee1\ufe0f \u6321\u67aa\u6210\u529f\uff01[/responses] \u62e6\u622a 3 \u9879\u5bc6\u94a5/PII -> \u2601\ufe0f cloud_llm (0ms) -> \u2705 \u672c\u5730\u5df2\u8fd8\u539f | \u4eca\u65e5\u5df2\u62e6\u622a 3 \u6b21\u5916\u6cc4 \u00b7 \u7d2f\u8ba1\u7701\u4e0b 114 Tokens\n--- PASS: TestCodexOpenAIResponsesProtocolAndSSECrossChunk (0.00s)\n=== RUN   TestClaudeCodeAnthropicMessagesProtocolHeadersAndGzipSSE\n2026/12/13 16:10:55 \ud83d\udee1\ufe0f \u6321\u67aa\u6210\u529f\uff01[/messages] \u62e6\u622a 2 \u9879\u5bc6\u94a5/PII -> \u2601\ufe0f cloud_llm (0ms) -> \u2705 \u672c\u5730\u5df2\u8fd8\u539f | \u4eca\u65e5\u5df2\u62e6\u622a 2 \u6b21\u5916\u6cc4 \u00b7 \u7d2f\u8ba1\u7701\u4e0b 85 Tokens\n--- PASS: TestClaudeCodeAnthropicMessagesProtocolHeadersAndGzipSSE (0.00s)\n=== RUN   TestOfflineAuditZeroBytesOutboundAndDiffProof\n2026/12/13 16:10:55 \ud83d\udd0d MASK DIFF [/chat/completions] (1 item(s)): <SECRET_1> <- sk-p...def\n2026/12/13 16:10:55 \ud83e\uddea OFFLINE-AUDIT [/chat/completions] 0 bytes sent (would dial: http://127.0.0.1:62225/chat/completions) | masked=1 | level=S0\n--- PASS: TestOfflineAuditZeroBytesOutboundAndDiffProof (0.00s)\n=== RUN   TestOpenAIProxyNonBypassablePrivacyAndInjection\n2026/12/13 16:10:55 \u2705 PASSED   [/chat/completions S4] -> \u2601\ufe0f cloud_llm (0ms) | \u4eca\u65e5\u5df2\u62e6\u622a 0 \u6b21\u5916\u6cc4 \u00b7 \u7d2f\u8ba1\u7701\u4e0b 35 Tokens\n2026/12/13 16:10:55 \u2705 PASSED   [/chat/completions S0] -> \u2601\ufe0f cloud_llm (0ms) | \u4eca\u65e5\u5df2\u62e6\u622a 0 \u6b21\u5916\u6cc4 \u00b7 \u7d2f\u8ba1\u7701\u4e0b 155 Tokens\n--- PASS: TestOpenAIProxyNonBypassablePrivacyAndInjection (0.00s)\n=== RUN   TestBidirectionalLocalPIITokenizationAndDetokenization\n2026/12/13 16:10:55 \ud83d\udee1\ufe0f \u6321\u67aa\u6210\u529f\uff01[/chat/completions] \u62e6\u622a 2 \u9879\u5bc6\u94a5/PII -> \u2601\ufe0f cloud_llm (0ms) -> \u2705 \u672c\u5730\u5df2\u8fd8\u539f | \u4eca\u65e5\u5df2\u62e6\u622a 2 \u6b21\u5916\u6cc4 \u00b7 \u7d2f\u8ba1\u7701\u4e0b 85 Tokens\n--- PASS: TestBidirectionalLocalPIITokenizationAndDetokenization (0.00s)\n=== RUN   TestS2TTLExpirationEvenInPrivateSolo\n--- PASS: TestS2TTLExpirationEvenInPrivateSolo (0.00s)\n=== RUN   TestSSECrossChunkDetokenization\n--- PASS: TestSSECrossChunkDetokenization (0.00s)\n=== RUN   TestMultimodalAndToolCallsPIIMaskingAndPreservation\n2026/12/13 16:10:55 \ud83d\udee1\ufe0f \u6321\u67aa\u6210\u529f\uff01[/chat/completions] \u62e6\u622a 2 \u9879\u5bc6\u94a5/PII -> \u2601\ufe0f cloud_llm (0ms) -> \u2705 \u672c\u5730\u5df2\u8fd8\u539f | \u4eca\u65e5\u5df2\u62e6\u622a 2 \u6b21\u5916\u6cc4 \u00b7 \u7d2f\u8ba1\u7701\u4e0b 85 Tokens\n--- PASS: TestMultimodalAndToolCallsPIIMaskingAndPreservation (0.00s)\n=== RUN   TestHybridLocalCloudPhysicalHijackForS4\n2026/12/13 16:10:55 \ud83d\udd12 HIJACKED [/chat/completions S4] -> \ud83c\udfe0 local_private_llm (0ms, 0 bytes to cloud) | \u4eca\u65e5\u5df2\u62e6\u622a 1 \u6b21\u5916\u6cc4 \u00b7 \u7d2f\u8ba1\u7701\u4e0b 0 Tokens\n--- PASS: TestHybridLocalCloudPhysicalHijackForS4 (0.00s)\n=== RUN   TestSSRFMetadataBlocked\n--- PASS: TestSSRFMetadataBlocked (0.00s)\n=== RUN   TestUnlearningPurgesExactFactsAndPIIVault\n--- PASS: TestUnlearningPurgesExactFactsAndPIIVault (0.00s)\n=== RUN   TestWALPersistenceAndRestartRecovery\n--- PASS: TestWALPersistenceAndRestartRecovery (0.01s)\n=== RUN   TestDevSecretsMaskingAndDevSafeAllowlist\n--- PASS: TestDevSecretsMaskingAndDevSafeAllowlist (0.00s)\n=== RUN   TestNonPersonalDiscourseZeroFalsePositive\n--- PASS: TestNonPersonalDiscourseZeroFalsePositive (0.00s)\n=== RUN   TestWriteTimeBeliefSuperseding\n--- PASS: TestWriteTimeBeliefSuperseding (0.00s)\n=== RUN   TestBucketedSemanticPseudonymizationAndRoundTrip\n--- PASS: TestBucketedSemanticPseudonymizationAndRoundTrip (0.00s)\n=== RUN   TestBidirectionalMarkdownVaultSyncAndS4Block\n--- PASS: TestBidirectionalMarkdownVaultSyncAndS4Block (0.06s)\n=== RUN   TestBM25SearchAndLocalOnlyDreaming\n--- PASS: TestBM25SearchAndLocalOnlyDreaming (0.00s)\n=== RUN   TestMistakeImmunityAndMemoryBlame\n--- PASS: TestMistakeImmunityAndMemoryBlame (0.00s)\n=== RUN   TestCapabilitySandboxAndEphemeralLease\n--- PASS: TestCapabilitySandboxAndEphemeralLease (0.00s)\n=== RUN   TestCanaryHoneyTokenRoundTripAndLeakDetection\n--- PASS: TestCanaryHoneyTokenRoundTripAndLeakDetection (0.00s)\n=== RUN   TestE2EEZeroKnowledgeSyncAndPointInTimeSnapshot\n--- PASS: TestE2EEZeroKnowledgeSyncAndPointInTimeSnapshot (0.06s)\n=== RUN   TestFullStateWALPersistenceAcrossRestart\n--- PASS: TestFullStateWALPersistenceAcrossRestart (0.02s)\n=== RUN   TestProxyLiveCapabilityCanaryAndImmunityCapture\n2026/12/13 16:10:55 \ud83d\udee1\ufe0f \u6321\u67aa\u6210\u529f\uff01[/chat/completions] \u62e6\u622a 1 \u9879\u5bc6\u94a5/PII -> \u2601\ufe0f cloud_llm (1ms) -> \u2705 \u672c\u5730\u5df2\u8fd8\u539f | \u4eca\u65e5\u5df2\u62e6\u622a 1 \u6b21\u5916\u6cc4 \u00b7 \u7d2f\u8ba1\u7701\u4e0b 715 Tokens\n--- PASS: TestProxyLiveCapabilityCanaryAndImmunityCapture (0.00s)\n=== RUN   TestHybridRRFVectorAndTwoHopGraphRecall\n--- PASS: TestHybridRRFVectorAndTwoHopGraphRecall (0.00s)\n=== RUN   TestChatGPTAndClaudeConversationsJSONImport\n--- PASS: TestChatGPTAndClaudeConversationsJSONImport (0.00s)\n=== RUN   TestZeroLexicalOverlapAndIsolation\n--- PASS: TestZeroLexicalOverlapAndIsolation (0.00s)\n=== RUN   TestPromptInjectionAndZeroRippleUnlearning\n--- PASS: TestPromptInjectionAndZeroRippleUnlearning (0.00s)\n=== RUN   TestMultiTenantConcurrentSafety\n--- PASS: TestMultiTenantConcurrentSafety (0.03s)\n=== RUN   TestInspectorCRUDAndSnapshot\n--- PASS: TestInspectorCRUDAndSnapshot (0.00s)\n=== RUN   TestXiaohongS4BlockAndAntiSocialDeathGate\n--- PASS: TestXiaohongS4BlockAndAntiSocialDeathGate (0.00s)\nPASS\nok  \tgithub.com/maile456/cognivm/gateway/internal/cognivm\t3.165s\n",
+    "status": 0
+  }
+]

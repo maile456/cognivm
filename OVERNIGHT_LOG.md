@@ -273,3 +273,7 @@ python -m memeval.stress memeval/results。在 TurnBM25 前五之外选定同一
 ## 2026-12-13T16:09:24+08:00 · 69-split-overlap
 
 按完整角色与内容做跨集摘要匹配。无重复问句，377/379 题共享至少一个会话，50 题的金标会话也出现在开发集。剔除 50 题后 Witness、StemBM25、MiniLM 的 All@5 分别为 283、287、291，分母 329。主结论不变。更正 68 日志表格计数为 15 张（含两张分阅读器表）。 [测试原始记录](research/records/69-split-overlap.json)
+
+## 2026-12-13T16:13:35+08:00 · 70-archive-audit
+
+从 3e2bd03 执行 git archive 导出独立 ZIP。逐文件核对解压后的 255 个文件，ZIP 大小 11,141,809 字节，SHA-256 ad1e964f8589fcbdc1672936c9ea31828ec3f43767ef48f41ae95b7955a853ba。验收不依赖现有数据模型缓存，[独立副本的五条验收命令与原始输出](research/records/ae-export-tests.json)全部成功。按共享金标会话全文将 379 题归为 370 个连通组，6 个分歧均来自单题组。该核查不排除语义相似和共享干扰会话。 [测试原始记录](research/records/70-archive-audit.json)

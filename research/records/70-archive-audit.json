@@ -1,0 +1,38 @@
+[
+  {
+    "command": [
+      "python",
+      "-S",
+      "-c",
+      "from pathlib import Path\nfrom hashlib import sha256\nfrom zipfile import ZipFile\nimport json,subprocess\nd=Path(\"build/ae-export-3e2bd03\")\nf=d/\"cognivm-memory-3e2bd03.zip\"\nwith ZipFile(f) as z:\n    assert z.testzip() is None and z.comment.decode()==subprocess.check_output([\"git\",\"rev-parse\",\"3e2bd03\"]).decode().strip()\n    print(z.comment.decode(), f.stat().st_size, sha256(f.read_bytes()).hexdigest())\n    names=[m for m in z.namelist() if not m.endswith('/')]\n    assert all(z.read(m)==(d/\"checkout\"/m).read_bytes() for m in names)\n    print(\"archive members vs extracted files\",len(names))\n    assert not any(m.startswith((\"build/\",\".git/\",\"docs/ai-memory-projects-survey.md\")) for m in names)\nr=json.loads((d/\"validation.json\").read_text(encoding=\"utf8\"))\nassert len(r)==5 and not any(x[\"status\"] for x in r)\nprint(\"tests\",r[3][\"output\"].splitlines()[-1],sum(x.startswith(\"--- PASS:\") for x in r[4][\"output\"].splitlines()))\nprint(\"main\",subprocess.check_output([\"git\",\"rev-parse\",\"main\"]).decode().strip())"
+    ],
+    "started": "2026-12-13T16:13:29+08:00",
+    "ended": "2026-12-13T16:13:31+08:00",
+    "code": 0,
+    "output": "3e2bd0397b2e393623e08ebbfd9c2aa18d5b288b 11141809 ad1e964f8589fcbdc1672936c9ea31828ec3f43767ef48f41ae95b7955a853ba\r\narchive members vs extracted files 255\r\ntests 106 passed in 10.91s 45\r\nmain a7d8eece24a48a80169a2b2b676dc7f7f7573b83\r\n"
+  },
+  {
+    "command": [
+      "python",
+      "-S",
+      "-c",
+      "from memeval.overlap import collect, stream\nfrom memeval.metrics import read,all_at\nfrom memeval.artifacts import PUBLISHED\nfrom collections import Counter\nlabels={r['question_id']:{v for k,v in collect(r) if k=='gold_session'} for r in stream('held')}\nsets=[{qid} for qid in labels]\nfor a in set().union(*labels.values()):\n    touching=[x for x in sets if any(a in labels[qid] for qid in x)]\n    if len(touching)>1:\n        sets=[x for x in sets if x not in touching]+[set().union(*touching)]\nrows={r['id']:r for r in read(PUBLISHED)}\nprint('Components',len(sets),Counter(map(len,sets)))\nfor group in sets:\n    d=sum(int(all_at(rows[k]['results']['Witness']['rank'],rows[k]['gold'],5))-int(all_at(rows[k]['results']['StemBM25']['rank'],rows[k]['gold'],5)) for k in group)\n    if d: print(sorted(group),d)"
+    ],
+    "started": "2026-12-13T16:13:31+08:00",
+    "ended": "2026-12-13T16:13:35+08:00",
+    "code": 0,
+    "output": "Components 370 Counter({1: 361, 2: 9})\r\n['dd2973ad'] -1\r\n['gpt4_731e37d7'] -1\r\n['e3038f8c'] -1\r\n['3fdac837'] -1\r\n['gpt4_5438fa52'] 1\r\n['3ba21379'] -1\r\n"
+  },
+  {
+    "command": [
+      "git",
+      "diff",
+      "--check",
+      "ccfa-research..HEAD"
+    ],
+    "started": "2026-12-13T16:13:35+08:00",
+    "ended": "2026-12-13T16:13:35+08:00",
+    "code": 0,
+    "output": ""
+  }
+]
