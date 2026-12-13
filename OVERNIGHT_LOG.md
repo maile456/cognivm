@@ -117,3 +117,7 @@ python -m research.cooccurrence research/results 事后核对 2388 个由共同�
 ## 2026-12-13T13:45:43+08:00 · 30-longmemeval
 
 固定作者 LongMemEval-S cleaned 版本及 SHA-256，验证 500 题、23867 会话、246750 轮。13 个重复会话 ID 均与金标无交叠。原始对话仅存 build/datasets。 [测试原始记录](research/records/30-longmemeval.json)
+
+## 2026-12-13T13:47:04+08:00 · 31-cue-counting
+
+实现基于同一次发言的线索子集并集计数。通过 350 个随机支持关系与直接幂集逐一对照，并覆盖回声、互补、空集和并列。 [测试原始记录](research/records/31-cue-counting.json)
