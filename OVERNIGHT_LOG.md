@@ -241,3 +241,7 @@ python -m memeval.stress memeval/results。在 TurnBM25 前五之外选定同一
 ## 2026-12-13T15:00:47+08:00 · 61-proof-checker
 
 通过独立验证器检查全部 1997 份分布、406 条失败证明与可行反例。校验器不调用原求解器。首轮流程已在修正开发协议时主动止于稠密建库，保留故障目录。15:00:20 在 build/ae-full-02 开始第二轮。 [测试原始记录](research/records/61-proof-checker.json)
+
+## 2026-12-13T15:02:52+08:00 · 62-offline-tables
+
+离线一键入口复算 15 份原始记录、开发选择、全部主表、异议题和次要诊断。生成 TABLES.md 与归档完全相同。完整运行先校验输入后建立新目录，保留命令日志和输出，拒绝覆盖已有目录。 [测试原始记录](research/records/62-offline-tables.json)
