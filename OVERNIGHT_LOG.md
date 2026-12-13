@@ -349,3 +349,9 @@ Verification from the repository root:
 - Static resource scan over the README files, landing page, storyboard, and speaker notes found zero broken local targets.
 
 The public retrieval study remains a negative/generalization boundary: Register ties the recorded StemBM25/LatestCue top-five counts rather than establishing a universal retrieval improvement. The structured workflow is a fixed simulation, not a user study. `ffmpeg` and `ffprobe` are absent on this host, so the promotional video uses Pillow and OpenCV `mp4v`. The pre-existing untracked `docs/ai-memory-projects-survey.md` remains untouched.
+
+## 2026-12-14 · Post-commit artifact regeneration
+
+After commit `3ae7728`, regenerated `promo/promo.mp4` with `python promo/build_video.py` and `presentation/thesis_defense.pptx` with `python presentation/generate_ppt.py`. Video generation reported 1,152 frames at 24 fps, 1920×1080, 48.0 seconds, 11,628,014 bytes. PPTX validation reported a valid ZIP with 14 slide XML files, 14 notes XML files, and 907,398 bytes. The regenerated PPTX was committed separately as `2a9b83c`; the video bytes remained identical to the checked-in artifact.
+
+A post-regeneration full suite still passed `139 passed in 29.96s`; `git diff --check` passed. The only remaining untracked path is the pre-existing `docs/ai-memory-projects-survey.md` research draft, deliberately left untouched.
