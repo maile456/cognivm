@@ -125,3 +125,7 @@ python -m research.cooccurrence research/results 事后核对 2388 个由共同�
 ## 2026-12-13T13:48:41+08:00 · 32-development
 
 首轮 python -m memeval.dev research/records/dev-v0.jsonl。在 91 题中，v0 78、BM25 79、pooled 80。保留负结果，检验更宽证据边界。 [测试原始记录](research/records/32-development.json)
+
+## 2026-12-13T13:50:42+08:00 · 33-models
+
+校验 MiniLM 稠密检索权重与两款真实抽取式阅读器，运行开发集首例向量计算及 384 词元窗口冒烟。均在本地 CPU 执行。 [测试原始记录](research/records/33-models.json)

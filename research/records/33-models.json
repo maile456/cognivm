@@ -1,0 +1,41 @@
+[
+  {
+    "command": [
+      "python",
+      "-m",
+      "pytest",
+      "-q",
+      "tests/test_dense.py",
+      "tests/test_reader.py"
+    ],
+    "started": "2026-12-13T13:50:15+08:00",
+    "ended": "2026-12-13T13:50:17+08:00",
+    "code": 0,
+    "output": "......                                                                   [100%]\r\n6 passed in 0.13s\r\n"
+  },
+  {
+    "command": [
+      "python",
+      "-m",
+      "memeval.reader",
+      "--offline"
+    ],
+    "started": "2026-12-13T13:50:17+08:00",
+    "ended": "2026-12-13T13:50:30+08:00",
+    "code": 0,
+    "output": "\rLoading weights:   0%|          | 0/199 [00:00<?, ?it/s]\rLoading weights: 100%|��������������������| 199/199 [00:00<00:00, 6872.62it/s]\r\n[transformers] \u001b[1mBertForQuestionAnswering LOAD REPORT\u001b[0m from: D:\\Memory\\build\\models\\minilm\r\nKey                      | Status     |  | \r\n-------------------------+------------+--+-\r\nbert.pooler.dense.weight | UNEXPECTED |  | \r\nbert.pooler.dense.bias   | UNEXPECTED |  | \r\n\r\nNotes:\r\n- UNEXPECTED:\tcan be ignored when loading from different task/architecture; not ok if you expect identical arch.\r\n{\"model\": \"deepset/minilm-uncased-squad2\", \"revision\": \"934656cdda79824eabf503ed56e15c01ddbdbe3f\", \"parameters\": 33212930, \"short_answer\": \"Willow\", \"long_answer\": \"Willow\", \"pairs\": 16, \"threads\": 2, \"batch_size\": 4, \"max_length\": 384, \"seconds\": 1.5791196999998647}\r\n\rLoading weights:   0%|          | 0/102 [00:00<?, ?it/s]\rLoading weights: 100%|��������������������| 102/102 [00:00<00:00, 8243.94it/s]\r\n{\"model\": \"distilbert/distilbert-base-uncased-distilled-squad\", \"revision\": \"dfb8fa0e03905f0b6ea92133e56b6fef138015f2\", \"parameters\": 66364418, \"short_answer\": \"Willow\", \"long_answer\": \"Willow\", \"pairs\": 16, \"threads\": 2, \"batch_size\": 4, \"max_length\": 384, \"seconds\": 2.896733999998105}\r\n"
+  },
+  {
+    "command": [
+      "python",
+      "-m",
+      "memeval.dense",
+      "build/models/dev-one.jsonl",
+      "--smoke"
+    ],
+    "started": "2026-12-13T13:50:30+08:00",
+    "ended": "2026-12-13T13:50:42+08:00",
+    "code": 0,
+    "output": "\rLoading weights:   0%|          | 0/103 [00:00<?, ?it/s]\rLoading weights: 100%|��������������������| 103/103 [00:00<00:00, 6816.99it/s]\r\n{\"questions\": 1, \"turns\": 263, \"distinct\": 263, \"model\": \"sentence-transformers/all-MiniLM-L6-v2\", \"revision\": \"1110a243fdf4706b3f48f1d95db1a4f5529b4d41\", \"threads\": 2}\r\n"
+  }
+]
