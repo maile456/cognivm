@@ -12,10 +12,10 @@ python -X utf8 reproduce.py
 The first BPE use may download tiktoken's cl100k_base data. No cloud model, inference service, project credentials or user repository upload is needed. For disconnected use, install the Python packages and warm the tokenizer cache before the run. No data is pushed. Each full run writes to a new build/ae-* directory. Give --output a nonexistent directory to choose a name. Read commands.jsonl for exact stdout, stderr, command arguments and exit codes, raw.jsonl for selections, curve.jsonl for timings of budget reuse, stress.jsonl for counterexamples, and TABLES.md for the comparison, ablations and costs. A nonzero exit is a failed reproduction. Latencies vary. The replay requires identical non-timing fields including all decisions, costs and scores for the principal experiment.
 
 ```sh
-python -X utf8 reproduce.py --verify
+python -S -X utf8 reproduce.py --verify
 ```
 
-This faster path checks frozen logs, recomputes scores, optimality agreement, tables, curve choices and stress cases. It does not call Git, Go, the tokenizer or a model. It does not independently re-extract the candidates or solve the MILP. See [frozen tables](results/TABLES.md), [protocol](../TRUE_INNOVATION.md), [review](REVIEW.md) and [paper outline](../PAPER_OUTLINE.md).
+The replay works with the Python standard library alone. It checks frozen logs, recomputes scores, compares exact solutions and checks tables, curve choices and stress cases. Both modes compare the paper and the two README tables against the original measurements. New timings stay in the rerun directory. The frozen replay skips Git, Go, extraction, tokenization and solving the MILP. See [frozen tables](results/TABLES.md), [protocol](../TRUE_INNOVATION.md), [review](REVIEW.md) and [paper outline](../PAPER_OUTLINE.md).
 
 ## Local review demo
 

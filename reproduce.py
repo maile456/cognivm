@@ -18,6 +18,7 @@ def identity(row):
 def verify(folder):
     from cognivm.evidence import Selection, measure
     from research.profile import summary
+    from research.paper import verify_tables
     from research.report import reconstruct, tabulate, validate
     from research.stress import describe, replay
     meta, rows = validate(folder)
@@ -40,8 +41,11 @@ def verify(folder):
         if replay(row) != stress[index]:
             raise ValueError("stress trace mismatch")
     print(json.dumps(dict(rows=len(rows), curve=summary(curves), stress=describe(stress))))
-    if folder != FROZEN:
+    if folder == FROZEN:
+        verify_tables(meta, rows)
+    else:
         original, reference = validate(FROZEN)
+        verify_tables(original, reference)
         if meta["sources"] != original["sources"]:
             raise ValueError("snapshot hash mismatch, check git and installed Go sources")
         for left, right in zip(rows, reference, strict=True):

@@ -10,8 +10,6 @@ import random
 import sqlite3
 from time import perf_counter_ns
 
-import tiktoken
-
 from cognivm.evidence import measure, pack
 from .controls import highs, greedy
 from .data import (BUDGETS, SEEDS, after_edit, make_query, read, sdk_origin,
@@ -59,6 +57,8 @@ def run(q, items, fragments, goals, codec, changes, rng):
 
 
 def main(target):
+    import tiktoken
+
     target.mkdir(parents=True, exist_ok=True)
     rng = random.Random(712)
     codec = tiktoken.get_encoding("cl100k_base")

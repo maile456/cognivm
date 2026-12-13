@@ -1,0 +1,30 @@
+[
+  {
+    "command": [
+      "python",
+      "-S",
+      "-X",
+      "utf8",
+      "reproduce.py",
+      "--verify"
+    ],
+    "started": "2026-12-13T09:51:47+08:00",
+    "ended": "2026-12-13T09:51:58+08:00",
+    "code": 0,
+    "output": "{\"rows\": 1611, \"curve\": {\"groups\": 537, \"faster\": 531, \"single_median_ms\": 5.3473, \"batch_median_ms\": 1.9831}, \"stress\": {\"n\": 1611, \"invariant\": 1611, \"one_domain\": 207, \"multi\": 1404, \"double_below\": 1399, \"production_below\": 402, \"next_cases\": 1080, \"next_below\": 365, \"next_beats_nominal\": 33, \"next_loses_nominal\": 57, \"max_tokens\": 9775, \"max_bytes\": 32527}}\r\nMatched paper and both README tables to 1611 queries\r\n"
+  },
+  {
+    "command": [
+      "python",
+      "-m",
+      "research.finite",
+      "--defs",
+      "4",
+      "5"
+    ],
+    "started": "2026-12-13T09:51:58+08:00",
+    "ended": "2026-12-13T09:51:59+08:00",
+    "code": 0,
+    "output": "{\"defs\": 4, \"tests\": 5, \"shards\": 5320, \"checked\": 1768, \"curve\": 64, \"graphs\": 1768000, \"decisions\": 45968000, \"breakpoints\": 460913, \"cpu_s\": 5303.226}\r\n{\"defs\": 5, \"tests\": 4, \"shards\": 4620, \"checked\": 13, \"curve\": 13, \"graphs\": 13000, \"decisions\": 338000, \"breakpoints\": 89633, \"cpu_s\": 92.016}\r\n"
+  }
+]

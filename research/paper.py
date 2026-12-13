@@ -4,9 +4,7 @@ import sys
 from .report import tabulate, validate
 
 
-def main():
-    root = Path("research/results")
-    meta, rows = validate(root)
+def verify_tables(meta, rows, *, write=False):
     tables = tabulate(meta, rows).split("## Sensitivity")[0].strip()
     tables = tables.replace("# Measured results", "### Measured results").replace("## Cost across", "### Cost across")
     path = Path("PAPER_OUTLINE.md")
@@ -15,7 +13,7 @@ def main():
     before, tail = original.split(a)
     _, after = tail.split(b)
     updated = before + a + "\n" + tables + "\n" + b + after
-    if "--write" in sys.argv:
+    if write:
         path.write_text(updated, encoding="utf-8")
     elif original != updated:
         raise ValueError("paper table drift")
@@ -30,4 +28,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    verify_tables(*validate(Path("research/results")), write="--write" in sys.argv)
