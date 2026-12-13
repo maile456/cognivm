@@ -141,3 +141,7 @@ dev 上锁定归一化、独立保留率 0.5，赔率指数 1。主对照 StemBM
 ## 2026-12-13T13:57:09+08:00 · 36-long-ranking
 
 python -m memeval.run memeval/results/main.jsonl 已落盘全量会话排名、逐会话实际 token 计数和分阶段耗时。留出 379 题上 Witness 315，BM25 311，StemBM25 319。没有在主指标上超过同词形对照，保留该结果。 [测试原始记录](research/records/36-long-ranking.json)
+
+## 2026-12-13T13:59:33+08:00 · 37-reader-scoring
+
+原数字测试暴露摘要调用 int.encode 异常，未提交失败版本，修为先转字符串并通过测试。两种抽取模型共享相同问句与上下文上限，右侧截断。 [测试原始记录](research/records/37-reader-scoring.json)
