@@ -121,3 +121,7 @@ python -m research.cooccurrence research/results 事后核对 2388 个由共同�
 ## 2026-12-13T13:47:04+08:00 · 31-cue-counting
 
 实现基于同一次发言的线索子集并集计数。通过 350 个随机支持关系与直接幂集逐一对照，并覆盖回声、互补、空集和并列。 [测试原始记录](research/records/31-cue-counting.json)
+
+## 2026-12-13T13:48:41+08:00 · 32-development
+
+首轮 python -m memeval.dev research/records/dev-v0.jsonl。在 91 题中，v0 78、BM25 79、pooled 80。保留负结果，检验更宽证据边界。 [测试原始记录](research/records/32-development.json)
