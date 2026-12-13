@@ -89,3 +89,7 @@ python -m research.cooccurrence research/results 事后核对 2388 个由共同�
 ## 2026-12-13T13:19:01+08:00 · 23-memory-design
 
 用户确认以长期记忆为核心。归档旧方向于 codex/archive-call-evidence@703705c，仅恢复此前由本轮改动的研究文件，保留旧日志。先验设计锁定按不同会话连续支持形成偏好、撤回后与未摄取历史一致的函数。验原 SDK 及网关。 [测试原始记录](research/records/23-memory-design.json)
+
+## 2026-12-13T13:20:46+08:00 · 24-memory-engine
+
+新增可撤回的会话记忆。覆盖多确认门槛、改口、恢复、负证据撤回、乱序会话、压缩、命名空间和规范前缀。按所有切分分别核验四条观察的区间合并。 [测试原始记录](research/records/24-memory-engine.json)

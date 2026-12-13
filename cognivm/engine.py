@@ -18,6 +18,7 @@ from .action_index import DefaultImpactAnalyzer, ImpactAnalyzer
 from .consolidation import GroundedConsolidator
 from .ledger import ImmutableColdLedger
 from .paging import VirtualMemoryPager
+from .preferences import PreferenceMemory
 from .sandbox import WorkspaceScratchpad
 from .symbolic import ExactSymbolicStore
 from .types import (
@@ -61,6 +62,8 @@ class CogniVM:
             base_model_version=base_model_version,
             l1_token_budget=l1_token_budget,
         )
+        # Explicit ingestion keeps structured preferences separate from chat logs.
+        self.preferences = PreferenceMemory()
         self.unlearner = ZeroRippleUnlearner(
             ledger=self.ledger,
             symbolic=self.symbolic,

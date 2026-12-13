@@ -2,6 +2,7 @@
 
 from .action_index import DefaultImpactAnalyzer, ImpactAnalyzer
 from .engine import CogniVM
+from .preferences import PreferenceMemory
 from .privacy import (
     EffectiveScopePolicy,
     ExposureContext,
@@ -29,6 +30,7 @@ from .types import (
 
 __all__ = [
     "CogniVM",
+    "PreferenceMemory",
     "DefaultImpactAnalyzer",
     "ImpactAnalyzer",
     "CognitiveEntry",
