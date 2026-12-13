@@ -169,3 +169,7 @@ python -m memeval.answers memeval/results 真实 CPU 运行 MiniLM 与 DistilBER
 ## 2026-12-13T14:12:06+08:00 · 43-window-protocol
 
 事后补充阅读诊断，按留出题型分层各 16 题，锁定 96 个 ID。每个会话滑窗覆盖全部文本，窗口重叠 32，大于候选答案长度 30。全量上下文与每种前五候选共用同一 MiniLM 阅读输出。 [测试原始记录](research/records/43-window-protocol.json)
+
+## 2026-12-13T14:20:51+08:00 · 44-bounded-retraction
+
+重启后续跑的结构化偏好撤回实验已结束。长度 8 共 828 个分片，17,139,600 段历史，70,408,980 次撤回。仅作此前支线的复核，独立于会话召回研究，不计入两项公开基准。 [测试原始记录](research/records/44-bounded-retraction.json)
