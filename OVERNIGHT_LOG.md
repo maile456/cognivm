@@ -205,3 +205,7 @@ python -S -m memeval.sensitivity memeval/results。101 点概率网格分别发�
 ## 2026-12-13T14:31:56+08:00 · 52-continuous-retention
 
 python -S -m memeval.continuous memeval/results。101 点概率网格未能解释的 15 个变化均以整数 Bernstein 系数证明在整个 [0,1] 内概率排名集合不变。4-38 与 5-92 各需一次区间二分，未决数为零。 [测试原始记录](research/records/52-continuous-retention.json)
+
+## 2026-12-13T14:44:03+08:00 · 53-evidence-ceilings
+
+python -S -m memeval.ceilings memeval/results。对每个错误用固定分布检验是否有足够多的非金标在所有截断下都排在某金标之前。留出 64 次遗漏中 56 次因此无法靠改收益解决，3 次要求超过五个会话，5 次可由某个截断修复。另有 LoCoMo 4 例暂未判决。 [测试原始记录](research/records/53-evidence-ceilings.json)
