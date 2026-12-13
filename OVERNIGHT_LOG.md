@@ -93,3 +93,7 @@ python -m research.cooccurrence research/results 事后核对 2388 个由共同�
 ## 2026-12-13T13:20:46+08:00 · 24-memory-engine
 
 新增可撤回的会话记忆。覆盖多确认门槛、改口、恢复、负证据撤回、乱序会话、压缩、命名空间和规范前缀。按所有切分分别核验四条观察的区间合并。 [测试原始记录](research/records/24-memory-engine.json)
+
+## 2026-12-13T13:21:47+08:00 · 25-exact-controls
+
+四个精确比较基线为按序全量重放、按键倒序早停、SQLite 窗口函数、双向分段索引与阈值堆。实现及随机小例核验独立于主算法。 [测试原始记录](research/records/25-exact-controls.json)
