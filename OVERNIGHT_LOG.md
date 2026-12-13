@@ -177,3 +177,7 @@ python -m memeval.answers memeval/results 真实 CPU 运行 MiniLM 与 DistilBER
 ## 2026-12-13T14:22:44+08:00 · 45-competitive-sets
 
 修订 41 的分母。原始 positive_k 字段仅指至少五个得正分的会话，保留以兼容原始记录。排除正分候选不超过五个或支持数从未超过一的必然稳定情形后，两套语料分别有 241/438、383/1521 题稳定，其中 210、307 题找齐金标。逐题复核了全部整数分布。 [测试原始记录](research/records/45-competitive-sets.json)
+
+## 2026-12-13T14:23:14+08:00 · 46-dialogue-dependence
+
+LoCoMo 按 10 段对话整体交换进行 1024 种穷举。逐题平均差 +0.458 个百分点，双侧 p=0.625，移除最后一段对话后净增益归零。对话等权平均差 +0.512 个百分点，p=0.4375。两种检验均依赖组间交换假设，仅作探索。 [测试原始记录](research/records/46-dialogue-dependence.json)
