@@ -193,3 +193,7 @@ python -S -m memeval.boundaries memeval/results 落盘 1997 个逐题边界。�
 ## 2026-12-13T14:27:36+08:00 · 49-concave-definition
 
 补充同一支持度分布的证明、单位选择、位宽和时间复杂度，明确后验分析。固定接下来的端点、11 点、101 点敏感性对照口径，限定每条结论的函数族。 [测试原始记录](research/records/49-concave-definition.json)
+
+## 2026-12-13T14:28:26+08:00 · 50-locomo-dense
+
+python -m memeval.locomo_dense memeval/results 对两名说话者使用相同纯文本投影，每对话组一次建库。真实 MiniLM 最大余弦命中数 696/845/1076，依次为 ALL@3、5、10，分母 1527。 [测试原始记录](research/records/50-locomo-dense.json)
