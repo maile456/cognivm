@@ -1,0 +1,334 @@
+{
+  "schema": "cognivm.public_eval.v1",
+  "dataset": "LongMemEval-S cleaned",
+  "scope": "dev",
+  "n": 5,
+  "methods": {
+    "FullContext": {
+      "all_at": null,
+      "rate": null
+    },
+    "BM25": {
+      "all_at": {
+        "1": 5,
+        "3": 5,
+        "5": 5,
+        "10": 5
+      },
+      "rate": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      }
+    },
+    "StemBM25": {
+      "all_at": {
+        "1": 5,
+        "3": 5,
+        "5": 5,
+        "10": 5
+      },
+      "rate": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      }
+    },
+    "Summary": {
+      "all_at": {
+        "1": 1,
+        "3": 1,
+        "5": 1,
+        "10": 2
+      },
+      "rate": {
+        "1": 0.2,
+        "3": 0.2,
+        "5": 0.2,
+        "10": 0.4
+      }
+    },
+    "CorrectionRegister": {
+      "all_at": {
+        "1": 5,
+        "3": 5,
+        "5": 5,
+        "10": 5
+      },
+      "rate": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      }
+    }
+  },
+  "records": [
+    {
+      "question_id": "51a45a95",
+      "question_type": "single-session-user",
+      "scope": "dev",
+      "n_sessions": 50,
+      "full_context_tokens": 10904,
+      "methods": {
+        "FullContext": {
+          "all_at_1": null,
+          "all_at_3": null,
+          "all_at_5": null,
+          "all_at_10": null
+        },
+        "BM25": {
+          "all_at_1": true,
+          "all_at_3": true,
+          "all_at_5": true,
+          "all_at_10": true
+        },
+        "StemBM25": {
+          "all_at_1": true,
+          "all_at_3": true,
+          "all_at_5": true,
+          "all_at_10": true
+        },
+        "Summary": {
+          "all_at_1": false,
+          "all_at_3": false,
+          "all_at_5": false,
+          "all_at_10": true
+        },
+        "CorrectionRegister": {
+          "all_at_1": true,
+          "all_at_3": true,
+          "all_at_5": true,
+          "all_at_10": true
+        }
+      },
+      "timing_ns": {
+        "BM25": 4411300,
+        "StemBM25": 5304600,
+        "Summary": 9089000,
+        "CorrectionRegister": 9443300
+      },
+      "correction_stats": {
+        "correction_events": 13,
+        "active_records": 1,
+        "build_query_ns": 9358300
+      }
+    },
+    {
+      "question_id": "58bf7951",
+      "question_type": "single-session-user",
+      "scope": "dev",
+      "n_sessions": 57,
+      "full_context_tokens": 13818,
+      "methods": {
+        "FullContext": {
+          "all_at_1": null,
+          "all_at_3": null,
+          "all_at_5": null,
+          "all_at_10": null
+        },
+        "BM25": {
+          "all_at_1": true,
+          "all_at_3": true,
+          "all_at_5": true,
+          "all_at_10": true
+        },
+        "StemBM25": {
+          "all_at_1": true,
+          "all_at_3": true,
+          "all_at_5": true,
+          "all_at_10": true
+        },
+        "Summary": {
+          "all_at_1": false,
+          "all_at_3": false,
+          "all_at_5": false,
+          "all_at_10": false
+        },
+        "CorrectionRegister": {
+          "all_at_1": true,
+          "all_at_3": true,
+          "all_at_5": true,
+          "all_at_10": true
+        }
+      },
+      "timing_ns": {
+        "BM25": 5208500,
+        "StemBM25": 8265500,
+        "Summary": 7465600,
+        "CorrectionRegister": 10694300
+      },
+      "correction_stats": {
+        "correction_events": 18,
+        "active_records": 1,
+        "build_query_ns": 10592400
+      }
+    },
+    {
+      "question_id": "f8c5f88b",
+      "question_type": "single-session-user",
+      "scope": "dev",
+      "n_sessions": 46,
+      "full_context_tokens": 8759,
+      "methods": {
+        "FullContext": {
+          "all_at_1": null,
+          "all_at_3": null,
+          "all_at_5": null,
+          "all_at_10": null
+        },
+        "BM25": {
+          "all_at_1": true,
+          "all_at_3": true,
+          "all_at_5": true,
+          "all_at_10": true
+        },
+        "StemBM25": {
+          "all_at_1": true,
+          "all_at_3": true,
+          "all_at_5": true,
+          "all_at_10": true
+        },
+        "Summary": {
+          "all_at_1": true,
+          "all_at_3": true,
+          "all_at_5": true,
+          "all_at_10": true
+        },
+        "CorrectionRegister": {
+          "all_at_1": true,
+          "all_at_3": true,
+          "all_at_5": true,
+          "all_at_10": true
+        }
+      },
+      "timing_ns": {
+        "BM25": 3066600,
+        "StemBM25": 4158500,
+        "Summary": 4516500,
+        "CorrectionRegister": 6797100
+      },
+      "correction_stats": {
+        "correction_events": 10,
+        "active_records": 1,
+        "build_query_ns": 6738700
+      }
+    },
+    {
+      "question_id": "7527f7e2",
+      "question_type": "single-session-user",
+      "scope": "dev",
+      "n_sessions": 45,
+      "full_context_tokens": 10067,
+      "methods": {
+        "FullContext": {
+          "all_at_1": null,
+          "all_at_3": null,
+          "all_at_5": null,
+          "all_at_10": null
+        },
+        "BM25": {
+          "all_at_1": true,
+          "all_at_3": true,
+          "all_at_5": true,
+          "all_at_10": true
+        },
+        "StemBM25": {
+          "all_at_1": true,
+          "all_at_3": true,
+          "all_at_5": true,
+          "all_at_10": true
+        },
+        "Summary": {
+          "all_at_1": false,
+          "all_at_3": false,
+          "all_at_5": false,
+          "all_at_10": false
+        },
+        "CorrectionRegister": {
+          "all_at_1": true,
+          "all_at_3": true,
+          "all_at_5": true,
+          "all_at_10": true
+        }
+      },
+      "timing_ns": {
+        "BM25": 3608400,
+        "StemBM25": 4715900,
+        "Summary": 5550400,
+        "CorrectionRegister": 7285900
+      },
+      "correction_stats": {
+        "correction_events": 11,
+        "active_records": 1,
+        "build_query_ns": 7219000
+      }
+    },
+    {
+      "question_id": "726462e0",
+      "question_type": "single-session-user",
+      "scope": "dev",
+      "n_sessions": 48,
+      "full_context_tokens": 10689,
+      "methods": {
+        "FullContext": {
+          "all_at_1": null,
+          "all_at_3": null,
+          "all_at_5": null,
+          "all_at_10": null
+        },
+        "BM25": {
+          "all_at_1": true,
+          "all_at_3": true,
+          "all_at_5": true,
+          "all_at_10": true
+        },
+        "StemBM25": {
+          "all_at_1": true,
+          "all_at_3": true,
+          "all_at_5": true,
+          "all_at_10": true
+        },
+        "Summary": {
+          "all_at_1": false,
+          "all_at_3": false,
+          "all_at_5": false,
+          "all_at_10": false
+        },
+        "CorrectionRegister": {
+          "all_at_1": true,
+          "all_at_3": true,
+          "all_at_5": true,
+          "all_at_10": true
+        }
+      },
+      "timing_ns": {
+        "BM25": 5024700,
+        "StemBM25": 5849200,
+        "Summary": 5623500,
+        "CorrectionRegister": 8013300
+      },
+      "correction_stats": {
+        "correction_events": 17,
+        "active_records": 1,
+        "build_query_ns": 7947200
+      }
+    }
+  ],
+  "protocol": {
+    "gold_used_only_for_scoring": true,
+    "selector_fields": [
+      "question",
+      "user-turn content",
+      "session order"
+    ],
+    "excluded_fields": [
+      "answer",
+      "answer_session_ids",
+      "has_answer"
+    ],
+    "correction_cue": "\\b(?:actually|instead|rather|from now on|no longer|changed to|change to|switch(?:ed)? to|correction|correct(?:ion)?|not anymore)\\b"
+  }
+}
