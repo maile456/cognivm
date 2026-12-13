@@ -181,18 +181,69 @@ def scene_end():
     return im
 
 
+def scene_live(frame_index: int, total_frames: int):
+    """Render a moving browser-style state transition, not a title card."""
+    im = base()
+    d = ImageDraw.Draw(im)
+    phase = min(4, int(frame_index / max(total_frames, 1) * 5))
+    phase_t = (frame_index % max(total_frames // 5, 1)) / max(total_frames // 5, 1)
+    text(im, (120, 100), 'LIVE STATE TRANSITION', 28, CYAN, True)
+    text(im, (120, 155), 'One correction. One visible active value.', 52, WHITE, True)
+    d.rounded_rectangle((120, 295, 1110, 940), radius=18, fill=(18, 24, 31), outline=(53, 70, 82), width=2)
+    text(im, (160, 325), 'event stream', 24, MUTED, True)
+    events = [
+        ('t=100', 'observe  formatter = black', CYAN),
+        ('t=200', 'observe  formatter = black', CYAN),
+        ('t=300', 'correct  formatter → ruff format', GREEN),
+        ('t=400', 'temporary output → verbose', AMBER),
+        ('t=1400', 'lease expired / restore durable', CYAN),
+    ]
+    for i, (stamp, line, color) in enumerate(events):
+        y = 405 + i * 93
+        live = i <= phase
+        fill = (30, 47, 53) if live else (25, 31, 38)
+        d.rounded_rectangle((155, y, 1070, y + 64), radius=9, fill=fill,
+                            outline=color if live else (51, 64, 74), width=2)
+        text(im, (178, y + 17), stamp, 22, color if live else MUTED, True)
+        text(im, (300, y + 16), line, 26, WHITE if live else MUTED, True)
+        if live:
+            pulse = int(6 + 8 * abs(0.5 - phase_t))
+            d.ellipse((1028 - pulse, y + 23 - pulse, 1028 + pulse, y + 23 + pulse), fill=color)
+    d.rounded_rectangle((1190, 295, 1800, 940), radius=18, fill=(18, 24, 31), outline=GREEN, width=2)
+    text(im, (1230, 325), 'agent prefix', 24, MUTED, True)
+    if phase < 2:
+        value, status, color = 'black', 'durable', CYAN
+    elif phase == 2:
+        value, status, color = 'ruff format', 'corrected', GREEN
+    elif phase == 3:
+        value, status, color = 'verbose', 'temporary · TTL', AMBER
+    else:
+        value, status, color = 'ruff format', 'corrected · restored', GREEN
+    text(im, (1230, 450), 'active value', 21, MUTED, True)
+    text(im, (1230, 500), value, 38, color, True)
+    text(im, (1230, 595), 'status', 21, MUTED, True)
+    text(im, (1230, 645), status, 27, WHITE, True)
+    text(im, (1230, 760), 'scope', 21, MUTED, True)
+    pill(im, (1230, 810), 'coding / formatter', fill=(29, 62, 69), fg=CYAN, size=22)
+    text(im, (120, 985), 'The state changes before the answer model runs.', 30, MUTED)
+    return im
+
+
 def render(output: Path, fps: int = FPS):
-    trial, public = evidence(); scenes = [scene_title(), scene_pain(), scene_flow(), scene_demo(), scene_results((trial, public)), scene_arch(), scene_end()]
-    durations = [5, 6, 9, 9, 8, 6, 5]
+    trial, public = evidence()
+    scenes = [scene_title(), scene_pain(), scene_live, scene_results((trial, public)), scene_arch(), scene_end()]
+    durations = [5, 6, 18, 8, 6, 5]
     output.parent.mkdir(parents=True, exist_ok=True)
     writer = cv2.VideoWriter(str(output), cv2.VideoWriter_fourcc(*'mp4v'), fps, (W, H))
     if not writer.isOpened():
         raise RuntimeError('OpenCV mp4v VideoWriter could not be opened')
     total = sum(durations) * fps
     done = 0
-    for index, (im, seconds) in enumerate(zip(scenes, durations, strict=True)):
-        frame = cv2.cvtColor(np.asarray(im), cv2.COLOR_RGB2BGR)
-        for _ in range(seconds * fps):
+    for index, (scene, seconds) in enumerate(zip(scenes, durations, strict=True)):
+        count = seconds * fps
+        for local_index in range(count):
+            im = scene(local_index, count) if callable(scene) else scene
+            frame = cv2.cvtColor(np.asarray(im), cv2.COLOR_RGB2BGR)
             # A subtle progress rail makes the otherwise static data cards feel alive.
             shown = frame.copy()
             progress = int(W * (done + 1) / total)

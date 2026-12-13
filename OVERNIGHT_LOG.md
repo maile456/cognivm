@@ -360,3 +360,41 @@ A post-regeneration full suite still passed `139 passed in 29.96s`; `git diff --
 
 The verified `product-polish` branch was pushed successfully to `origin/product-polish`. Remote advertised the pull-request URL: https://github.com/maile456/cognivm/pull/new/product-polish. The `main` branch was not modified and no force push was used. The pre-existing untracked `docs/ai-memory-projects-survey.md` remains outside the commit set.
 <ALL_DONE>
+
+## 2026-12-14 · Deep product-polish rework
+
+This pass addressed the four review blockers without claiming a universal retrieval win.
+
+### Public benchmark diagnosis
+
+`python -S -m practical.failure_analysis --output .tmp/failure-analysis-rerun.md` was rerun against the locally cached, hash-verified snapshots with file access. The recorded strata are selector-visible proxies because LongMemEval-S and LoCoMo do not label typed corrections, revocations, or habits.
+
+- LongMemEval-S: `temporal_update` 169/214, `correction_or_update` 144/149, `habit_or_preference` 45/54, `multi_hop` 239/300, `negation_or_withdrawal` 2/4. Register and StemBM25 are tied in every reported stratum and in the held total `319/379`.
+- LoCoMo: `temporal_update` 371/423, `correction_or_update` 55/69, `habit_or_preference` 79/93, `multi_hop` 99/326, `negation_or_withdrawal` 5/6. Register and LatestCue are tied in the total `1189/1527`; the only recorded stratum difference is one additional Register hit in `habit_or_preference`.
+- The concrete misses and questions are preserved in `practical/study/FAILURE_ANALYSIS.md` and the rerun output. These results rule out a claim that Register beats BM25 on general retrieval.
+
+The product-specific structured replay remains a separate, typed contract. From `practical/study/TRIALS.md` and `practical/workflows.jsonl`, Register reaches `6/6` exact and `0` contaminated on `expired`, `scope`, and `correction` strata, and `3/3` exact and `0` contaminated on `stale`. The matched controls are LastWrite `5/6`, `0/6`, `0/3`, and Summary `4/6` respectively. Register still fails the deliberately adversarial `one-shot` (`0/3`) and `implicit-change` (`0/2`) strata, documenting its lexical and explicit-event boundary.
+
+### Persistence and artifact checks
+
+- Procedural events now use the main SQLite `procedural_events` table with WAL, `synchronous=FULL`, busy timeout, restart replay, four-instance concurrent writes, and rollback invisibility tests. The implementation does not claim cross-table atomicity for one `ingest()` call.
+- Full suite: `$env:TEMP=(Resolve-Path .tmp); $env:TMP=$env:TEMP; python -m pytest -p no:cacheprovider -q` → `142 passed in 64.26s`.
+- Offline verifier: `python -S reproduce.py --memory-verify` → LongMemEval-S 470 rows, LoCoMo 1,527 rows, 68 checkpoints × 10 policies, 18,521 oracle histories, 77,553 variants, and 153,041 clock checks, all exit zero.
+- PPT regeneration and layout gate: `python presentation/generate_ppt.py` then `python presentation/check_layout.py` → `14` slides, `violations=0`, `max_chars=56`; the checked-in PPTX is `122,865` bytes.
+- Dynamic promo regeneration: `python promo/build_video.py` → `1,152` frames, 24 fps, 1920×1080, 48.0 seconds, 13,069,330 bytes. The animation shows the live timeline and changing agent prefix. `promo/interactive_demo.html` is self-contained and has no network dependency.
+- The host has no `ffmpeg` or `ffprobe`, so MP4 encoding uses Pillow plus OpenCV `mp4v`. This is recorded in `promo/storyboard.md` and is a reproducibility constraint.
+- The landing page was checked in a real browser at 1280px and 390px. The 390px view had no horizontal overflow, and the hero buttons, state card, bilingual switch, tables, and dynamic-demo link remained usable. Static local resource checks found no broken targets.
+
+Historical log entries before this pass mention the superseded JSON sidecar from the earlier implementation. Current README, Chinese README, design document, and code use only the SQLite `procedural_events` table. The old entry is retained as audit history.
+
+### Before → after
+
+| Review point | Before this pass | After this pass |
+|---|---|---|
+| Public retrieval claim | Easy to overread as a general memory win | Explicitly negative: Register ties StemBM25/LatestCue on the public totals, with concrete failure strata |
+| Product-state evidence | JSON sidecar and toy wording | Transactional SQLite table, WAL/full sync, restart/concurrency/rollback tests |
+| Presentation | Dense 14-slide deck | Evidence-first 14-slide deck, layout gate reports zero violations |
+| Promo | Static text-card video | Dynamic timeline/browser-style animation plus self-contained interactive HTML |
+| Website | Product claim and evidence were easy to conflate | Hero, demo, tables, bilingual controls, and 390px responsive check make the scoped-state claim explicit |
+
+No `git push` has been run for this rework yet. The pre-existing untracked research draft `docs/ai-memory-projects-survey.md` remains untouched.

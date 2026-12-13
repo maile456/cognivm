@@ -7,6 +7,7 @@
 ## 项目展示
 
 - [官方项目页](docs/index.html)，含纠正、临时有效期和撤回的交互演示。
+- [浏览器动态演示](promo/interactive_demo.html)，可离线全屏播放完整工作流。
 - [宣传片](promo/promo.mp4) · [分镜脚本](promo/storyboard.md)
 - [答辩介绍 PPT](presentation/thesis_defense.pptx) · [演讲稿](presentation/SPEAKER_NOTES.md)
 
@@ -15,6 +16,7 @@
 ```powershell
 python promo/build_video.py
 python presentation/generate_ppt.py
+python presentation/check_layout.py
 ```
 
 ## 在本地体验
@@ -41,7 +43,7 @@ print(vm.recall("Which formatter should I use?").render_system_prefix())
 
 [程序记忆寄存器](cognivm/correction_memory.py)按实体、槽位、模态和领域区分作用域。普通观察按不同会话计票，明确纠正即时生效。召回检查有效期和查询词匹配。状态更新无需调用模型。调用方负责传入作用域和稳定的会话标识。自由表达的改口、反讽和隐含例外仍可能漏掉。
 
-当 `CogniVM(db_path=...)` 使用文件型数据库时，程序事件会持久化到数据库旁的 `<db_path>.procedures.json`。写入先落到临时文件再替换正式快照，重启按事件顺序重放，遗忘流程会同步撤回对应程序事件后再保存。该 sidecar 面向单写入者模型，多进程锁和崩溃窗口恢复尚未覆盖。
+当 `CogniVM(db_path=...)` 使用文件型数据库时，程序事件与冷账本共用同一个 SQLite 数据库，保存在 `procedural_events` 表中。磁盘数据库启用 WAL、`synchronous=FULL` 和 busy timeout。重启只重放已提交行，多实例并发由 SQLite 锁处理，遗忘会把对应来源标记为 revoked。现有账本追加路径仍会先提交加密事件，再提交程序投影，因此不宣称单次 `ingest()` 的跨表原子性。
 
 ## 实验与复现
 
@@ -58,7 +60,7 @@ python reproduce.py --memory
 
 [LongMemEval-S 先导实验](research/records/public-eval-held.json)中，**证据找齐率没有超过 StemBM25**。两者在 379 题中找齐了完全相同的 319 题。先导实验将显式改口都映射到同一个槽位，难以代表结构化的开发流程。该指标也没有测量模型最终是否答对、是否照做。
 
-[20 条开发用例](practical/results/rows.jsonl)参与过词形规则调整。支持阈值为一时，寄存器在 20 例中返回预期值或按要求保持为空，末次写入基线为 12 例。基线忽略有效期并返回所有实体，设置对寄存器有利。旧日志的 `*_tokens` 字段为字符数。用例没有测量用户每周遇到问题的频率、连续使用收益或留存。
+[结构化工作流重放](practical/study/TRIALS.md)中，Register 严格一致 `39/48`、污染 `3/48`，LastWrite 分别为 `35/48` 和 `10/48`。[失败分层诊断](practical/study/FAILURE_ANALYSIS.md)解释了公开语料为何无法证明类型化纠正或撤回收益。这些是固定模拟和可见词面代理，不是用户研究。
 
 <details>
 <summary>历史研究中的 LongMemEval-S 标签核查</summary>

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>CogniVM — Interactive memory demo</title>
+  <meta name="description" content="A self-contained browser demo of CogniVM's correction, TTL and withdrawal workflow.">
+  <style>
+    :root{--bg:#10151a;--panel:#182027;--panel2:#202b34;--ink:#edf4f1;--muted:#9aacaa;--line:#34434d;--teal:#6ee3c1;--amber:#f2b46c;--red:#ef8f8c;--blue:#91c9ec;--serif:Georgia,'Times New Roman',serif;--mono:'SFMono-Regular',Consolas,monospace}
+    *{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,'Segoe UI',sans-serif}body{overflow-x:hidden}
+    .shell{width:min(1440px,calc(100% - 48px));margin:auto;padding:34px 0 56px}.top{display:flex;justify-content:space-between;align-items:center;gap:24px;margin-bottom:36px}.brand{display:flex;align-items:center;gap:11px;font-weight:750;letter-spacing:-.03em}.mark{width:34px;height:34px;border-radius:9px;background:var(--teal);color:var(--bg);display:grid;place-items:center;font:700 21px var(--serif)}.tag{font:12px var(--mono);color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:7px 11px}
+    h1{font:700 clamp(38px,6vw,82px)/.96 var(--serif);letter-spacing:-.06em;max-width:900px;margin:0 0 16px}h1 em{color:var(--teal);font-style:normal}.lede{font-size:18px;color:var(--muted);max-width:720px;margin:0 0 28px}.actions{display:flex;gap:10px;flex-wrap:wrap}.button{font:700 13px system-ui;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--ink);padding:11px 15px;cursor:pointer}.button.primary{background:var(--teal);color:var(--bg);border-color:var(--teal)}.button:hover{filter:brightness(1.08)}
+    .stage{display:grid;grid-template-columns:1.2fr .8fr;gap:16px;margin-top:42px}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px;box-shadow:0 18px 60px #0004}.card h2{font:700 25px var(--serif);letter-spacing:-.03em;margin:0 0 5px}.sub{font-size:13px;color:var(--muted);margin:0 0 20px}.timeline{display:grid;gap:11px}.event{display:grid;grid-template-columns:84px 1fr 120px;align-items:center;gap:12px;border:1px solid var(--line);background:var(--panel2);border-radius:8px;padding:12px 13px;opacity:.42;transform:translateX(-8px);transition:opacity .35s,transform .35s,border-color .35s}.event.live{opacity:1;transform:none;border-color:var(--teal)}.event .when{font:12px var(--mono);color:var(--muted)}.event .body{font:14px var(--mono)}.event .kind{justify-self:end;font-size:11px;font-weight:750;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}.event.correct .kind{color:var(--teal)}.event.temp .kind{color:var(--amber)}.event.withdraw .kind{color:var(--red)}
+    .compare{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}.compare-box{min-height:194px;border:1px solid var(--line);border-radius:10px;padding:15px;background:#131b21}.compare-box.bad{border-color:#8b5b5b}.compare-box.good{border-color:#4b9e89}.compare-box h3{font:700 16px var(--serif);margin:0 0 11px}.compare-box pre{font:12px/1.7 var(--mono);white-space:pre-wrap;margin:0;color:var(--muted)}.bad pre strong{color:var(--red)}.good pre strong{color:var(--teal)}
+    .active{margin-top:17px;border-radius:10px;border:1px solid var(--teal);background:#142a28;padding:15px;min-height:84px}.active .label{font:11px var(--mono);color:var(--muted);display:block;margin-bottom:5px}.active strong{font:700 22px var(--serif);color:var(--teal)}.active small{display:block;color:var(--muted);margin-top:3px}
+    .chart{margin-top:18px}.bars{display:grid;gap:12px}.barrow{display:grid;grid-template-columns:96px 1fr 78px;align-items:center;gap:10px;font-size:12px}.barrow label{color:var(--muted)}.track{height:11px;border-radius:99px;background:#2b3943;overflow:hidden}.fill{height:100%;border-radius:inherit;width:0;transition:width 1.2s cubic-bezier(.2,.8,.2,1)}.fill.teal{background:var(--teal)}.fill.blue{background:var(--blue)}.fill.amber{background:var(--amber)}.barrow output{font:12px var(--mono);text-align:right;color:var(--muted)}
+    .foot{display:flex;justify-content:space-between;gap:14px;color:var(--muted);font:12px var(--mono);margin-top:26px}.foot a{color:var(--teal)}
+    @media(max-width:900px){.stage{grid-template-columns:1fr}.shell{width:min(100% - 28px,1440px)}.top{align-items:flex-start}.tag{white-space:nowrap}}@media(max-width:520px){.event{grid-template-columns:62px 1fr}.event .kind{grid-column:2;justify-self:start}.compare{grid-template-columns:1fr}.foot{display:block}.foot span+span{display:block;margin-top:7px}}
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="top"><div class="brand"><span class="mark">C</span><span>CogniVM / interactive demo</span></div><span class="tag">offline · deterministic · 60fps</span></header>
+    <section>
+      <h1>Corrections should <em>change the state.</em></h1>
+      <p class="lede">Press play to watch one local memory register handle a repeated habit, an explicit correction, a temporary instruction, expiry, and withdrawal. The comparison card shows why a raw append-only retrieval can surface both choices.</p>
+      <div class="actions"><button class="button primary" id="play">Play sequence</button><button class="button" id="step">Step</button><button class="button" id="reset">Reset</button></div>
+    </section>
+    <section class="stage">
+      <div class="card">
+        <h2>One decision, with its evidence</h2>
+        <p class="sub">The visible state is computed from typed events, scope and time.</p>
+        <div class="timeline" id="timeline">
+          <div class="event" data-index="0"><span class="when">t=100</span><span class="body">formatter = black</span><span class="kind">assert</span></div>
+          <div class="event" data-index="1"><span class="when">t=200</span><span class="body">formatter = black</span><span class="kind">assert</span></div>
+          <div class="event correct" data-index="2"><span class="when">t=300</span><span class="body">formatter → ruff format</span><span class="kind">correct</span></div>
+          <div class="event temp" data-index="3"><span class="when">t=400</span><span class="body">output = verbose · TTL 1s</span><span class="kind">temporary</span></div>
+          <div class="event" data-index="4"><span class="when">t=1400</span><span class="body">temporary lease expires</span><span class="kind">expiry</span></div>
+          <div class="event withdraw" data-index="5"><span class="when">t=1500</span><span class="body">withdraw correction</span><span class="kind">revoke</span></div>
+        </div>
+        <div class="active" id="active"><span class="label">CURRENT ACTIVE VIEW</span><strong>ready</strong><small>Press play or step.</small></div>
+      </div>
+      <aside class="card">
+        <h2>What the agent sees</h2>
+        <p class="sub">The transition runs before answer generation.</p>
+        <div class="compare">
+          <div class="compare-box bad"><h3>Append-only retrieval</h3><pre>formatter: <strong>black</strong>
+formatter: <strong>ruff format</strong>
+
+two conflicting values
+requires another model call</pre></div>
+          <div class="compare-box good"><h3>CogniVM register</h3><pre>scope: coding
+status: active
+value: <strong id="goodValue">—</strong>
+source: auditable event</pre></div>
+        </div>
+        <div class="chart"><p class="sub">Recorded structured workflow evidence</p><div class="bars">
+          <div class="barrow"><label>Register exact</label><div class="track"><div class="fill teal" data-width="81.25"></div></div><output>39 / 48</output></div>
+          <div class="barrow"><label>LastWrite exact</label><div class="track"><div class="fill amber" data-width="72.92"></div></div><output>35 / 48</output></div>
+          <div class="barrow"><label>Register clean</label><div class="track"><div class="fill blue" data-width="93.75"></div></div><output>45 / 48</output></div>
+        </div></div>
+      </aside>
+    </section>
+    <footer class="foot"><span>Numbers are read from <a href="../practical/study/TRIALS.md">TRIALS.md</a>; public retrieval ties StemBM25 on the checked-in track.</span><span><a href="../docs/index.html">Project page</a> · <a href="https://github.com/maile456/cognivm">GitHub</a></span></footer>
+  </main>
+  <script>
+    const events=[...document.querySelectorAll('.event')], active=document.getElementById('active'), good=document.getElementById('goodValue'), play=document.getElementById('play'); let step= -1, timer=null;
+    const labels=[
+      ['confirmed','black','two distinct sessions support the durable value'],
+      ['confirmed','black','same scoped state, second session is deduplicated'],
+      ['corrected','ruff format','the explicit correction supersedes black'],
+      ['temporary override','verbose','visible only while the TTL lease is open'],
+      ['corrected','ruff format','the temporary value expired, durable correction remains'],
+      ['restored','black','revoke removes the correction and replays surviving history']
+    ];
+    function render(){events.forEach((e,i)=>e.classList.toggle('live',i<=step)); const l=labels[step]; if(!l){active.innerHTML='<span class="label">CURRENT ACTIVE VIEW</span><strong>ready</strong><small>Press play or step.</small>';good.textContent='—';return} active.innerHTML=`<span class="label">CURRENT ACTIVE VIEW · ${l[0].toUpperCase()}</span><strong>${l[1]}</strong><small>${l[2]}</small>`;good.textContent=l[1]}
+    function next(){step=Math.min(step+1,events.length-1);render();if(step===events.length-1)clearInterval(timer)}
+    function reset(){clearInterval(timer);timer=null;step=-1;render();document.querySelectorAll('.fill').forEach(x=>x.style.width='0')}
+    play.onclick=()=>{if(step===events.length-1)reset();document.querySelectorAll('.fill').forEach(x=>x.style.width=x.dataset.width+'%');clearInterval(timer);timer=setInterval(next,1100);next()};
+    document.getElementById('step').onclick=()=>{if(step===events.length-1)reset();next();document.querySelectorAll('.fill').forEach(x=>x.style.width=x.dataset.width+'%')};
+    document.getElementById('reset').onclick=reset;render();
+  </script>
+</body>
+</html>

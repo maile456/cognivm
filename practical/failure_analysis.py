@@ -15,7 +15,7 @@ from pathlib import Path
 
 from memeval.data import ensure, iter_rows
 from memeval.locomo import corpus, label, project
-from memeval.protocol import all_at, split
+from memeval.protocol import all_at
 
 ROOT = Path(__file__).resolve().parents[1]
 STUDY = ROOT / "practical" / "study"

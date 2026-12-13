@@ -45,6 +45,30 @@ This is a failure-strata diagnostic over frozen retrieval traces. Strata are sel
 
 The Register is a state projection layered on the same StemBM25 evidence. In this corpus it changes ranking only when a cue-derived record overlaps the query. A tie with StemBM25 means the public benchmark did not expose typed state-transition evidence, not that the mechanism has been shown useless. Any claim about withdrawal or forgetting requires a dedicated labeled protocol.
 
+## Structured workflow strata
+
+The public datasets do not label typed developer-memory transitions. The separate
+structured replay therefore reports the product mechanism on its intended input
+contract, rather than presenting these rows as a public-benchmark result. Counts
+below are copied from `practical/study/TRIALS.md` and the checked-in
+`practical/workflows.jsonl`.
+
+| Stratum | Register | Matched control | What this isolates |
+|---|---:|---:|---|
+| `expired` | 6/6 exact, 0 contaminated | LastWrite 5/6, 1 contaminated | TTL removes temporary state |
+| `scope` | 6/6 exact, 0 contaminated | NoScope 1/6, 5 contaminated | Explicit scope prevents cross-project leakage |
+| `stale` | 3/3 exact, 0 contaminated | LastWrite 0/3, 3 contaminated | Stale values are removed after correction |
+| `correction` | 6/6 exact, 0 contaminated | Summary 4/6, 2 contaminated | Explicit correction supersedes prior value |
+| `one-shot` | 0/3 | LastWrite 3/3 | Requires repeated or explicit evidence |
+| `implicit-change` | 0/2 | LastWrite 2/2 | Lexical structured-input boundary |
+
+The last two rows are failure cases, not hidden wins. They show that the
+current register does not infer a durable preference from a single natural
+language statement or from an implicit paraphrased change. The claim supported
+by this replay is scoped state correctness under explicit events, with a
+measured lexical boundary. It is not a claim of universal retrieval
+superiority.
+
 # LoCoMo failure strata
 
 This is a failure-strata diagnostic over frozen retrieval traces. Strata are selector-visible proxies derived from question type and question wording. The public corpora do not annotate typed corrections, revocations, or habits, so these rows cannot establish performance on those semantics.

@@ -7,6 +7,7 @@ A developer has used Black twice. They switch to `ruff format` for this project.
 ## Project showcase
 
 - [Official project page](docs/index.html) with the interactive correction, expiry and withdrawal walkthrough.
+- [Animated browser demo](promo/interactive_demo.html) for a full-screen, no-network product walkthrough.
 - [Promotional video](promo/promo.mp4) · [Storyboard](promo/storyboard.md)
 - [Defense presentation](presentation/thesis_defense.pptx) · [Speaker notes](presentation/SPEAKER_NOTES.md)
 
@@ -15,6 +16,7 @@ Regenerate the local media artifacts when the evidence tables change:
 ```powershell
 python promo/build_video.py
 python presentation/generate_ppt.py
+python presentation/check_layout.py
 ```
 
 ## Try it locally
@@ -41,7 +43,7 @@ print(vm.recall("Which formatter should I use?").render_system_prefix())
 
 The [register](cognivm/correction_memory.py) groups events by entity, slot, modality and domain. Support counts distinct sessions. A correction can replace the current choice immediately. Recall filters by validity and lexical overlap. The state transition uses no model calls. The caller supplies the scope and a stable session ID. Free-form corrections, sarcasm and implicit exceptions may be missed.
 
-For a file-backed `CogniVM(db_path=...)`, the procedural event stream is persisted beside the database as `<db_path>.procedures.json`. Writes use a temporary file followed by replacement, startup replays the event order, and unlearning revokes matching procedural events before the snapshot is saved. The sidecar is intended for a single writer. Multi-process locking and crash-window recovery are not covered.
+For a file-backed `CogniVM(db_path=...)`, procedural events live in the same SQLite database as the cold ledger, in the `procedural_events` table. Disk databases enable WAL, `synchronous=FULL`, and a busy timeout. Startup replays committed rows, concurrent instances are covered by SQLite locking, and unlearning marks matching sources revoked. The existing ledger append path still commits its encrypted event before the procedure projection, so cross-table atomicity for a single `ingest()` call is not claimed.
 
 ## Evidence and reproduction
 
@@ -58,7 +60,7 @@ The fresh run writes a new directory containing public-study traces and a struct
 
 The [LongMemEval-S pilot](research/records/public-eval-held.json) found **no gain in evidence coverage over StemBM25**. Both found every annotated session in the first five on exactly the same 319 of 379 questions. The projection maps explicit correction cues to one shared slot. This is a weak approximation of a typed developer workflow. Retrieval leaves answer generation and adherence unmeasured.
 
-The [20 development fixtures](practical/results/rows.jsonl) helped tune lexical matching. The register with support threshold one returned the expected value or silence in 20 cases, versus 12 for last-write-wins. That baseline ignores expiry and returns every entity. Those choices favor the register. The original `*_tokens` fields count characters. The fixtures give no estimate of user pain frequency, weekly benefit or adoption.
+The [structured workflow replay](practical/study/TRIALS.md) reports Register `39/48` exact with `3/48` contaminated, versus LastWrite `35/48` and `10/48`. The [failure-strata diagnostic](practical/study/FAILURE_ANALYSIS.md) shows why the public corpora do not establish typed correction or revocation gains. These are fixed simulations and selector-visible proxies, not user research.
 
 <details>
 <summary>Historical check of LongMemEval-S label definitions</summary>
