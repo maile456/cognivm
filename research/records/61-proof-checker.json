@@ -1,0 +1,28 @@
+[
+  {
+    "command": [
+      "python",
+      "-m",
+      "pytest",
+      "-q",
+      "tests/test_check_proofs.py"
+    ],
+    "started": "2026-12-13T15:00:44+08:00",
+    "ended": "2026-12-13T15:00:46+08:00",
+    "code": 0,
+    "output": "......                                                                   [100%]\r\n6 passed in 0.99s\r\n"
+  },
+  {
+    "command": [
+      "python",
+      "-S",
+      "-m",
+      "memeval.check_proofs",
+      "memeval/results"
+    ],
+    "started": "2026-12-13T15:00:46+08:00",
+    "ended": "2026-12-13T15:00:47+08:00",
+    "code": 0,
+    "output": "{\"LoCoMo\": {\"capacity\": 12, \"dominated\": 286, \"joint\": 4, \"recoverable\": 30, \"success\": 1195}, \"LongMemEval\": {\"capacity\": 3, \"dominated\": 64, \"recoverable\": 7, \"success\": 396}, \"held\": {\"capacity\": 3, \"dominated\": 56, \"recoverable\": 5, \"success\": 315}}\r\n"
+  }
+]

@@ -237,3 +237,7 @@ python -m memeval.stress memeval/results。在 TurnBM25 前五之外选定同一
 ## 2026-12-13T14:59:36+08:00 · 60-fix-dev-replay
 
 从空目录复现发现历史 dev 脚本引用了后来新增的 StemBM25。固定第一版方法名单后，新生成的 91 行与提交的 dev-v0 逐字节相等。首次目录仅用于诊断。全流程将在独立新目录重跑。 [测试原始记录](research/records/60-fix-dev-replay.json)
+
+## 2026-12-13T15:00:47+08:00 · 61-proof-checker
+
+通过独立验证器检查全部 1997 份分布、406 条失败证明与可行反例。校验器不调用原求解器。首轮流程已在修正开发协议时主动止于稠密建库，保留故障目录。15:00:20 在 build/ae-full-02 开始第二轮。 [测试原始记录](research/records/61-proof-checker.json)
