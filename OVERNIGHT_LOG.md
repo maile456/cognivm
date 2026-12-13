@@ -301,3 +301,7 @@ Added the bilingual quick start, six reviewer challenges, English and Chinese ab
 ## 2026-12-14 · 作用域局部重放与临时覆盖
 
 将全库扫描改为按作用域维护长期获胜值和临时覆盖，按词项定位候选并复核可见值。修复编号复用、遗忘后源事件仍留在内存、读取改变版本、过期覆盖压制长期默认值。`python -m pytest -p no:cacheprovider -q tests/test_correction_memory.py tests/test_cognivm.py tests/test_public_eval.py` 实测 22 passed。`python -S -m examples.procedural_demo` 五次断言通过。独立重跑开发用例仍为 20/20，计时含对象构造，仅供回归。之前对写入和查询的常数或对数复杂度假设不成立，按槽位候选数、词项数、历史长度和临时覆盖条数记账。
+
+## 2026-12-14 · Independent bounded survivor check
+
+Compared the default register in `36ad974` with a direct selection from surviving events. [The report](practical/study/oracle.json) covers 18,521 histories, 77,553 unchanged or single-removal variants and 153,041 clock checks. Both active and recall matched the reference at every clock, including overlapping leases, duplicate assertions and reversals. This bound covers one slot with two values and two sessions, all words up to length three with TTL 0/1/4 and durable length four with tied clocks. `python -m pytest -p no:cacheprovider -q tests/test_procedure_oracle.py tests/test_correction_memory.py --basetemp .tmp/oracle-pytest-01` passed 14 tests. An independent `practical.oracle.replay` under build produced byte-identical output. `python -S -m practical.oracle` verifies the checked-in file without dependencies.

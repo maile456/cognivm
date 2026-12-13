@@ -1,0 +1,52 @@
+{
+  "clock_proof": "After the last arrival, all leases have started. Visibility is constant until a lease expires. The final arrival and every subsequent expiry represent every interval, including exact half-open boundaries.",
+  "coverage": "All words of lengths 0 through 3, created at position ms. Also all durable words of length 4 at a tied clock. Each word of length n has n+1 variants, unchanged or one event removed.",
+  "encoding": "IDs are zero-based positions. Letter codes use product(AB, xy, assert/correct, TTL 0/1/4 ms) with TTL varying fastest. TTL zero is durable.",
+  "limitations": "No claim for longer traces, other thresholds, multiple scopes, text extraction, persistence or generated answers.",
+  "observations": "Both active and slot recall match value, supporting sessions, source IDs, correction count, confirmation time and expiry at every clock.",
+  "panels": [
+    {
+      "alphabet": 24,
+      "clocks_checked": 1,
+      "histories": 1,
+      "length": 0,
+      "variants": 1
+    },
+    {
+      "alphabet": 24,
+      "clocks_checked": 80,
+      "histories": 24,
+      "length": 1,
+      "variants": 48
+    },
+    {
+      "alphabet": 24,
+      "clocks_checked": 3456,
+      "histories": 576,
+      "length": 2,
+      "variants": 1728
+    },
+    {
+      "alphabet": 24,
+      "clocks_checked": 129024,
+      "histories": 13824,
+      "length": 3,
+      "variants": 55296
+    },
+    {
+      "alphabet": 8,
+      "clocks_checked": 20480,
+      "histories": 4096,
+      "length": 4,
+      "variants": 20480
+    }
+  ],
+  "schema": "cognivm.survivors.v1",
+  "scope": "One tool slot, default support 2, contradiction 1, append order.",
+  "totals": {
+    "clocks_checked": 153041,
+    "histories": 18521,
+    "variants": 77553
+  },
+  "trace_sha256": "a4f6b5ba213a8c788f7be056b2573b264094c64456578708c26dcfee432cfe14"
+}
