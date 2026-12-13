@@ -21,7 +21,16 @@ def verify(folder):
     from research.paper import verify_tables
     from research.report import reconstruct, tabulate, validate
     from research.stress import describe, replay
+    from research.successor import summarize
     meta, rows = validate(folder)
+    resolved = [json.loads(x) for x in (folder / "resolved.jsonl").read_bytes().splitlines()]
+    expected = [r for r in rows if r["results"]["full"]["next"] is not None]
+    for r, record in zip(expected, resolved, strict=True):
+        if (identity(r) != identity(record) or r["budget"] != record["budget"] or
+                {k: v["next"] for k, v in r["results"].items()} !=
+                {k: v["next"] for k, v in record["results"].items()}):
+            raise ValueError("successor trace mismatch")
+    print(json.dumps(summarize(resolved)))
     table = tabulate(meta, rows)
     if table != (folder / "TABLES.md").read_text(encoding="utf-8"):
         raise ValueError("stale table")
@@ -45,6 +54,8 @@ def verify(folder):
         verify_tables(meta, rows)
     else:
         original, reference = validate(FROZEN)
+        if (folder / "resolved.jsonl").read_bytes() != (FROZEN / "resolved.jsonl").read_bytes():
+            raise ValueError("successor re-resolution mismatch")
         verify_tables(original, reference)
         if meta["sources"] != original["sources"]:
             raise ValueError("snapshot hash mismatch, check git and installed Go sources")

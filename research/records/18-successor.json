@@ -1,0 +1,29 @@
+[
+  {
+    "command": [
+      "python",
+      "-m",
+      "pytest",
+      "-q",
+      "tests/test_successor.py"
+    ],
+    "started": "2026-12-13T09:54:47+08:00",
+    "ended": "2026-12-13T09:54:53+08:00",
+    "code": 0,
+    "output": ".                                                                        [100%]\r\n1 passed in 0.51s\r\n"
+  },
+  {
+    "command": [
+      "python",
+      "-S",
+      "-X",
+      "utf8",
+      "reproduce.py",
+      "--verify"
+    ],
+    "started": "2026-12-13T09:54:53+08:00",
+    "ended": "2026-12-13T09:55:05+08:00",
+    "code": 0,
+    "output": "{\"transitions\": 20, \"cases\": 1080, \"totals\": {\"v1.5.0 L2\": {\"next\": 2226, \"resolved\": 2226, \"lost_edges\": 0}, \"FTS5 BM25\": {\"next\": 2782, \"resolved\": 2782, \"lost_edges\": 0}, \"TF-IDF\": {\"next\": 2632, \"resolved\": 2632, \"lost_edges\": 0}, \"Pair greedy\": {\"next\": 2943, \"resolved\": 2943, \"lost_edges\": 0}, \"HiGHS\": {\"next\": 3007, \"resolved\": 3007, \"lost_edges\": 0}, \"nominal\": {\"next\": 3031, \"resolved\": 3031, \"lost_edges\": 0}, \"single\": {\"next\": 3051, \"resolved\": 3051, \"lost_edges\": 0}, \"named\": {\"next\": 3007, \"resolved\": 3007, \"lost_edges\": 0}, \"enumerate\": {\"next\": 3007, \"resolved\": 3007, \"lost_edges\": 0}, \"full\": {\"next\": 3007, \"resolved\": 3007, \"lost_edges\": 0}}}\r\n{\"rows\": 1611, \"curve\": {\"groups\": 537, \"faster\": 531, \"single_median_ms\": 5.3473, \"batch_median_ms\": 1.9831}, \"stress\": {\"n\": 1611, \"invariant\": 1611, \"one_domain\": 207, \"multi\": 1404, \"double_below\": 1399, \"production_below\": 402, \"next_cases\": 1080, \"next_below\": 365, \"next_beats_nominal\": 33, \"next_loses_nominal\": 57, \"max_tokens\": 9775, \"max_bytes\": 32527}}\r\nMatched paper and both README tables to 1611 queries\r\n"
+  }
+]

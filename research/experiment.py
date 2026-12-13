@@ -71,7 +71,8 @@ def main(target):
     count = 0
     path = target / "raw.jsonl"
     with path.open("w", encoding="utf-8", newline="\n") as out:
-        for snapshot in snapshots():
+        corpus = list(snapshots())
+        for snapshot in corpus:
             source = snapshot["source"]
             meta["sources"][source] = {k: snapshot[k] for k in ("changes", "external", "raw_sha256")}
             for seed, block, goals in tasks(snapshot):
@@ -93,6 +94,8 @@ def main(target):
     meta.update(complete=datetime.now().astimezone().isoformat(), count=count,
                 sha256=sha(path.read_bytes()))
     (target / "manifest.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
+    from .successor import save
+    save(target, (list(map(json.loads, path.read_bytes().splitlines()))), meta, corpus)
 
 
 if __name__ == "__main__":

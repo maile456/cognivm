@@ -65,3 +65,7 @@ python -m research.finite --run --defs 2 --complete 已验证两定义七测试�
 ## 2026-12-13T09:51:59+08:00 · 17-offline-audit
 
 06:47:20 前可计 1:40:50。用户转达重启后 09:46:56 起继续，实际分片时间另核算。接续 1732 个已核验分片，启动 4+5 与 5+4 两组。首次关闭第三方包的回放因载入 tiktoken 报 ModuleNotFoundError，已将其导入移至真实评测路径。现可仅用标准库核验日志、论文与两份 README。 [测试原始记录](research/records/17-offline-audit.json)
+
+## 2026-12-13T09:55:05+08:00 · 18-successor
+
+执行 python -m research.successor research/results，重新解析 20 次相邻版本变动。1080 个有后继的案例中，十种方法按文件存留的调用边均在后继快照复核通过。新增跨文件绑定变更反例。 [测试原始记录](research/records/18-successor.json)
