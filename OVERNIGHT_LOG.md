@@ -181,3 +181,7 @@ python -m memeval.answers memeval/results 真实 CPU 运行 MiniLM 与 DistilBER
 ## 2026-12-13T14:23:14+08:00 · 46-dialogue-dependence
 
 LoCoMo 按 10 段对话整体交换进行 1024 种穷举。逐题平均差 +0.458 个百分点，双侧 p=0.625，移除最后一段对话后净增益归零。对话等权平均差 +0.512 个百分点，p=0.4375。两种检验均依赖组间交换假设，仅作探索。 [测试原始记录](research/records/46-dialogue-dependence.json)
+
+## 2026-12-13T14:24:46+08:00 · 47-switch-boundary
+
+将同一分布的稳定性判定细化为精确切换边界，输出归一化凹函数混合比例、线性截断点、发生跨界的会话对、边界能否达到。100 组随机小例对照直接有理数评分，另对平局和端点做显式断言。冻结排名未改。 [测试原始记录](research/records/47-switch-boundary.json)
