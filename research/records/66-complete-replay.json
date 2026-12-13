@@ -1,0 +1,66 @@
+[
+  {
+    "command": [
+      "python",
+      "-m",
+      "pytest",
+      "-q"
+    ],
+    "started": "2026-12-13T15:59:45+08:00",
+    "ended": "2026-12-13T15:59:55+08:00",
+    "code": 0,
+    "output": "........................................................................ [ 69%]\r\n...............................                                          [100%]\r\n103 passed in 9.37s\r\n"
+  },
+  {
+    "command": [
+      "go",
+      "-C",
+      "gateway",
+      "test",
+      "-count=1",
+      "-v",
+      "./..."
+    ],
+    "started": "2026-12-13T15:59:55+08:00",
+    "ended": "2026-12-13T16:00:00+08:00",
+    "code": 0,
+    "output": "?   \tgithub.com/maile456/cognivm/gateway/cmd/ablation\t[no test files]\n?   \tgithub.com/maile456/cognivm/gateway/cmd/bench\t[no test files]\n?   \tgithub.com/maile456/cognivm/gateway/cmd/cognivm-gateway\t[no test files]\n?   \tgithub.com/maile456/cognivm/gateway/cmd/deveval\t[no test files]\n=== RUN   TestPredictiveCodingSurpriseGatedWrite\n    cognitive_paradigm_test.go:44: Predictive Coding verified: suppressed=5/6 redundant writes, novel surprise=0.98\n--- PASS: TestPredictiveCodingSurpriseGatedWrite (0.00s)\n=== RUN   TestCrossDomainMetaSchemaZeroShotTransfer\n--- PASS: TestCrossDomainMetaSchemaZeroShotTransfer (0.00s)\n=== RUN   TestReconsolidationImplicitFeedbackAndContextSplitting\n--- PASS: TestReconsolidationImplicitFeedbackAndContextSplitting (0.00s)\n=== RUN   TestExecutableCognitiveConstraintSolver\n--- PASS: TestExecutableCognitiveConstraintSolver (0.00s)\n=== RUN   TestImportExportAndS4Gate\n--- PASS: TestImportExportAndS4Gate (0.00s)\n=== RUN   TestTimelineSupersedeAndRollback\n--- PASS: TestTimelineSupersedeAndRollback (0.00s)\n=== RUN   TestGraphConsolidateAndPlaygroundChat\n--- PASS: TestGraphConsolidateAndPlaygroundChat (0.00s)\n=== RUN   TestPIIVaultBoundedLRUEviction\n--- PASS: TestPIIVaultBoundedLRUEviction (0.10s)\n=== RUN   TestWALSnapshotCompactionPreservesActiveState\n--- PASS: TestWALSnapshotCompactionPreservesActiveState (0.02s)\n=== RUN   TestProxySkipsCodeNoiseWhileStillMaskingSecrets\n2026/12/13 16:00:00 🛡️ 挡枪成功！[/chat/completions] 拦截 2 项密钥/PII -> ☁️ cloud_llm (1ms) -> ✅ 本地已还原 | 今日已拦截 2 次外泄 · 累计省下 0 Tokens\n--- PASS: TestProxySkipsCodeNoiseWhileStillMaskingSecrets (0.01s)\n=== RUN   TestConfidentialWatchlistMaskingRoundTripAndWAL\n--- PASS: TestConfidentialWatchlistMaskingRoundTripAndWAL (0.01s)\n=== RUN   TestMemoryLinterDetectsIssuesAndAutoFix\n    memory_linter_test.go:46: Memory Linter Auto-Fix verified: score 72 -> 88 (locked=1, merged=1)\n--- PASS: TestMemoryLinterDetectsIssuesAndAutoFix (0.00s)\n=== RUN   TestMemoryRegressionAssertionsSuite\n--- PASS: TestMemoryRegressionAssertionsSuite (0.00s)\n=== RUN   TestOpenAIChatCompletionsGzipAndMultilinePEMJSONSafety\n2026/12/13 16:00:00 🛡️ 挡枪成功！[/chat/completions] 拦截 1 项密钥/PII -> ☁️ cloud_llm (1ms) -> ✅ 本地已还原 | 今日已拦截 1 次外泄 · 累计省下 0 Tokens\n--- PASS: TestOpenAIChatCompletionsGzipAndMultilinePEMJSONSafety (0.00s)\n=== RUN   TestCodexOpenAIResponsesProtocolAndSSECrossChunk\n2026/12/13 16:00:00 🛡️ 挡枪成功！[/responses] 拦截 3 项密钥/PII -> ☁️ cloud_llm (0ms) -> ✅ 本地已还原 | 今日已拦截 3 次外泄 · 累计省下 114 Tokens\n--- PASS: TestCodexOpenAIResponsesProtocolAndSSECrossChunk (0.00s)\n=== RUN   TestClaudeCodeAnthropicMessagesProtocolHeadersAndGzipSSE\n2026/12/13 16:00:00 🛡️ 挡枪成功！[/messages] 拦截 2 项密钥/PII -> ☁️ cloud_llm (0ms) -> ✅ 本地已还原 | 今日已拦截 2 次外泄 · 累计省下 85 Tokens\n--- PASS: TestClaudeCodeAnthropicMessagesProtocolHeadersAndGzipSSE (0.00s)\n=== RUN   TestOfflineAuditZeroBytesOutboundAndDiffProof\n2026/12/13 16:00:00 🔍 MASK DIFF [/chat/completions] (1 item(s)): <SECRET_1> <- sk-p...def\n2026/12/13 16:00:00 🧪 OFFLINE-AUDIT [/chat/completions] 0 bytes sent (would dial: http://127.0.0.1:61555/chat/completions) | masked=1 | level=S0\n--- PASS: TestOfflineAuditZeroBytesOutboundAndDiffProof (0.00s)\n=== RUN   TestOpenAIProxyNonBypassablePrivacyAndInjection\n2026/12/13 16:00:00 ✅ PASSED   [/chat/completions S4] -> ☁️ cloud_llm (0ms) | 今日已拦截 0 次外泄 · 累计省下 35 Tokens\n2026/12/13 16:00:00 ✅ PASSED   [/chat/completions S0] -> ☁️ cloud_llm (0ms) | 今日已拦截 0 次外泄 · 累计省下 155 Tokens\n--- PASS: TestOpenAIProxyNonBypassablePrivacyAndInjection (0.00s)\n=== RUN   TestBidirectionalLocalPIITokenizationAndDetokenization\n2026/12/13 16:00:00 🛡️ 挡枪成功！[/chat/completions] 拦截 2 项密钥/PII -> ☁️ cloud_llm (0ms) -> ✅ 本地已还原 | 今日已拦截 2 次外泄 · 累计省下 85 Tokens\n--- PASS: TestBidirectionalLocalPIITokenizationAndDetokenization (0.00s)\n=== RUN   TestS2TTLExpirationEvenInPrivateSolo\n--- PASS: TestS2TTLExpirationEvenInPrivateSolo (0.00s)\n=== RUN   TestSSECrossChunkDetokenization\n--- PASS: TestSSECrossChunkDetokenization (0.00s)\n=== RUN   TestMultimodalAndToolCallsPIIMaskingAndPreservation\n2026/12/13 16:00:00 🛡️ 挡枪成功！[/chat/completions] 拦截 2 项密钥/PII -> ☁️ cloud_llm (0ms) -> ✅ 本地已还原 | 今日已拦截 2 次外泄 · 累计省下 85 Tokens\n--- PASS: TestMultimodalAndToolCallsPIIMaskingAndPreservation (0.00s)\n=== RUN   TestHybridLocalCloudPhysicalHijackForS4\n2026/12/13 16:00:00 🔒 HIJACKED [/chat/completions S4] -> 🏠 local_private_llm (0ms, 0 bytes to cloud) | 今日已拦截 1 次外泄 · 累计省下 0 Tokens\n--- PASS: TestHybridLocalCloudPhysicalHijackForS4 (0.00s)\n=== RUN   TestSSRFMetadataBlocked\n--- PASS: TestSSRFMetadataBlocked (0.00s)\n=== RUN   TestUnlearningPurgesExactFactsAndPIIVault\n--- PASS: TestUnlearningPurgesExactFactsAndPIIVault (0.00s)\n=== RUN   TestWALPersistenceAndRestartRecovery\n--- PASS: TestWALPersistenceAndRestartRecovery (0.01s)\n=== RUN   TestDevSecretsMaskingAndDevSafeAllowlist\n--- PASS: TestDevSecretsMaskingAndDevSafeAllowlist (0.00s)\n=== RUN   TestNonPersonalDiscourseZeroFalsePositive\n--- PASS: TestNonPersonalDiscourseZeroFalsePositive (0.00s)\n=== RUN   TestWriteTimeBeliefSuperseding\n--- PASS: TestWriteTimeBeliefSuperseding (0.00s)\n=== RUN   TestBucketedSemanticPseudonymizationAndRoundTrip\n--- PASS: TestBucketedSemanticPseudonymizationAndRoundTrip (0.00s)\n=== RUN   TestBidirectionalMarkdownVaultSyncAndS4Block\n--- PASS: TestBidirectionalMarkdownVaultSyncAndS4Block (0.05s)\n=== RUN   TestBM25SearchAndLocalOnlyDreaming\n--- PASS: TestBM25SearchAndLocalOnlyDreaming (0.00s)\n=== RUN   TestMistakeImmunityAndMemoryBlame\n--- PASS: TestMistakeImmunityAndMemoryBlame (0.00s)\n=== RUN   TestCapabilitySandboxAndEphemeralLease\n--- PASS: TestCapabilitySandboxAndEphemeralLease (0.00s)\n=== RUN   TestCanaryHoneyTokenRoundTripAndLeakDetection\n--- PASS: TestCanaryHoneyTokenRoundTripAndLeakDetection (0.00s)\n=== RUN   TestE2EEZeroKnowledgeSyncAndPointInTimeSnapshot\n--- PASS: TestE2EEZeroKnowledgeSyncAndPointInTimeSnapshot (0.05s)\n=== RUN   TestFullStateWALPersistenceAcrossRestart\n--- PASS: TestFullStateWALPersistenceAcrossRestart (0.02s)\n=== RUN   TestProxyLiveCapabilityCanaryAndImmunityCapture\n2026/12/13 16:00:00 🛡️ 挡枪成功！[/chat/completions] 拦截 1 项密钥/PII -> ☁️ cloud_llm (0ms) -> ✅ 本地已还原 | 今日已拦截 1 次外泄 · 累计省下 715 Tokens\n--- PASS: TestProxyLiveCapabilityCanaryAndImmunityCapture (0.00s)\n=== RUN   TestHybridRRFVectorAndTwoHopGraphRecall\n--- PASS: TestHybridRRFVectorAndTwoHopGraphRecall (0.00s)\n=== RUN   TestChatGPTAndClaudeConversationsJSONImport\n--- PASS: TestChatGPTAndClaudeConversationsJSONImport (0.00s)\n=== RUN   TestZeroLexicalOverlapAndIsolation\n--- PASS: TestZeroLexicalOverlapAndIsolation (0.00s)\n=== RUN   TestPromptInjectionAndZeroRippleUnlearning\n--- PASS: TestPromptInjectionAndZeroRippleUnlearning (0.00s)\n=== RUN   TestMultiTenantConcurrentSafety\n--- PASS: TestMultiTenantConcurrentSafety (0.04s)\n=== RUN   TestInspectorCRUDAndSnapshot\n--- PASS: TestInspectorCRUDAndSnapshot (0.00s)\n=== RUN   TestXiaohongS4BlockAndAntiSocialDeathGate\n--- PASS: TestXiaohongS4BlockAndAntiSocialDeathGate (0.00s)\nPASS\nok  \tgithub.com/maile456/cognivm/gateway/internal/cognivm\t2.935s\n"
+  },
+  {
+    "command": [
+      "python",
+      "-S",
+      "reproduce.py",
+      "--audit",
+      "build/ae-full-02"
+    ],
+    "started": "2026-12-13T16:00:00+08:00",
+    "ended": "2026-12-13T16:00:07+08:00",
+    "code": 0,
+    "output": "{\"boundaries.jsonl\": 1997, \"ceilings.jsonl\": 406, \"certificates.jsonl\": 1997, \"continuous.jsonl\": 15, \"dense.jsonl\": 470, \"dev-grid.jsonl\": 91, \"dev-v0.jsonl\": 91, \"distilbert.jsonl\": 470, \"locomo.jsonl\": 1986, \"locomo_dense.jsonl\": 1527, \"main.jsonl\": 470, \"minilm.jsonl\": 470, \"sensitivity.jsonl\": 1997, \"stress.jsonl\": 470, \"windows.jsonl\": 96}\r\nVerified D:\\Memory\\build\\ae-full-02\\TABLES.md 2026-12-13T16:00:07+08:00\r\n"
+  },
+  {
+    "command": [
+      "python",
+      "-S",
+      "reproduce.py",
+      "--verify"
+    ],
+    "started": "2026-12-13T16:00:07+08:00",
+    "ended": "2026-12-13T16:00:14+08:00",
+    "code": 0,
+    "output": "{\"boundaries.jsonl\": 1997, \"ceilings.jsonl\": 406, \"certificates.jsonl\": 1997, \"continuous.jsonl\": 15, \"dense.jsonl\": 470, \"dev-grid.jsonl\": 91, \"dev-v0.jsonl\": 91, \"distilbert.jsonl\": 470, \"locomo.jsonl\": 1986, \"locomo_dense.jsonl\": 1527, \"main.jsonl\": 470, \"minilm.jsonl\": 470, \"sensitivity.jsonl\": 1997, \"stress.jsonl\": 470, \"windows.jsonl\": 96}\r\nVerified D:\\Memory\\memeval\\results\\TABLES.md 2026-12-13T16:00:14+08:00\r\n"
+  },
+  {
+    "command": [
+      "python",
+      "-S",
+      "-m",
+      "memeval.publish"
+    ],
+    "started": "2026-12-13T16:00:14+08:00",
+    "ended": "2026-12-13T16:00:14+08:00",
+    "code": 0,
+    "output": "Checked README.md\r\nChecked README.zh-CN.md\r\n"
+  }
+]

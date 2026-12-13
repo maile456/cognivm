@@ -257,3 +257,7 @@ python -m memeval.stress memeval/results。在 TurnBM25 前五之外选定同一
 ## 2026-12-13T15:20:55+08:00 · 65-enumeration
 
 使用相同分词器和独立的逐条原文组合穷举法核对 22,419 和 42,348 个题目会话对，所有分布完全吻合。早先用 JSONL 读取单个 JSON 格式的分层名单记录时报错，已按单一 JSON 对象重新读取。 [测试原始记录](research/records/65-enumeration.json)
+
+## 2026-12-13T16:00:14+08:00 · 66-complete-replay
+
+阶段 4 完成。python -X utf8 reproduce.py --output build/ae-full-02 于北京时间 15:00:20 开始，15:59:07 入口成功结束。17 个子命令状态全为零，15 份新日志除时钟外逐字段和归档相等。第二次生成的表格仅 9 行计时不同。保留 [命令输出](research/records/ae-replay-commands.jsonl)、[二次表格](research/records/ae-replay-TABLES.md) 与 [二次哈希](research/records/ae-replay-sha256.json)。 [测试原始记录](research/records/66-complete-replay.json)
