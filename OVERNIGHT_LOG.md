@@ -213,3 +213,7 @@ python -S -m memeval.ceilings memeval/results。对每个错误用固定分布�
 ## 2026-12-13T14:46:01+08:00 · 54-joint-ceilings
 
 对四条未决题使用两个约束的正有理组合排除共同可行性，显式处理平局。仅这四条派生记录发生变化。LoCoMo 的 332 条遗漏均已分类，逐题允许读金标选函数最多挽回 30 题。 [测试原始记录](research/records/54-joint-ceilings.json)
+
+## 2026-12-13T14:51:43+08:00 · 55-full-history-panel
+
+python -m memeval.windows memeval/results 分层 96 题完整扫描结束，核对 34074 个窗口、12307905 个未填充 WordPiece 位置（含问题和特殊符）。整段、StemBM25 和 Witness 的 EM 分别 17、20、20。第二阶段完成，文中将与官方生成式评测明确区分。 [测试原始记录](research/records/55-full-history-panel.json)

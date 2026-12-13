@@ -1,0 +1,31 @@
+[
+  {
+    "command": [
+      "python",
+      "-m",
+      "pytest",
+      "-q",
+      "tests/test_windows.py",
+      "tests/test_answers.py",
+      "tests/test_reader.py"
+    ],
+    "started": "2026-12-13T14:51:41+08:00",
+    "ended": "2026-12-13T14:51:42+08:00",
+    "code": 0,
+    "output": ".......                                                                  [100%]\r\n7 passed in 0.15s\r\n"
+  },
+  {
+    "command": [
+      "python",
+      "-S",
+      "-m",
+      "memeval.windows",
+      "memeval/results",
+      "--verify"
+    ],
+    "started": "2026-12-13T14:51:42+08:00",
+    "ended": "2026-12-13T14:51:43+08:00",
+    "code": 0,
+    "output": "{\"Full\": {\"f1\": 0.21855863849226512, \"exact\": 17, \"windows\": 34074, \"tokens\": 12307905}, \"Summary\": {\"f1\": 0.23476274168415895, \"exact\": 18, \"windows\": 4138, \"tokens\": 1511788}, \"BM25\": {\"f1\": 0.25873928592041817, \"exact\": 20, \"windows\": 4329, \"tokens\": 1582694}, \"StemBM25\": {\"f1\": 0.26243408649021877, \"exact\": 20, \"windows\": 4341, \"tokens\": 1589348}, \"MiniLM\": {\"f1\": 0.25732870622282183, \"exact\": 20, \"windows\": 4225, \"tokens\": 1542875}, \"Witness\": {\"f1\": 0.26816325315688544, \"exact\": 20, \"windows\": 4431, \"tokens\": 1623252}}\r\n"
+  }
+]
