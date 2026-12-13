@@ -1,6 +1,6 @@
 """Low-cost procedural memory driven by explicit user corrections.
 
-The register keeps an append-only local event stream and a compact summary for
+The register keeps an revocable local event stream and a compact summary for
 each (entity, slot, modality, domain) scope. Repeated observations from one
 session are idempotent. Explicit corrections supersede the previous winner
 inside the same scope while preserving the audit trail.
@@ -8,10 +8,10 @@ inside the same scope while preserving the audit trail.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 import re
 import time
-from typing import Iterable
+from collections import defaultdict
 
 from .types import Modality
 
@@ -56,157 +56,186 @@ def _valid_text(value: str, name: str) -> None:
         raise ValueError(f"{name} must be a nonempty string")
 
 
-class CorrectionRegister:
-    """Deterministic correction state machine with a lexical query index."""
+Scope = tuple[str, str, Modality, str]
 
-    def __init__(self, *, support_threshold: int = 2,
-                 contradiction_threshold: int = 1) -> None:
-        if type(support_threshold) is not int or support_threshold < 1:
-            raise ValueError("support_threshold must be positive")
-        if type(contradiction_threshold) is not int or contradiction_threshold < 1:
-            raise ValueError("contradiction_threshold must be positive")
+
+@dataclass(slots=True)
+class _Slot:
+    history: dict[str, CorrectionEvent] = field(default_factory=dict)
+    durable: dict[str, ProcedureRecord] = field(default_factory=dict)
+    overrides: list[CorrectionEvent] = field(default_factory=list)
+    winner: ProcedureRecord | None = None
+    terms: set[str] = field(default_factory=set)
+
+
+class CorrectionRegister:
+    """One decision per scoped slot, in append order. Time controls leases only.
+
+    Ordinary observations count once per session and value. Corrections are
+    actions, so two distinct corrections in one session still take effect.
+    A temporary override is never evidence for or against the durable policy.
+    """
+
+    def __init__(self, *, support_threshold: int = 2, contradiction_threshold: int = 1):
+        for n in (support_threshold, contradiction_threshold):
+            if type(n) is not int or n < 1:
+                raise ValueError('thresholds must be positive integers')
         self.support_threshold = support_threshold
         self.contradiction_threshold = contradiction_threshold
-        self._events: list[CorrectionEvent] = []
-        self._records: dict[tuple[str, str, Modality, str, str], ProcedureRecord] = {}
-        self._slot_events: dict[tuple[str, str, Modality, str], list[CorrectionEvent]] = {}
-        self._version: dict[tuple[str, str, Modality, str], int] = {}
+        self._events: dict[str, CorrectionEvent] = {}
+        self._slots: dict[Scope, _Slot] = {}
+        self._version: dict[Scope, int] = {}
+        self._postings = defaultdict(set)
+        self._next = 0
 
     @staticmethod
-    def _scope(entity_id: str, slot: str, modality: Modality, domain: str):
-        _valid_text(entity_id, "entity_id")
-        _valid_text(slot, "slot")
-        _valid_text(domain, "domain")
+    def _scope(entity_id, slot, modality, domain) -> Scope:
+        for text, name in ((entity_id, 'entity_id'), (slot, 'slot'), (domain, 'domain')):
+            _valid_text(text, name)
         if not isinstance(modality, Modality):
-            raise ValueError("modality must be a Modality")
+            raise ValueError('modality must be a Modality')
         return entity_id, slot, modality, domain
 
-    def _rebuild(self, scope) -> None:
-        entity_id, slot, modality, domain = scope
-        prefix = scope + ("",)
-        keys = [key for key in self._records if key[:4] == scope]
-        for key in keys:
-            del self._records[key]
-        events = self._slot_events.get(scope, [])
-        for event in events:
-            key = scope + (event.value,)
-            record = self._records.setdefault(
-                key,
-                ProcedureRecord(slot, event.value, entity_id, modality, domain),
-            )
-            if event.session_id in record.support_sessions and event.kind == "assert":
-                continue
-            record.support_sessions.add(event.session_id)
-            record.source_event_ids.append(event.event_id)
-            record.last_confirmed_ms = max(record.last_confirmed_ms, event.created_at_ms)
-            record.expires_at_ms = event.expires_at_ms
-            if event.kind == "correct":
-                record.correction_count += 1
-                record.contradiction_count = 0
-                for other_key, other in self._records.items():
-                    if other_key[:4] == scope and other.value != event.value:
-                        other.contradiction_count += 1
-        self._recompute(scope)
+    @staticmethod
+    def _copy(r):
+        # Snapshots returned to callers cannot mutate the live index.
+        return replace(r, support_sessions=r.support_sessions.copy(),
+                       source_event_ids=r.source_event_ids.copy())
 
-    def _recompute(self, scope, now_ms: int | None = None) -> None:
-        now_ms = int(time.time() * 1000) if now_ms is None else now_ms
-        candidates = [r for key, r in self._records.items() if key[:4] == scope]
-        for record in candidates:
-            if record.expires_at_ms and now_ms >= record.expires_at_ms:
-                record.status = "expired"
-            elif record.contradiction_count >= self.contradiction_threshold:
-                record.status = "superseded"
-            elif record.correction_count or len(record.support_sessions) >= self.support_threshold:
-                record.status = "active"
+    @staticmethod
+    def _overlay(e):
+        return ProcedureRecord(e.slot, e.value, e.entity_id, e.modality, e.domain,
+                               {e.session_id}, int(e.kind == 'correct'), 0,
+                               e.created_at_ms, e.expires_at_ms, 'active', [e.event_id])
+
+    def _apply(self, state, e):
+        state.history[e.event_id] = e
+        if e.temporary:
+            state.overrides.append(e)
+            return self._overlay(e)
+        r = state.durable.setdefault(e.value, ProcedureRecord(
+            e.slot, e.value, e.entity_id, e.modality, e.domain))
+        if e.kind == 'assert' and e.session_id in r.support_sessions:
+            return r
+        r.support_sessions.add(e.session_id)
+        r.source_event_ids.append(e.event_id)
+        r.last_confirmed_ms = e.created_at_ms
+        if e.kind == 'correct':
+            r.correction_count += 1
+            r.contradiction_count = 0
+            for other in state.durable.values():
+                if other is not r:
+                    other.contradiction_count += 1
+        # Ordered by insertion for equal support and timestamp. Reassigning
+        # the key moves this occurrence to the end without touching duplicates.
+        del state.durable[e.value]
+        state.durable[e.value] = r
+        best = None
+        best_score = None
+        for candidate in state.durable.values():
+            if candidate.contradiction_count >= self.contradiction_threshold:
+                candidate.status = 'superseded'
+            elif not candidate.correction_count and len(candidate.support_sessions) < self.support_threshold:
+                candidate.status = 'tentative'
             else:
-                record.status = "tentative"
-        active = [r for r in candidates if r.status == "active"]
-        if active:
-            winner = max(
-                active,
-                key=lambda r: (
-                    r.correction_count,
-                    len(r.support_sessions),
-                    r.last_confirmed_ms,
-                    r.value,
-                ),
-            )
-            for record in active:
-                if record is not winner:
-                    record.status = "superseded"
+                candidate.status = 'superseded'
+                score = (candidate.correction_count, len(candidate.support_sessions), candidate.last_confirmed_ms)
+                if best is None or score >= best_score:
+                    best, best_score = candidate, score
+        if best is not None:
+            best.status = 'active'
+        state.winner = best
+        return r
+
+    def _index(self, scope, old_terms):
+        state = self._slots.get(scope)
+        entity, slot, modality, domain = scope
+        terms = state.terms if state else set()
+        for t in old_terms - terms:
+            key = entity, modality, domain, t
+            self._postings[key].remove(scope)
+            if not self._postings[key]:
+                del self._postings[key]
+        for t in terms - old_terms:
+            self._postings[entity, modality, domain, t].add(scope)
         self._version[scope] = self._version.get(scope, 0) + 1
 
+    @staticmethod
+    def validate(*, session_id, value, temporary, ttl_ms, correction):
+        _valid_text(session_id, 'session_id')
+        _valid_text(value, 'value')
+        if type(temporary) is not bool or type(correction) is not bool:
+            raise ValueError('temporary and correction must be boolean')
+        if type(ttl_ms) is not int or ttl_ms < 0 or temporary != (ttl_ms > 0):
+            raise ValueError('temporary events require a positive ttl_ms, durable events require zero')
+
     def observe(self, *, session_id: str, slot: str, value: str,
-                entity_id: str = "user:self",
-                modality: Modality = Modality.REAL,
-                domain: str = "general",
-                correction: bool = False,
-                temporary: bool = False,
-                ttl_ms: int = 0,
-                event_id: str | None = None,
+                entity_id: str = 'user:self', modality: Modality = Modality.REAL,
+                domain: str = 'general', correction: bool = False,
+                temporary: bool = False, ttl_ms: int = 0, event_id: str | None = None,
                 created_at_ms: int | None = None) -> ProcedureRecord:
-        _valid_text(session_id, "session_id")
-        _valid_text(value, "value")
+        self.validate(session_id=session_id, value=value, temporary=temporary,
+                      ttl_ms=ttl_ms, correction=correction)
         scope = self._scope(entity_id, slot, modality, domain)
-        if type(ttl_ms) is not int or ttl_ms < 0:
-            raise ValueError("ttl_ms must be nonnegative")
-        now_ms = int(time.time() * 1000) if created_at_ms is None else created_at_ms
-        expires = now_ms + ttl_ms if temporary and ttl_ms else 0
-        event = CorrectionEvent(
-            event_id=event_id or f"corr_{len(self._events):08d}",
-            session_id=session_id,
-            entity_id=entity_id,
-            slot=slot,
-            value=value,
-            modality=modality,
-            domain=domain,
-            kind="correct" if correction else "assert",
-            temporary=temporary,
-            expires_at_ms=expires,
-            created_at_ms=now_ms,
-        )
-        self._events.append(event)
-        self._slot_events.setdefault(scope, []).append(event)
-        self._rebuild(scope)
-        return self._records[scope + (value,)]
+        now = time.time_ns() // 1_000_000 if created_at_ms is None else created_at_ms
+        if type(now) is not int or now < 0:
+            raise ValueError('invalid event time')
+        if event_id is None:
+            while event_id is None or event_id in self._events:
+                event_id = f'corr_{self._next:08d}'
+                self._next += 1
+        _valid_text(event_id, 'event_id')
+        if event_id in self._events:
+            raise ValueError('duplicate event_id')
+        e = CorrectionEvent(event_id, session_id, entity_id, slot, value, modality,
+                            domain, 'correct' if correction else 'assert', temporary,
+                            now + ttl_ms if temporary else 0, now)
+        self._events[event_id] = e
+        state = self._slots.setdefault(scope, _Slot())
+        record = self._apply(state, e)
+        old = state.terms
+        state.terms = old | self._tokens(slot + ' ' + value)
+        self._index(scope, old)
+        return self._copy(record)
 
     def revoke(self, event_id: str) -> bool:
-        before = len(self._events)
-        removed = [event for event in self._events if event.event_id == event_id]
-        if not removed:
+        e = self._events.pop(event_id, None)
+        if e is None:
             return False
-        self._events = [event for event in self._events if event.event_id != event_id]
-        scope = self._scope(
-            removed[0].entity_id, removed[0].slot,
-            removed[0].modality, removed[0].domain,
-        )
-        self._slot_events[scope] = [
-            event for event in self._slot_events[scope]
-            if event.event_id != event_id
-        ]
-        self._rebuild(scope)
-        return len(self._events) != before
+        scope = e.entity_id, e.slot, e.modality, e.domain
+        old = self._slots.pop(scope)
+        del old.history[event_id]
+        if old.history:
+            state = self._slots[scope] = _Slot()
+            for other in old.history.values():
+                self._apply(state, other)
+                state.terms.update(self._tokens(other.slot + ' ' + other.value))
+        self._index(scope, old.terms)
+        return True
 
-    def forget_slot(self, slot: str, *, entity_id: str = "user:self",
-                    modality: Modality = Modality.REAL,
-                    domain: str = "general") -> int:
+    def forget_slot(self, slot: str, *, entity_id: str = 'user:self',
+                    modality: Modality = Modality.REAL, domain: str = 'general') -> int:
         scope = self._scope(entity_id, slot, modality, domain)
-        removed = len(self._slot_events.pop(scope, []))
-        self._rebuild(scope)
-        self._version.pop(scope, None)
-        return removed
+        state = self._slots.pop(scope, None)
+        if state is None:
+            return 0
+        for key in state.history:
+            del self._events[key]
+        self._index(scope, state.terms)
+        return len(state.history)
 
-    def active(self, *, entity_id: str = "user:self",
-               modality: Modality = Modality.REAL,
-               domain: str = "general", now_ms: int | None = None) -> list[ProcedureRecord]:
-        now_ms = int(time.time() * 1000) if now_ms is None else now_ms
-        scopes = [scope for scope in self._slot_events if
-                  scope[0] == entity_id and scope[2] == modality and scope[3] == domain]
-        for scope in scopes:
-            self._recompute(scope, now_ms)
-        return [r for key, r in self._records.items()
-                if key[0] == entity_id and key[2] == modality and key[3] == domain
-                and r.active]
+    def _visible(self, state, now):
+        for e in reversed(state.overrides):
+            if e.created_at_ms <= now < e.expires_at_ms:
+                return self._overlay(e)
+        return state.winner
+
+    def active(self, *, entity_id: str = 'user:self', modality: Modality = Modality.REAL,
+               domain: str = 'general', now_ms: int | None = None) -> list[ProcedureRecord]:
+        now = time.time_ns() // 1_000_000 if now_ms is None else now_ms
+        return [self._copy(r) for (entity, slot, mode, group), state in sorted(self._slots.items())
+                if (entity, mode, group) == (entity_id, modality, domain)
+                and (r := self._visible(state, now)) is not None]
 
     @staticmethod
     def _tokens(text: str) -> set[str]:
@@ -236,21 +265,25 @@ class CorrectionRegister:
         if type(limit) is not int or limit < 0:
             raise ValueError("limit must be nonnegative")
         cues = self._tokens(query)
-        candidates = self.active(
-            entity_id=entity_id, modality=modality, domain=domain, now_ms=now_ms,
-        )
+        now = time.time_ns() // 1_000_000 if now_ms is None else now_ms
+        scopes = set()
+        for cue in cues:
+            scopes.update(self._postings.get((entity_id, modality, domain, cue), ()))
         scored = []
-        for record in candidates:
-            overlap = len(cues & self._tokens(record.slot + " " + record.value))
+        for scope in scopes:
+            r = self._visible(self._slots[scope], now)
+            if r is None:
+                continue
+            # Historical postings are only candidates. Recheck the visible value.
+            overlap = len(cues & self._tokens(r.slot + ' ' + r.value))
             if overlap:
-                scored.append((overlap, record.correction_count,
-                               record.last_confirmed_ms, record))
-        scored.sort(key=lambda row: row[:3], reverse=True)
-        return [row[3] for row in scored[:limit]]
+                scored.append((-overlap, -r.correction_count, -r.last_confirmed_ms, r.slot, r))
+        return [self._copy(item[-1]) for item in sorted(scored)[:limit]]
 
     def events(self) -> tuple[CorrectionEvent, ...]:
-        return tuple(self._events)
+        return tuple(self._events.values())
 
-    def version(self, *, entity_id: str = "user:self", slot: str,
-                modality: Modality = Modality.REAL, domain: str = "general") -> int:
+    def version(self, *, entity_id: str = 'user:self', slot: str,
+                modality: Modality = Modality.REAL, domain: str = 'general') -> int:
+        """Write revision only. A cached result must separately respect TTL."""
         return self._version.get(self._scope(entity_id, slot, modality, domain), 0)

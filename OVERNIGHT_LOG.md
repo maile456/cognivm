@@ -297,3 +297,7 @@ Recovered from a denied read of the pinned local corpus by rerunning `python -m 
 ## 2026-12-13 · Procedural demo, pilot audit and manuscript
 
 Added the bilingual quick start, six reviewer challenges, English and Chinese abstracts, pilot tables and eight defense questions. `python -S -m examples.procedural_demo` checked Black → Ruff, verbose before expiry, empty at expiry, and Black after withdrawal. A direct file invocation initially missed the source checkout on `sys.path`. The documented module entry point and both README snippets ran successfully. `python -m pytest -q tests/test_publish.py tests/test_correction_memory.py tests/test_cognivm.py` passed 19 tests with one local cache permission warning. The [held pilot](research/records/public-eval-held.json) has 319 joint hits and 60 joint misses at five for StemBM25 and the one-slot projection. Median build plus query costs from `timing_ns` were 15.0582 and 22.8305 ms respectively. This comparison measures retrieval. Weekly frequency and task-level user value remain unverified. The new memory reproduction entry points and main tables are integrated separately.
+
+## 2026-12-14 · 作用域局部重放与临时覆盖
+
+将全库扫描改为按作用域维护长期获胜值和临时覆盖，按词项定位候选并复核可见值。修复编号复用、遗忘后源事件仍留在内存、读取改变版本、过期覆盖压制长期默认值。`python -m pytest -p no:cacheprovider -q tests/test_correction_memory.py tests/test_cognivm.py tests/test_public_eval.py` 实测 22 passed。`python -S -m examples.procedural_demo` 五次断言通过。独立重跑开发用例仍为 20/20，计时含对象构造，仅供回归。之前对写入和查询的常数或对数复杂度假设不成立，按槽位候选数、词项数、历史长度和临时覆盖条数记账。
