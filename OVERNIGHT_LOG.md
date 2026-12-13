@@ -249,3 +249,7 @@ python -m memeval.stress memeval/results。在 TurnBM25 前五之外选定同一
 ## 2026-12-13T15:05:27+08:00 · 63-artifact-guide
 
 补齐一键复现手册，区分归档验证、完整复算与新目录复核。记录平台、模型版本、授权链接、原始输入体积、预算和短阅读器截断规则。 [测试原始记录](research/records/63-artifact-guide.json)
+
+## 2026-12-13T15:08:12+08:00 · 64-bilingual
+
+中英文研究首页同步原始记录生成的对照、消融与可修复性表。原 README 完整保留为 PRODUCT_GUIDE.md。首次链接检查误将代码块中的 H[r] 后括号当作链接，修正为仅检验正文后通过。 [测试原始记录](research/records/64-bilingual.json)

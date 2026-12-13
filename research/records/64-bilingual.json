@@ -1,0 +1,40 @@
+[
+  {
+    "command": [
+      "python",
+      "-S",
+      "-m",
+      "memeval.publish"
+    ],
+    "started": "2026-12-13T15:08:04+08:00",
+    "ended": "2026-12-13T15:08:04+08:00",
+    "code": 0,
+    "output": "Checked README.md\r\nChecked README.zh-CN.md\r\n"
+  },
+  {
+    "command": [
+      "python",
+      "-m",
+      "pytest",
+      "-q",
+      "tests/test_publish.py",
+      "tests/test_report.py"
+    ],
+    "started": "2026-12-13T15:08:04+08:00",
+    "ended": "2026-12-13T15:08:12+08:00",
+    "code": 0,
+    "output": "....                                                                     [100%]\r\n4 passed in 6.14s\r\n"
+  },
+  {
+    "command": [
+      "python",
+      "-S",
+      "-c",
+      "from cognivm.stability import CertifiedMemory; x=CertifiedMemory([['Oslo in May'],['Oslo','May'],['Rome in March']]).certify('Oslo May',k=1);print(x)"
+    ],
+    "started": "2026-12-13T15:08:12+08:00",
+    "ended": "2026-12-13T15:08:12+08:00",
+    "code": 0,
+    "output": "Certificate(ranking=[0, 1, 2], stable=True, counterexample_cap=None, alternative=None, empty=False)\r\n"
+  }
+]
