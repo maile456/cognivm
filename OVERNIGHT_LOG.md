@@ -323,3 +323,15 @@ Added `reproduce.py --memory-verify` for dependency-free verification of 470 Lon
 ## 2026-12-14 · Final clean replay
 
 `python reproduce.py --memory` initially hit the known sandbox read restriction on the pinned 277,383,467-byte LongMemEval-S cache. Re-running the same command with file access created `build/memory-20261214-002133-323402`, regenerated 470 LongMemEval-S rows and 1,527 LoCoMo rows, replayed 68 checkpoints x 10 policies, verified 18,521 oracle histories and ran the offline demo. All four subprocesses exited zero. The fresh directory is retained for inspection. The final full test suite with repository-local temp paths passed 137 tests. Branch remains `ccfa-memory`; no push was performed. The pre-existing untracked `docs/ai-memory-projects-survey.md` was left untouched.
+
+## 2026-12-14 · Defense presentation artifact
+
+Generated `presentation/thesis_defense.pptx` with 14 slides, 16:9 layout, embedded public and structured workflow charts, bilingual-facing headings, slide notes, and a matching `presentation/SPEAKER_NOTES.md`. The PPTX archive contains 14 slide XML files and 14 notes files, size 907398 bytes. `python -m pytest -p no:cacheprovider -q tests/test_publish.py tests/test_correction_memory.py` passed. The presentation repeats only values from `practical/study/PUBLIC.md` and `TRIALS.md`, and labels simulations and negative retrieval results explicitly.
+
+## 2026-12-14 · Promo video
+
+The host had no `ffmpeg` or `ffprobe` command. Pillow and OpenCV 4.13.0 were available, with OpenCV FFMPEG support and `mp4v` writing. Added `promo/build_video.py` and `promo/storyboard.md`. The script reads checked-in `practical/study/trials.jsonl`, `long.jsonl` and `locomo.jsonl`, renders 7 scenes at 1920x1080, 24 fps, and generated `promo/promo.mp4`. OpenCV reopened the output and verified 1,152 frames, 48.0 seconds, 1920x1080 and a readable video stream. The encoder choice and absence of ffprobe are explicit in the storyboard.
+
+## 2026-12-14 · Official landing page polish
+
+Replaced the legacy security-first landing page with a bilingual CogniVM procedural-memory page in `docs/index.html`. It now presents the actual correction/TTL/withdrawal workflow, checked public and structured results, the negative retrieval conclusion, GitHub and manuscript links, a one-click local demo copy action, OpenGraph metadata, and responsive layout rules including a 390px breakpoint. A static link/resource check found all local href/src targets present. Committed as `896cc39`.
