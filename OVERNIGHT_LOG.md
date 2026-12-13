@@ -129,3 +129,7 @@ python -m research.cooccurrence research/results 事后核对 2388 个由共同�
 ## 2026-12-13T13:50:42+08:00 · 33-models
 
 校验 MiniLM 稠密检索权重与两款真实抽取式阅读器，运行开发集首例向量计算及 384 词元窗口冒烟。均在本地 CPU 执行。 [测试原始记录](research/records/33-models.json)
+
+## 2026-12-13T13:51:46+08:00 · 34-retained-witness
+
+只在开发集搜索不同发言保留概率、词形规范化和线索权重。求和时按独立保留后至少剩一位见证的概率计入，精确枚举验证。选择顺序为 All@5、All@10、All@1，最后按固定循环顺序。 [测试原始记录](research/records/34-retained-witness.json)

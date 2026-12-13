@@ -16,7 +16,25 @@ def words(text):
     return [w for w in re.findall(r"[^\W_]+", text.casefold()) if w not in STOP]
 
 
-def union_mass(postings, odds):
+def normalize(text):
+    """A deliberately small, shared English suffix normalizer."""
+    result = []
+    for token in words(text):
+        if token in {"s", "ve", "d", "re", "m", "ll", "t"}:
+            continue
+        if len(token) > 4 and token.endswith("ies"):
+            token = token[:-3] + "y"
+        elif len(token) > 3 and token.endswith("s") and not token.endswith(("ss", "is", "us")):
+            token = token[:-1]
+        if len(token) > 5 and token.endswith("ing"):
+            token = token[:-3]
+        elif len(token) > 4 and token.endswith("ed"):
+            token = token[:-2]
+        result.append(token)
+    return result
+
+
+def union_mass(postings, odds, retention=1.0):
     """Unnormalized nonempty mass, with positive odds for choosing each cue.
 
     A state key is the bitset of turns that still contain the chosen subset.
@@ -33,7 +51,9 @@ def union_mass(postings, odds):
             if common:
                 new[common] = new.get(common, 0) + mass * weight
         states = new
-    return sum(states.values())
+    if retention == 1.0:
+        return sum(states.values())
+    return sum(mass * (1 - (1-retention)**bits.bit_count()) for bits, mass in states.items())
 
 
 def rank(scores):
@@ -43,8 +63,10 @@ def rank(scores):
 class RecallIndex:
     """Session frequency is computed over user turns only, without annotation fields."""
 
-    def __init__(self, sessions):
-        self.turns = [[words(t) for t in s] for s in sessions]
+    def __init__(self, sessions, *, stemming=False, distinct=False):
+        self.tokenize = normalize if stemming else words
+        self.turns = [[self.tokenize(t) for t in (dict.fromkeys(s) if distinct else s)]
+                      for s in sessions]
         self.postings = []
         self.df = Counter()
         for turns in self.turns:
@@ -55,9 +77,11 @@ class RecallIndex:
             self.postings.append(dict(post))
             self.df.update(post.keys())
 
-    def scores(self, question, mode="union", exponent=1.0):
+    def scores(self, question, mode="union", exponent=1.0, retention=1.0):
+        if not 0 < retention <= 1:
+            raise ValueError("retention outside (0,1]")
         n = len(self.turns)
-        cues = sorted(set(words(question)) & self.df.keys())
+        cues = sorted(set(self.tokenize(question)) & self.df.keys())
         # Restrict long questions independently of turn multiplicity.
         cues = sorted(cues, key=lambda t: self.df[t])[:16]
         odds = {t: ((n - self.df[t] + .5) / (self.df[t] + .5)) ** exponent for t in cues}
@@ -67,7 +91,7 @@ class RecallIndex:
         for post in self.postings:
             matches = {t: post[t] for t in cues if t in post}
             if mode == "union":
-                score = union_mass(matches, odds)
+                score = union_mass(matches, odds, retention)
             elif mode == "pooled":
                 score = math.prod(1 + odds[t] for t in matches) - 1
             else:

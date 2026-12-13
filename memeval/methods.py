@@ -2,7 +2,7 @@
 from collections import Counter
 import math
 
-from cognivm.recall import RecallIndex, rank, words
+from cognivm.recall import RecallIndex, rank, words, normalize
 
 
 class BM25:
@@ -13,8 +13,8 @@ class BM25:
         self.df = Counter(w for counts in self.counts for w in counts)
         self.idf = {w: math.log((len(docs) + 1) / (f + .5)) for w, f in self.df.items()}
 
-    def scores(self, question):
-        tokens = sorted(set(words(question)) & self.df.keys())
+    def scores(self, question, tokenize=words):
+        tokens = sorted(set(tokenize(question)) & self.df.keys())
         scores = []
         for counts, size in zip(self.counts, self.sizes):
             penalty = 1.5 * (.25 + .75 * size / self.av)
@@ -26,10 +26,11 @@ class BM25:
 class Lexical:
     def __init__(self, sessions, method):
         self.method = method
+        self.tokenize = normalize if method == "StemBM25" else words
         self.offsets = [len(s) for s in sessions]
         docs = []
         for session in sessions:
-            turns = [words(t) for t in session]
+            turns = [self.tokenize(t) for t in session]
             if method == "TurnBM25":
                 docs.extend(turns)
             else:
@@ -45,7 +46,7 @@ class Lexical:
         self.index = BM25(docs)
 
     def order(self, question):
-        scores = self.index.scores(question)
+        scores = self.index.scores(question, self.tokenize)
         if self.method == "TurnBM25":
             result, start = [], 0
             for count in self.offsets:
@@ -55,7 +56,7 @@ class Lexical:
         return rank(scores)
 
 
-LEXICAL = ("BM25", "TurnBM25", "Summary")
+LEXICAL = ("BM25", "TurnBM25", "Summary", "StemBM25")
 VARIANTS = {"v0": ("union", 1.), "uniform": ("union", 0.),
             "pooled": ("pooled", 1.), "sum": ("sum", 1.), "max": ("max", 1.)}
 
