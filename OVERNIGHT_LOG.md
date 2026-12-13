@@ -161,3 +161,7 @@ LoCoMo 仅用文本，查询对应证据按会话投影。全量 1986 题，1527
 ## 2026-12-13T14:08:15+08:00 · 41-certificates
 
 两套公开基准逐题导出支持度直方图，按精确整数重建证书和使前五集合改变的反例规则。区分不足五个非零候选时的平凡稳定。 [测试原始记录](research/records/41-certificates.json)
+
+## 2026-12-13T14:10:02+08:00 · 42-reader-evaluation
+
+python -m memeval.answers memeval/results 真实 CPU 运行 MiniLM 与 DistilBERT，每款 470 题、六种输入顺序。保留逐例回答摘要与匹配词数。MiniLM 加载时有两个未用于抽取头的池化张量。分数是诊断用强制非空短跨度 F1，不与生成答案的官方评分等同。 [测试原始记录](research/records/42-reader-evaluation.json)
