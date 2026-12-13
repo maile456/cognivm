@@ -137,3 +137,7 @@ python -m research.cooccurrence research/results 事后核对 2388 个由共同�
 ## 2026-12-13T13:52:53+08:00 · 35-freeze
 
 dev 上锁定归一化、独立保留率 0.5，赔率指数 1。主对照 StemBM25 同词形，留出 379 题。冻结前没有检查留出集检索指标。 [测试原始记录](research/records/35-freeze.json)
+
+## 2026-12-13T13:57:09+08:00 · 36-long-ranking
+
+python -m memeval.run memeval/results/main.jsonl 已落盘全量会话排名、逐会话实际 token 计数和分阶段耗时。留出 379 题上 Witness 315，BM25 311，StemBM25 319。没有在主指标上超过同词形对照，保留该结果。 [测试原始记录](research/records/36-long-ranking.json)
