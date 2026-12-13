@@ -189,3 +189,7 @@ LoCoMo 按 10 段对话整体交换进行 1024 种穷举。逐题平均差 +0.45
 ## 2026-12-13T14:25:50+08:00 · 48-boundary-audit
 
 python -S -m memeval.boundaries memeval/results 落盘 1997 个逐题边界。允许在归一化原曲线中混入 10% 任意共享增凹曲线时，两套语料可换集合 17、164 题。混入 100% 时为 197、1138，与原整数证书的不稳定题数完全一致。 [测试原始记录](research/records/48-boundary-audit.json)
+
+## 2026-12-13T14:27:36+08:00 · 49-concave-definition
+
+补充同一支持度分布的证明、单位选择、位宽和时间复杂度，明确后验分析。固定接下来的端点、11 点、101 点敏感性对照口径，限定每条结论的函数族。 [测试原始记录](research/records/49-concave-definition.json)
