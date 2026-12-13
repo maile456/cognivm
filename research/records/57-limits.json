@@ -1,0 +1,30 @@
+[
+  {
+    "command": [
+      "python",
+      "-m",
+      "pytest",
+      "-q",
+      "tests/test_memory_limits.py",
+      "tests/test_stress.py"
+    ],
+    "started": "2026-12-13T14:54:15+08:00",
+    "ended": "2026-12-13T14:54:17+08:00",
+    "code": 0,
+    "output": ".......                                                                  [100%]\r\n7 passed in 0.15s\r\n"
+  },
+  {
+    "command": [
+      "python",
+      "-m",
+      "pytest",
+      "-q",
+      "tests/test_cue_recall.py",
+      "tests/test_retention.py"
+    ],
+    "started": "2026-12-13T14:54:17+08:00",
+    "ended": "2026-12-13T14:54:18+08:00",
+    "code": 0,
+    "output": "....                                                                     [100%]\r\n4 passed in 0.15s\r\n"
+  }
+]

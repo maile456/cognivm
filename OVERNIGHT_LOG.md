@@ -221,3 +221,7 @@ python -m memeval.windows memeval/results 分层 96 题完整扫描结束，核�
 ## 2026-12-13T14:53:26+08:00 · 56-repetition
 
 python -m memeval.stress memeval/results。在 TurnBM25 前五之外选定同一候选，重复最高重叠发言八次。完全重复时 Witness 和直接去重的 BM25 均为 0/470 换集合，分别添加标点时为 110/470 和 185/470。使用助手回声复核 470 次召回输入不变。 [测试原始记录](research/records/56-repetition.json)
+
+## 2026-12-13T14:54:18+08:00 · 57-limits
+
+阶段 3 的定向边界测试完成。5 个反例覆盖改口与条件例外、反讽、同义词漂移、删直接事实后的间接推断，并确认助手回声不进入用户索引。这些是可复现限制，不是成功率估计。 [测试原始记录](research/records/57-limits.json)
