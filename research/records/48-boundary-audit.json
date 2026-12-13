@@ -1,0 +1,29 @@
+[
+  {
+    "command": [
+      "python",
+      "-m",
+      "pytest",
+      "-q",
+      "tests/test_switch_boundary.py"
+    ],
+    "started": "2026-12-13T14:25:47+08:00",
+    "ended": "2026-12-13T14:25:49+08:00",
+    "code": 0,
+    "output": "..                                                                       [100%]\r\n2 passed in 0.28s\r\n"
+  },
+  {
+    "command": [
+      "python",
+      "-S",
+      "-m",
+      "memeval.boundaries",
+      "memeval/results",
+      "--verify"
+    ],
+    "started": "2026-12-13T14:25:49+08:00",
+    "ended": "2026-12-13T14:25:50+08:00",
+    "code": 0,
+    "output": "{\"LongMemEval\": {\"unstable\": 197, \"attained\": 134, \"median\": 0.5837015218458518, \"by_0pct\": 0, \"by_1pct\": 3, \"by_10pct\": 17, \"by_25pct\": 43, \"by_50pct\": 79, \"by_100pct\": 197}, \"LoCoMo\": {\"unstable\": 1138, \"attained\": 722, \"median\": 0.5572119404752303, \"by_0pct\": 0, \"by_1pct\": 24, \"by_10pct\": 164, \"by_25pct\": 318, \"by_50pct\": 516, \"by_100pct\": 1138}}\r\n"
+  }
+]
