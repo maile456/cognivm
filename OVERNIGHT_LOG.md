@@ -398,3 +398,7 @@ Historical log entries before this pass mention the superseded JSON sidecar from
 | Website | Product claim and evidence were easy to conflate | Hero, demo, tables, bilingual controls, and 390px responsive check make the scoped-state claim explicit |
 
 No `git push` has been run for this rework yet. The pre-existing untracked research draft `docs/ai-memory-projects-survey.md` remains untouched.
+
+## 2026-12-14 · GitHub About and Pages
+
+The About homepage field resolved to `https://maile456.github.io/cognivm/`. The live page returned HTTP 200 but served the old proxy title from `main:/docs`. Prepared `product-polish:/docs` for publication with a self-contained local demo and branch-qualified README and manuscript links. The survey draft is excluded from Git. `python -m pytest -p no:cacheprovider -q` passed 142 tests in 50.49 seconds. `python -S reproduce.py --memory-verify` passed the public traces, structured replay, oracle and demo. The deploy source and public response are checked separately after push.
