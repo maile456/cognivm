@@ -197,3 +197,7 @@ python -S -m memeval.boundaries memeval/results 落盘 1997 个逐题边界。�
 ## 2026-12-13T14:28:26+08:00 · 50-locomo-dense
 
 python -m memeval.locomo_dense memeval/results 对两名说话者使用相同纯文本投影，每对话组一次建库。真实 MiniLM 最大余弦命中数 696/845/1076，依次为 ALL@3、5、10，分母 1527。 [测试原始记录](research/records/50-locomo-dense.json)
+
+## 2026-12-13T14:29:40+08:00 · 51-retention-grid
+
+python -S -m memeval.sensitivity memeval/results。101 点概率网格分别发现 196、1124 题变化，完整增凹类分别 197、1138。第一个换集合的截断函数在两套语料增 4 失 6、增 21 失 37。以构造例验证连续概率族也可能只覆盖部分增凹规则。 [测试原始记录](research/records/51-retention-grid.json)
