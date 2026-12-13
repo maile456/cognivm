@@ -1,9 +1,4 @@
-"""Build a deterministic 1080p promotional video from local CogniVM evidence.
-
-The script uses only Pillow and OpenCV, with no network or model calls. The
-numbers shown in the film are read from checked-in JSONL traces. OpenCV's
-``mp4v`` writer is used because ffmpeg/ffprobe are not installed on this host.
-"""
+"""Render the silent 1080p draft from local evidence before running build_audio.py."""
 from __future__ import annotations
 
 import argparse
@@ -54,10 +49,15 @@ def evidence():
     held = [r for r in public if r['split'] == 'held']
     all_rows = [json.loads(line) for line in (ROOT / 'practical/study/locomo.jsonl').read_text(encoding='utf8').splitlines()]
     locomo = [r for r in all_rows if r.get('excluded') is None]
-    def all5(rows, method):
-        return sum(set(r['gold']) <= set(r['results'][method]['rank'][:5]) for r in rows)
-    return trial, {'long': (all5(held, 'StemBM25'), all5(held, 'Register'), len(held)),
-                   'locomo': (all5(locomo, 'StemBM25'), all5(locomo, 'Register'), len(locomo))}
+
+    def all5(rows):
+        return {
+            'n': len(rows),
+            **{method: sum(set(r['gold']) <= set(r['results'][method]['rank'][:5]) for r in rows)
+               for method in ('StemBM25', 'LatestCue', 'Register')},
+        }
+
+    return trial, {'long': all5(held), 'locomo': all5(locomo)}
 
 
 def base():
@@ -109,35 +109,6 @@ def scene_pain():
     return im
 
 
-def scene_flow():
-    im = base(); text(im, (120, 110), 'THE CORE WORKFLOW', 28, CYAN, True)
-    text(im, (120, 170), 'Evidence is scoped, corrections are explicit, leases expire.', 50, WHITE, True)
-    stages = [('01', 'two sessions', 'black', CYAN), ('02', 'correction', 'ruff format', GREEN), ('03', 'temporary', 'verbose', AMBER), ('04', 'expired', 'black restored', CYAN)]
-    xs = [130, 560, 990, 1420]
-    for i, (num, title, value, color) in enumerate(stages):
-        x = xs[i]
-        ImageDraw.Draw(im).rounded_rectangle((x, 430, x + 330, 730), radius=18, fill=PANEL, outline=(55, 70, 84), width=2)
-        text(im, (x + 28, 458), num, 30, color, True)
-        text(im, (x + 28, 520), title, 27, MUTED, True)
-        text(im, (x + 28, 595), value, 32, WHITE, True)
-        if i < 3:
-            ImageDraw.Draw(im).line((x + 340, 580, x + 410, 580), fill=(70, 94, 108), width=4)
-            ImageDraw.Draw(im).polygon([(x + 410, 580), (x + 390, 568), (x + 390, 592)], fill=(70, 94, 108))
-    text(im, (130, 820), 'No model call is needed for the state transition.', 32, MUTED)
-    return im
-
-
-def scene_demo():
-    im = base(); text(im, (120, 110), 'A REAL LOCAL DEMO', 28, GREEN, True)
-    text(im, (120, 165), 'The memory prefix changes before the answer model runs.', 50, WHITE, True)
-    code_line(im, 130, 340, '> record formatter = black × 2', 'active: black', CYAN)
-    code_line(im, 130, 475, '> correct formatter → ruff format', 'active: ruff format', GREEN)
-    code_line(im, 130, 610, '> temporary output = verbose (1s)', 'active: verbose', AMBER)
-    code_line(im, 130, 745, '> clock +1s', 'active: black / temporary cleared', CYAN)
-    text(im, (130, 820), 'Every line is reproducible from examples/procedural_demo.py.', 29, MUTED)
-    return im
-
-
 def scene_results(ev):
     im = base(); d = ImageDraw.Draw(im)
     text(im, (120, 100), 'WHAT THE LOCAL EVIDENCE SAYS', 28, CYAN, True)
@@ -151,10 +122,13 @@ def scene_results(ev):
         d.rounded_rectangle((420, y + 4, 1220, y + 54), radius=9, fill=(34, 44, 55))
         d.rounded_rectangle((420, y + 4, 420 + int(800 * val / n), y + 54), radius=9, fill=color)
         text(im, (1260, y), f'{val}/{n} exact', 30, color, True)
-    text(im, (150, 650), 'Public retrieval held split', 31, MUTED, True)
-    text(im, (150, 705), f"LongMemEval-S: StemBM25 {public['long'][0]}/{public['long'][2]}  ·  Register {public['long'][1]}/{public['long'][2]}", 28, WHITE)
-    text(im, (150, 760), f"LoCoMo: StemBM25 {public['locomo'][0]}/{public['locomo'][2]}  ·  Register {public['locomo'][1]}/{public['locomo'][2]}", 28, WHITE)
-    text(im, (150, 820), 'The public track found no general retrieval gain.', 29, AMBER, True)
+    text(im, (150, 650), 'Public retrieval · All@5', 31, MUTED, True)
+    for key, label, y in [('long', 'LongMemEval-S held', 705), ('locomo', 'LoCoMo', 760)]:
+        text(im, (150, y), label, 28, WHITE)
+        counts = public[key]
+        for x, method in zip((525, 940, 1340), ('StemBM25', 'LatestCue', 'Register')):
+            text(im, (x, y), f"{method}  {counts[method]}/{counts['n']}", 28, WHITE)
+    text(im, (150, 820), 'Register tied LatestCue on both datasets.', 29, AMBER, True)
     return im
 
 
@@ -171,7 +145,6 @@ def scene_arch():
         d.polygon([(x + 190, 525), (x + 170, 512), (x + 170, 538)], fill=(80, 103, 116))
     text(im, (160, 760), 'entity', 27, MUTED); text(im, (390, 760), 'slot', 27, MUTED); text(im, (610, 760), 'modality', 27, MUTED); text(im, (900, 760), 'domain', 27, MUTED)
     for x, label in [(160, 'user:self'), (390, 'formatter'), (610, 'real'), (900, 'coding')]: pill(im, (x, 805), label, fill=(29, 62, 69), fg=CYAN, size=23)
-    text(im, (160, 820), 'Readable history · deterministic replay · reversible local state', 29, MUTED)
     return im
 
 
@@ -193,17 +166,17 @@ def scene_live(frame_index: int, total_frames: int):
     phase_t = (frame_index % max(total_frames // 5, 1)) / max(total_frames // 5, 1)
     text(im, (120, 100), 'LIVE STATE TRANSITION', 28, CYAN, True)
     text(im, (120, 155), 'One correction. One visible active value.', 52, WHITE, True)
-    d.rounded_rectangle((120, 295, 1110, 940), radius=18, fill=(18, 24, 31), outline=(53, 70, 82), width=2)
+    d.rounded_rectangle((120, 295, 1110, 838), radius=18, fill=(18, 24, 31), outline=(53, 70, 82), width=2)
     text(im, (160, 325), 'event stream', 24, MUTED, True)
     events = [
         ('t=100', 'observe  formatter = black', CYAN),
         ('t=200', 'observe  formatter = black', CYAN),
         ('t=300', 'correct  formatter → ruff format', GREEN),
-        ('t=400', 'temporary output → verbose', AMBER),
-        ('t=1400', 'lease expired / restore durable', CYAN),
+        ('t=1000', 'temporary output → verbose', AMBER),
+        ('t=2000', 'output detail expires', CYAN),
     ]
     for i, (stamp, line, color) in enumerate(events):
-        y = 405 + i * 93
+        y = 390 + i * 86
         live = i <= phase
         fill = (30, 47, 53) if live else (25, 31, 38)
         d.rounded_rectangle((155, y, 1070, y + 64), radius=9, fill=fill,
@@ -213,23 +186,16 @@ def scene_live(frame_index: int, total_frames: int):
         if live:
             pulse = int(6 + 8 * abs(0.5 - phase_t))
             d.ellipse((1028 - pulse, y + 23 - pulse, 1028 + pulse, y + 23 + pulse), fill=color)
-    d.rounded_rectangle((1190, 295, 1800, 940), radius=18, fill=(18, 24, 31), outline=GREEN, width=2)
+    d.rounded_rectangle((1190, 295, 1800, 838), radius=18, fill=(18, 24, 31), outline=GREEN, width=2)
     text(im, (1230, 325), 'agent prefix', 24, MUTED, True)
-    if phase < 2:
-        value, status, color = 'black', 'durable', CYAN
-    elif phase == 2:
-        value, status, color = 'ruff format', 'corrected', GREEN
-    elif phase == 3:
-        value, status, color = 'verbose', 'temporary · TTL', AMBER
-    else:
-        value, status, color = 'ruff format', 'corrected · restored', GREEN
-    text(im, (1230, 450), 'active value', 21, MUTED, True)
-    text(im, (1230, 500), value, 38, color, True)
-    text(im, (1230, 595), 'status', 21, MUTED, True)
-    text(im, (1230, 645), status, 27, WHITE, True)
-    text(im, (1230, 760), 'scope', 21, MUTED, True)
-    pill(im, (1230, 810), 'coding / formatter', fill=(29, 62, 69), fg=CYAN, size=22)
-    text(im, (120, 820), 'The state changes before the answer model runs.', 30, MUTED)
+    value = ('—', 'black', 'ruff format', 'ruff format', 'ruff format')[phase]
+    status = ('1 of 2 sessions', 'confirmed', 'corrected', 'corrected', 'corrected')[phase]
+    text(im, (1230, 415), 'formatter', 23, MUTED, True)
+    text(im, (1230, 460), value, 42, GREEN if phase >= 2 else CYAN, True)
+    text(im, (1230, 531), status, 26, WHITE)
+    d.line((1230, 606, 1755, 606), fill=(53, 70, 82), width=2)
+    text(im, (1230, 650), 'output detail', 23, MUTED, True)
+    text(im, (1230, 702), 'verbose · 1s' if phase == 3 else '—', 34, AMBER if phase == 3 else MUTED, True)
     return im
 
 
@@ -263,4 +229,8 @@ def render(output: Path, fps: int = FPS):
 
 
 if __name__ == '__main__':
-    p = argparse.ArgumentParser(); p.add_argument('--output', type=Path, default=Path(__file__).with_name('promo.mp4')); p.add_argument('--fps', type=int, default=FPS); args = p.parse_args(); render(args.output, args.fps)
+    p = argparse.ArgumentParser()
+    p.add_argument('--output', type=Path, default=ROOT / 'build' / 'promo-silent.mp4')
+    p.add_argument('--fps', type=int, default=FPS)
+    args = p.parse_args()
+    render(args.output, args.fps)

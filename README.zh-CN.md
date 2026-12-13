@@ -6,9 +6,9 @@
 
 ## 项目展示
 
-- [官方项目页](docs/index.html)，含纠正、临时有效期和撤回的交互演示。
+- [项目官网](https://maile456.github.io/cognivm/) · [离线网页](docs/index.html)，含纠正、临时有效期和撤回的交互演示。
 - [浏览器动态演示](promo/interactive_demo.html)，可离线全屏播放完整工作流。
-- [带旁白和字幕的宣传片](promo/promo.mp4) · [字幕](promo/subtitles.srt) · [分镜脚本](promo/storyboard.md)
+- [48 秒宣传片，普通话配音与中英双语字幕](promo/promo.mp4) · [字幕](promo/subtitles.srt) · [独立音轨](promo/voiceover.wav) · [分镜脚本](promo/storyboard.md)
 - [答辩介绍 PPT](presentation/thesis_defense.pptx) · [演讲稿](presentation/SPEAKER_NOTES.md)
 
 当实验表格更新后，可用以下命令重新生成本地展示产物：

@@ -6,9 +6,9 @@ A developer has used Black twice. They switch to `ruff format` for this project.
 
 ## Project showcase
 
-- [Official project page](docs/index.html) with the interactive correction, expiry and withdrawal walkthrough.
+- [Official website](https://maile456.github.io/cognivm/) · [Offline page](docs/index.html) with the interactive correction, expiry and withdrawal walkthrough.
 - [Animated browser demo](promo/interactive_demo.html) for a full-screen, no-network product walkthrough.
-- [Promotional video with narration and burned subtitles](promo/promo.mp4) · [Subtitles](promo/subtitles.srt) · [Storyboard](promo/storyboard.md)
+- [48-second video with Mandarin narration and bilingual captions](promo/promo.mp4) · [Subtitles](promo/subtitles.srt) · [Voice track](promo/voiceover.wav) · [Storyboard](promo/storyboard.md)
 - [Defense presentation](presentation/thesis_defense.pptx) · [Speaker notes](presentation/SPEAKER_NOTES.md)
 
 Regenerate the local media artifacts when the evidence tables change:

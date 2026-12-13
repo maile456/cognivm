@@ -3,8 +3,7 @@ param(
     [string]$TextFile,
     [Parameter(Mandatory = $true)]
     [string]$Output,
-    [string]$Voice = "Microsoft Zira Desktop",
-    [int]$Rate = -2
+    [int]$Rate = 1
 )
 
 $ErrorActionPreference = "Stop"
@@ -13,9 +12,10 @@ Add-Type -AssemblyName System.Speech
 $text = Get-Content -LiteralPath $TextFile -Raw -Encoding UTF8
 $synth = New-Object System.Speech.Synthesis.SpeechSynthesizer
 try {
-    # Voices enumerate on this host but are disabled for explicit selection.
-    # The default SAPI voice is usable, so preserve it instead of selecting by
-    # name or hints.
+    $voice = $synth.Voice
+    if ($voice.Culture.Name -ne "zh-CN") {
+        throw "Set the default SAPI voice to Mandarin (zh-CN) or use build_audio.py --no-synthesize."
+    }
     $synth.Rate = $Rate
     $synth.Volume = 92
     $synth.SetOutputToWaveFile($Output)
@@ -25,4 +25,4 @@ finally {
     $synth.Dispose()
 }
 
-Write-Output ("voice={0}; output={1}; bytes={2}" -f $Voice, $Output, (Get-Item -LiteralPath $Output).Length)
+Write-Output ("voice={0}; output={1}; bytes={2}" -f $voice.Name, $Output, (Get-Item -LiteralPath $Output).Length)

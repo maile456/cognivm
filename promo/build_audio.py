@@ -8,27 +8,35 @@ from __future__ import annotations
 
 import argparse
 import json
+import shutil
 import subprocess
 import tempfile
 import wave
 from pathlib import Path
+
+import cv2
+import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 PROMO = ROOT / "promo"
 VIDEO = PROMO / "promo.mp4"
 WAV = PROMO / "voiceover.wav"
 SRT = PROMO / "subtitles.srt"
-PART = PROMO / "promo.with-audio.part.mp4"
-TEXT = ROOT / ".tmp" / "promo-voiceover.txt"
+DRAFT = ROOT / "build" / "promo-silent.mp4"
 
 # Timings match the six generated scenes in build_video.py.
 SEGMENTS = [
     (0.0, 5.0, "CogniVM is a local memory layer for coding agents.", "CogniVM 是面向编程智能体的本地记忆层。"),
-    (5.0, 11.0, "Without state transitions, an agent keeps both the old and the new rule.", "没有状态迁移，智能体会同时记住旧规则和新规则。"),
-    (11.0, 29.0, "Two sessions confirm Black. A correction switches to Ruff format. A temporary verbose lease expires, restoring the durable choice.", "两个会话确认 Black。纠正切换到 Ruff format。临时 verbose 到期，长期选择恢复。"),
-    (29.0, 37.0, "Register: 39/48 exact, 3 contaminated. Public retrieval ties the strongest lexical baseline.", "Register：48 题中 39 题严格正确，污染 3 题。公开检索与最强词法基线持平。"),
-    (37.0, 43.0, "Every event keeps its scope and history. The agent receives one inspectable active value.", "每个事件都保留作用域和历史。智能体得到一个可检查的当前值。"),
-    (43.0, 48.0, "Run the local demo, inspect the evidence, and keep the limits honest.", "运行本地演示，检查证据，并诚实面对边界。"),
+    (5.0, 11.0, "You switched formatters. Why does the old one keep coming back?", "明明换了格式化工具，助手怎么还在用旧的？"),
+    (11.0, 14.6, "One use of Black is just an observation.", "第一次用 Black，先记下这次选择。"),
+    (14.6, 18.2, "A second session confirms the default.", "下次会话再用，才设为默认。"),
+    (18.2, 21.8, "Switch to Ruff. The correction takes effect immediately.", "改用 Ruff，纠正立即生效。"),
+    (21.8, 25.4, "Turn on verbose output for one second.", "临时打开详细输出，持续一秒。"),
+    (25.4, 29.0, "Verbose output expires. Ruff stays.", "详细输出到期，格式化工具不变。"),
+    (29.0, 33.6, "Register matched 39 of 48 simulated checkpoints.", "模拟测试中，四十八次有三十九次完全匹配。"),
+    (33.6, 37.0, "Public retrieval tied the best baseline tested.", "公开检索与最强对照持平。"),
+    (37.0, 43.0, "Trace each rule to its source. Only the current rule goes into the prompt.", "每条规则都有来源。助手只收到当前生效的规则。"),
+    (43.0, 48.0, "Run this command to verify the results locally.", "运行这条命令，就能在本地核对结果。"),
 ]
 
 
@@ -49,7 +57,7 @@ def srt_timestamp(seconds: float) -> str:
     return f"{hours:02d}:{minutes:02d}:{secs:02d},{millis:03d}"
 
 
-def write_subtitles() -> None:
+def write_subtitles(path: Path) -> None:
     lines = []
     for index, (start, end, en, zh) in enumerate(SEGMENTS, 1):
         lines.extend(
@@ -61,15 +69,14 @@ def write_subtitles() -> None:
                 "",
             ]
         )
-    SRT.write_text("\n".join(lines), encoding="utf-8")
+    path.write_text("\n".join(lines), encoding="utf-8")
 
 
-def synthesize() -> None:
-    TEXT.parent.mkdir(parents=True, exist_ok=True)
+def synthesize(path: Path) -> None:
     # Synthesize each scene independently so narration follows subtitle
     # timestamps. The local default SAPI voice is zh-CN, so speak the Chinese
     # column and retain English text as the first subtitle line.
-    with tempfile.TemporaryDirectory(prefix="cognivm-voice-") as td:
+    with tempfile.TemporaryDirectory(prefix="cognivm-voice-", dir=path.parent) as td:
         temp_dir = Path(td)
         parts: list[bytes] = []
         params = None
@@ -90,11 +97,9 @@ def synthesize() -> None:
                     "-Output",
                     str(wav_file),
                     "-Rate",
-                    "5",
+                    "1",
                 ],
                 check=True,
-                capture_output=True,
-                text=True,
             )
             with wave.open(str(wav_file), "rb") as source:
                 current = source.getparams()
@@ -107,28 +112,46 @@ def synthesize() -> None:
                 current.framerate,
             ) != (params.nchannels, params.sampwidth, params.framerate):
                 raise RuntimeError("SAPI returned inconsistent WAV formats")
-            target_frames = int(round((end - start) * params.framerate))
+            target_frames = round(end * params.framerate) - round(start * params.framerate)
             frame_bytes = params.nchannels * params.sampwidth
-            raw = raw[: target_frames * frame_bytes]
-            raw += b"\x00" * max(0, target_frames * frame_bytes - len(raw))
+            if frame_bytes != 2 or current.nchannels != 1:
+                raise RuntimeError("Expected 16-bit mono PCM from SAPI")
+            # Discard only leading/trailing silence, never truncate a spoken word.
+            samples = np.frombuffer(raw, dtype="<i2")
+            active = np.flatnonzero(np.abs(samples.astype(np.int32)) > 40)
+            if not active.size:
+                raise RuntimeError(f"Silent cue {index + 1}")
+            margin = round(params.framerate * 0.06)
+            raw = samples[max(0, active[0] - margin):active[-1] + margin + 1].tobytes()
+            room = target_frames - round(0.32 * params.framerate)
+            tempo = max(1.0, len(raw) / frame_bytes / room * 1.015)
+            if tempo > 1.32:
+                raise RuntimeError(f"Shorten cue {index + 1} (would need {tempo:.2f}x)")
+            if tempo > 1:
+                fmt = ["-f", "s16le", "-ar", str(params.framerate), "-ac", "1"]
+                raw = subprocess.run([ffmpeg_exe(), "-v", "error", *fmt, "-i", "pipe:0",
+                                      "-af", f"atempo={tempo:.6f}", *fmt, "pipe:1"],
+                                     input=raw, capture_output=True, check=True).stdout
+            lead = round(0.12 * params.framerate)
+            tail = target_frames - lead - len(raw) // frame_bytes
+            if not raw or tail < 0.10 * params.framerate:
+                raise RuntimeError(f"Invalid duration for cue {index + 1}")
+            print(f"Cue {index + 1}: {start:.1f}-{end:.1f}s, tempo {tempo:.2f}, tail {tail / params.framerate:.3f}s")
+            raw = bytes(lead * frame_bytes) + raw + bytes(tail * frame_bytes)
             parts.append(raw)
         if params is None:
             raise RuntimeError("No narration segments were generated")
-        with wave.open(str(WAV), "wb") as output:
+        with wave.open(str(path), "wb") as output:
             output.setnchannels(params.nchannels)
             output.setsampwidth(params.sampwidth)
             output.setframerate(params.framerate)
             output.writeframes(b"".join(parts))
-    TEXT.write_text("\n".join(segment[3] for segment in SEGMENTS), encoding="utf-8")
 
 
-def mux() -> dict[str, object]:
-    if not VIDEO.exists():
-        raise FileNotFoundError(VIDEO)
-    subtitle_path = str(SRT).replace("\\", "/").replace(":", "\\:")
-    fonts_dir = "C\\:/Windows/Fonts"
-    style = "FontName=Segoe UI,FontSize=13,PrimaryColour=&H00FFFFFF,OutlineColour=&H90000000,BorderStyle=3,Outline=1,Shadow=0,Alignment=2,MarginV=28"
-    vf = f"subtitles='{subtitle_path}':fontsdir='{fonts_dir}':force_style='{style}'"
+def mux(folder: Path, narration: Path) -> dict[str, object]:
+    part = folder / VIDEO.name
+    style = "FontName=Microsoft YaHei UI,FontSize=13,PrimaryColour=&H00FFFFFF,OutlineColour=&H90000000,BorderStyle=3,Outline=1,Shadow=0,Alignment=2,MarginV=19"
+    vf = f"subtitles=subtitles.srt:force_style='{style}'"
     cmd = [
         ffmpeg_exe(),
         "-y",
@@ -136,9 +159,9 @@ def mux() -> dict[str, object]:
         "-loglevel",
         "error",
         "-i",
-        str(VIDEO),
+        str(DRAFT),
         "-i",
-        str(WAV),
+        str(narration),
         "-vf",
         vf,
         "-map",
@@ -157,48 +180,62 @@ def mux() -> dict[str, object]:
         "aac",
         "-b:a",
         "128k",
-        "-af",
-        "apad",
-        "-t",
-        "48",
+        "-metadata:s:a:0", "language=zho",
         "-movflags",
         "+faststart",
-        str(PART),
+        str(part),
     ]
-    subprocess.run(cmd, check=True)
-    if VIDEO.exists():
-        VIDEO.unlink()
-    PART.replace(VIDEO)
-    audio_check = subprocess.run(
-        [ffmpeg_exe(), "-hide_banner", "-loglevel", "error", "-i", str(VIDEO), "-map", "0:a:0", "-f", "null", "-"],
-        capture_output=True,
-        text=True,
-    )
-    if audio_check.returncode != 0:
-        raise RuntimeError(f"audio stream failed validation: {audio_check.stderr}")
-    cap = __import__("cv2").VideoCapture(str(VIDEO))
-    fps = cap.get(__import__("cv2").CAP_PROP_FPS)
-    frames = cap.get(__import__("cv2").CAP_PROP_FRAME_COUNT)
-    cap.release()
-    with wave.open(str(WAV), "rb") as wav:
+    subprocess.run(cmd, cwd=folder, check=True)
+    subprocess.run([ffmpeg_exe(), "-v", "error", "-xerror", "-i", str(part),
+                    "-map", "0:v:0", "-map", "0:a:0", "-f", "null", "-"], check=True)
+    cap = cv2.VideoCapture(str(part))
+    try:
+        fps = cap.get(cv2.CAP_PROP_FPS)
+        frames = cap.get(cv2.CAP_PROP_FRAME_COUNT)
+        if (cap.get(cv2.CAP_PROP_FRAME_WIDTH), cap.get(cv2.CAP_PROP_FRAME_HEIGHT), fps, frames) != (1920, 1080, 24, 1152):
+            raise RuntimeError("Expected a 48-second 1080p24 video")
+    finally:
+        cap.release()
+    with wave.open(str(narration), "rb") as wav:
         source_audio_seconds = wav.getnframes() / wav.getframerate()
+    if source_audio_seconds != frames / fps:
+        raise RuntimeError("Narration length differs from video length")
     return {
-        "video_streams": 1,
-        "audio_streams": 1,
+        "decoded_video_and_audio": True,
         "duration": round(frames / fps, 3) if fps else None,
         "source_audio_seconds": round(source_audio_seconds, 3),
-        "bytes": VIDEO.stat().st_size,
+        "bytes": part.stat().st_size,
     }
+
+
+def publish(source: Path, target: Path) -> None:
+    """Stage beside the target so Windows inherits the public folder's ACL."""
+    with tempfile.NamedTemporaryFile(dir=target.parent, suffix=".part", delete=False) as staged:
+        path = Path(staged.name)
+    try:
+        shutil.copyfile(source, path)
+        path.replace(target)
+    finally:
+        path.unlink(missing_ok=True)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--no-synthesize", action="store_true")
     args = parser.parse_args()
-    write_subtitles()
-    if not args.no_synthesize:
-        synthesize()
-    result = mux()
+    if not DRAFT.is_file():
+        parser.error("Run python promo/build_video.py first")
+    with tempfile.TemporaryDirectory(prefix="promo-", dir=DRAFT.parent) as td:
+        folder = Path(td)
+        write_subtitles(folder / SRT.name)
+        narration = WAV if args.no_synthesize else folder / WAV.name
+        if not args.no_synthesize:
+            synthesize(narration)
+        result = mux(folder, narration)
+        publish(folder / VIDEO.name, VIDEO)
+        publish(folder / SRT.name, SRT)
+        if not args.no_synthesize:
+            publish(narration, WAV)
     print(json.dumps({"video": str(VIDEO), "wav": str(WAV), "srt": str(SRT), **result}, ensure_ascii=False, indent=2))
 
 

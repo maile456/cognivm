@@ -5,25 +5,50 @@ CogniVM 是面向编程智能体的本地记忆层。
 
 2
 00:00:05,000 --> 00:00:11,000
-Without state transitions, an agent keeps both the old and the new rule.
-没有状态迁移，智能体会同时记住旧规则和新规则。
+You switched formatters. Why does the old one keep coming back?
+明明换了格式化工具，助手怎么还在用旧的？
 
 3
-00:00:11,000 --> 00:00:29,000
-Two sessions confirm Black. A correction switches to Ruff format. A temporary verbose lease expires, restoring the durable choice.
-两个会话确认 Black。纠正切换到 Ruff format。临时 verbose 到期，长期选择恢复。
+00:00:11,000 --> 00:00:14,600
+One use of Black is just an observation.
+第一次用 Black，先记下这次选择。
 
 4
-00:00:29,000 --> 00:00:37,000
-Register: 39/48 exact, 3 contaminated. Public retrieval ties the strongest lexical baseline.
-Register：48 题中 39 题严格正确，污染 3 题。公开检索与最强词法基线持平。
+00:00:14,600 --> 00:00:18,200
+A second session confirms the default.
+下次会话再用，才设为默认。
 
 5
-00:00:37,000 --> 00:00:43,000
-Every event keeps its scope and history. The agent receives one inspectable active value.
-每个事件都保留作用域和历史。智能体得到一个可检查的当前值。
+00:00:18,200 --> 00:00:21,800
+Switch to Ruff. The correction takes effect immediately.
+改用 Ruff，纠正立即生效。
 
 6
+00:00:21,800 --> 00:00:25,400
+Turn on verbose output for one second.
+临时打开详细输出，持续一秒。
+
+7
+00:00:25,400 --> 00:00:29,000
+Verbose output expires. Ruff stays.
+详细输出到期，格式化工具不变。
+
+8
+00:00:29,000 --> 00:00:33,600
+Register matched 39 of 48 simulated checkpoints.
+模拟测试中，四十八次有三十九次完全匹配。
+
+9
+00:00:33,600 --> 00:00:37,000
+Public retrieval tied the best baseline tested.
+公开检索与最强对照持平。
+
+10
+00:00:37,000 --> 00:00:43,000
+Trace each rule to its source. Only the current rule goes into the prompt.
+每条规则都有来源。助手只收到当前生效的规则。
+
+11
 00:00:43,000 --> 00:00:48,000
-Run the local demo, inspect the evidence, and keep the limits honest.
-运行本地演示，检查证据，并诚实面对边界。
+Run this command to verify the results locally.
+运行这条命令，就能在本地核对结果。
