@@ -245,3 +245,7 @@ python -m memeval.stress memeval/results。在 TurnBM25 前五之外选定同一
 ## 2026-12-13T15:02:52+08:00 · 62-offline-tables
 
 离线一键入口复算 15 份原始记录、开发选择、全部主表、异议题和次要诊断。生成 TABLES.md 与归档完全相同。完整运行先校验输入后建立新目录，保留命令日志和输出，拒绝覆盖已有目录。 [测试原始记录](research/records/62-offline-tables.json)
+
+## 2026-12-13T15:05:27+08:00 · 63-artifact-guide
+
+补齐一键复现手册，区分归档验证、完整复算与新目录复核。记录平台、模型版本、授权链接、原始输入体积、预算和短阅读器截断规则。 [测试原始记录](research/records/63-artifact-guide.json)
