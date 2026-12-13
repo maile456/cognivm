@@ -1,0 +1,30 @@
+[
+  {
+    "command": [
+      "python",
+      "-m",
+      "pytest",
+      "-q",
+      "tests/test_stress.py",
+      "tests/test_retention.py"
+    ],
+    "started": "2026-12-13T14:53:24+08:00",
+    "ended": "2026-12-13T14:53:26+08:00",
+    "code": 0,
+    "output": "....                                                                     [100%]\r\n4 passed in 0.14s\r\n"
+  },
+  {
+    "command": [
+      "python",
+      "-S",
+      "-m",
+      "memeval.stress",
+      "memeval/results",
+      "--verify"
+    ],
+    "started": "2026-12-13T14:53:26+08:00",
+    "ended": "2026-12-13T14:53:26+08:00",
+    "code": 0,
+    "output": "{\"StemBM25\": {\"base\": {\"all5\": 399, \"change\": 0, \"reorder\": 0}, \"duplicate\": {\"all5\": 398, \"change\": 183, \"reorder\": 246}, \"punctuation\": {\"all5\": 398, \"change\": 183, \"reorder\": 246}}, \"DistinctBM25\": {\"base\": {\"all5\": 400, \"change\": 0, \"reorder\": 0}, \"duplicate\": {\"all5\": 400, \"change\": 0, \"reorder\": 0}, \"punctuation\": {\"all5\": 398, \"change\": 185, \"reorder\": 248}}, \"NoDistinct\": {\"base\": {\"all5\": 396, \"change\": 0, \"reorder\": 0}, \"duplicate\": {\"all5\": 396, \"change\": 109, \"reorder\": 153}, \"punctuation\": {\"all5\": 396, \"change\": 109, \"reorder\": 153}}, \"Witness\": {\"base\": {\"all5\": 396, \"change\": 0, \"reorder\": 0}, \"duplicate\": {\"all5\": 396, \"change\": 0, \"reorder\": 0}, \"punctuation\": {\"all5\": 396, \"change\": 110, \"reorder\": 154}}}\r\n{\"StemBM25\": {\"base\": {\"all5\": 319, \"change\": 0, \"reorder\": 0}, \"duplicate\": {\"all5\": 317, \"change\": 146, \"reorder\": 202}, \"punctuation\": {\"all5\": 317, \"change\": 146, \"reorder\": 202}}, \"DistinctBM25\": {\"base\": {\"all5\": 319, \"change\": 0, \"reorder\": 0}, \"duplicate\": {\"all5\": 319, \"change\": 0, \"reorder\": 0}, \"punctuation\": {\"all5\": 317, \"change\": 147, \"reorder\": 203}}, \"NoDistinct\": {\"base\": {\"all5\": 315, \"change\": 0, \"reorder\": 0}, \"duplicate\": {\"all5\": 315, \"change\": 87, \"reorder\": 128}, \"punctuation\": {\"all5\": 315, \"change\": 87, \"reorder\": 128}}, \"Witness\": {\"base\": {\"all5\": 315, \"change\": 0, \"reorder\": 0}, \"duplicate\": {\"all5\": 315, \"change\": 0, \"reorder\": 0}, \"punctuation\": {\"all5\": 315, \"change\": 88, \"reorder\": 129}}}\r\n"
+  }
+]

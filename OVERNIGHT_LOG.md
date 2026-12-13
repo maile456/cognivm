@@ -217,3 +217,7 @@ python -S -m memeval.ceilings memeval/results。对每个错误用固定分布�
 ## 2026-12-13T14:51:43+08:00 · 55-full-history-panel
 
 python -m memeval.windows memeval/results 分层 96 题完整扫描结束，核对 34074 个窗口、12307905 个未填充 WordPiece 位置（含问题和特殊符）。整段、StemBM25 和 Witness 的 EM 分别 17、20、20。第二阶段完成，文中将与官方生成式评测明确区分。 [测试原始记录](research/records/55-full-history-panel.json)
+
+## 2026-12-13T14:53:26+08:00 · 56-repetition
+
+python -m memeval.stress memeval/results。在 TurnBM25 前五之外选定同一候选，重复最高重叠发言八次。完全重复时 Witness 和直接去重的 BM25 均为 0/470 换集合，分别添加标点时为 110/470 和 185/470。使用助手回声复核 470 次召回输入不变。 [测试原始记录](research/records/56-repetition.json)
