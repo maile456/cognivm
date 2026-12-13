@@ -1,249 +1,327 @@
+"""Build a sparse, evidence-first CogniVM defense deck."""
+from __future__ import annotations
+
 from pathlib import Path
-import json, zipfile, textwrap
-from pptx import Presentation
-from pptx.util import Inches, Pt
-from pptx.dml.color import RGBColor
-from pptx.enum.text import PP_ALIGN, MSO_ANCHOR
-from pptx.enum.shapes import MSO_SHAPE
-from pptx.enum.dml import MSO_THEME_COLOR
-from pptx.enum.text import MSO_AUTO_SIZE
-from PIL import Image, ImageDraw, ImageFont
+
 import matplotlib.pyplot as plt
+from pptx import Presentation
+from pptx.dml.color import RGBColor
+from pptx.enum.shapes import MSO_SHAPE
+from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
+from pptx.util import Inches, Pt
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "presentation"
-ASSETS = ROOT / "assets"
 CHARTS = OUT / "charts"
 CHARTS.mkdir(parents=True, exist_ok=True)
-
-NAVY = RGBColor(18, 27, 44)
-INK = RGBColor(33, 40, 53)
-MUTED = RGBColor(96, 107, 124)
-BLUE = RGBColor(39, 111, 191)
-TEAL = RGBColor(24, 150, 139)
-ORANGE = RGBColor(221, 126, 56)
+NAVY = RGBColor(14, 25, 42)
+INK = RGBColor(25, 36, 52)
+MUTED = RGBColor(92, 106, 123)
+TEAL = RGBColor(18, 145, 139)
+TEAL_LIGHT = RGBColor(222, 242, 239)
+ORANGE = RGBColor(224, 126, 51)
+ORANGE_LIGHT = RGBColor(251, 235, 220)
+BLUE = RGBColor(48, 111, 180)
+BLUE_LIGHT = RGBColor(227, 237, 249)
 CREAM = RGBColor(248, 247, 243)
 WHITE = RGBColor(255, 255, 255)
-LIGHT = RGBColor(231, 235, 239)
+LINE = RGBColor(222, 228, 233)
+W, H = 13.333333, 7.5
+BLANK = Presentation().slide_layouts[6]
 
 
-def chart_public():
-    labels = ["BM25", "Summary", "StemBM25", "LatestCue", "Register"]
-    values = [311, 219, 319, 319, 319]
-    fig, ax = plt.subplots(figsize=(10, 4.4), dpi=180)
+def make_chart(path, labels, series, ymax, ylabel="Count"):
+    fig, ax = plt.subplots(figsize=(8.4, 3.5), dpi=180)
     fig.patch.set_facecolor("#f8f7f3")
     ax.set_facecolor("#f8f7f3")
-    colors = ["#276fbf", "#dd7e38", "#188f86", "#5b6f95", "#132a46"]
-    bars = ax.bar(labels, values, color=colors, width=.62)
-    ax.set_ylim(0, 379)
-    ax.set_ylabel("All@5 questions / 379", color="#606b7c")
+    colors = ["#306fb4", "#e07e33", "#12918b", "#5b6f95", "#0e192a"]
+    if len(series) == 1:
+        bars = ax.bar(labels, series[0], color=colors[:len(labels)])
+        for bar, value in zip(bars, series[0]):
+            ax.text(bar.get_x() + bar.get_width() / 2, value + ymax * .02,
+                    str(value), ha="center", color="#0e192a", weight="bold")
+    else:
+        x = list(range(len(labels)))
+        width = .36
+        for i, values in enumerate(series):
+            off = (i - .5) * width
+            ax.bar([n + off for n in x], values, width=width,
+                   color=["#12918b", "#e07e33"][i],
+                   label=["Exact / 48", "Contaminated / 48"][i])
+        ax.set_xticks(x, labels)
+        ax.legend(frameon=False, ncol=2, loc="upper left", fontsize=8)
+    ax.set_ylim(0, ymax)
+    ax.set_ylabel(ylabel, color="#5c6a7b")
     ax.grid(axis="y", color="#dfe4e8", linewidth=.8)
     ax.set_axisbelow(True)
-    for spine in ax.spines.values(): spine.set_visible(False)
-    ax.tick_params(colors="#606b7c")
-    for bar, value in zip(bars, values):
-        ax.text(bar.get_x()+bar.get_width()/2, value+8, str(value), ha="center", color="#132a46", weight="bold")
+    for spine in ax.spines.values():
+        spine.set_visible(False)
+    ax.tick_params(colors="#5c6a7b", labelsize=9)
     fig.tight_layout()
-    path = CHARTS / "public_all5.png"
     fig.savefig(path, bbox_inches="tight", facecolor=fig.get_facecolor())
     plt.close(fig)
     return path
 
 
-def chart_workflow():
-    labels = ["Full", "Naive", "Summary", "LastWrite", "Register"]
-    exact = [8, 16, 33, 35, 39]
-    contam = [40, 29, 12, 10, 3]
-    fig, ax = plt.subplots(figsize=(10, 4.4), dpi=180)
-    fig.patch.set_facecolor("#f8f7f3")
-    ax.set_facecolor("#f8f7f3")
-    x = range(len(labels)); w=.36
-    ax.bar([i-w/2 for i in x], exact, width=w, color="#188f86", label="Exact / 48")
-    ax.bar([i+w/2 for i in x], contam, width=w, color="#dd7e38", label="Contaminated / 48")
-    ax.set_xticks(list(x), labels)
-    ax.set_ylim(0, 48)
-    ax.grid(axis="y", color="#dfe4e8", linewidth=.8)
-    ax.set_axisbelow(True)
-    for spine in ax.spines.values(): spine.set_visible(False)
-    ax.set_ylabel("Count", color="#606b7c")
-    ax.tick_params(colors="#606b7c")
-    ax.legend(frameon=False, ncol=2, loc="upper left")
-    fig.tight_layout()
-    path = CHARTS / "workflow_exact_contam.png"
-    fig.savefig(path, bbox_inches="tight", facecolor=fig.get_facecolor())
-    plt.close(fig)
-    return path
-
-
-PUBLIC_CHART = chart_public()
-WORKFLOW_CHART = chart_workflow()
+PUBLIC = make_chart(CHARTS / "public_all5.png",
+                    ["BM25", "Summary", "StemBM25", "LatestCue", "Register"],
+                    [[311, 219, 319, 319, 319]], 379, "All@5 / 379")
+WORKFLOW = make_chart(CHARTS / "workflow_exact_contam.png",
+                      ["Full", "Naive", "Summary", "LastWrite", "Register"],
+                      [[8, 16, 33, 35, 39], [40, 29, 12, 10, 3]], 48)
 
 prs = Presentation()
-prs.slide_width = Inches(13.333333)
-prs.slide_height = Inches(7.5)
+prs.slide_width = Inches(W)
+prs.slide_height = Inches(H)
 blank = prs.slide_layouts[6]
 
 
-def add_bg(slide, dark=False):
-    bg = slide.background.fill
-    bg.solid(); bg.fore_color.rgb = NAVY if dark else CREAM
-    # top rule
-    shape = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, 0, 0, Inches(13.333), Inches(.08))
-    shape.fill.solid(); shape.fill.fore_color.rgb = TEAL if not dark else ORANGE
-    shape.line.fill.background()
+def rect(slide, x, y, w, h, fill, line=None, rounded=False):
+    sh = slide.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE if rounded else MSO_SHAPE.RECTANGLE,
+                                Inches(x), Inches(y), Inches(w), Inches(h))
+    sh.fill.solid()
+    sh.fill.fore_color.rgb = fill
+    if line:
+        sh.line.color.rgb = line
+        sh.line.width = Pt(1)
+    else:
+        sh.line.fill.background()
+    return sh
 
 
-def add_text(slide, text, x, y, w, h, size=22, color=INK, bold=False, font="Aptos", align=PP_ALIGN.LEFT, valign=MSO_ANCHOR.TOP):
-    box = slide.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(h))
-    tf = box.text_frame; tf.clear(); tf.word_wrap=True; tf.margin_left=0; tf.margin_right=0; tf.margin_top=0; tf.margin_bottom=0; tf.vertical_anchor=valign
-    p = tf.paragraphs[0]; p.alignment=align
-    r = p.add_run(); r.text=text; r.font.name=font; r.font.size=Pt(size); r.font.bold=bold; r.font.color.rgb=color
-    return box
+def txt(slide, value, x, y, w, h, size=18, color=INK, bold=False,
+        font="Aptos", align=PP_ALIGN.LEFT):
+    sh = slide.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(h))
+    tf = sh.text_frame
+    tf.clear()
+    tf.word_wrap = True
+    tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0
+    tf.vertical_anchor = MSO_ANCHOR.TOP
+    p = tf.paragraphs[0]
+    p.alignment = align
+    run = p.add_run()
+    run.text = value
+    run.font.name = font
+    run.font.size = Pt(size)
+    run.font.bold = bold
+    run.font.color.rgb = color
+    return sh
 
 
-def add_title(slide, kicker, title, subtitle=None, dark=False):
-    add_text(slide, kicker.upper(), .72, .48, 11.6, .28, 10, TEAL if not dark else ORANGE, True)
-    add_text(slide, title, .72, .82, 11.8, .72, 29, WHITE if dark else NAVY, True)
-    if subtitle: add_text(slide, subtitle, .74, 1.64, 11.7, .44, 13, RGBColor(209,219,229) if dark else MUTED)
+def background(slide, dark=False):
+    slide.background.fill.solid()
+    slide.background.fill.fore_color.rgb = NAVY if dark else CREAM
+    rect(slide, 0, 0, W, .08, ORANGE if dark else TEAL)
 
 
-def add_footer(slide, n):
-    add_text(slide, f"COGNIVM  /  {n:02d}", .72, 7.08, 3, .22, 8, MUTED)
+def heading(slide, section, title, claim, number, dark=False):
+    txt(slide, section.upper(), .72, .42, 4, .2, 10, ORANGE if dark else TEAL, True)
+    txt(slide, title, .72, .78, 12, .55, 27, WHITE if dark else NAVY, True)
+    txt(slide, claim, .74, 1.48, 11.7, .32, 13,
+        RGBColor(198, 211, 225) if dark else MUTED)
+    txt(slide, f"COGNIVM  /  {number:02d}", .72, 7.08, 2.5, .18, 8, MUTED)
 
 
-def card(slide, x, y, w, h, heading, body, accent=TEAL, dark=False):
-    sh=slide.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(x), Inches(y), Inches(w), Inches(h))
-    sh.fill.solid(); sh.fill.fore_color.rgb = RGBColor(28,43,64) if dark else WHITE
-    sh.line.color.rgb = RGBColor(50,68,91) if dark else LIGHT
-    sh.line.width = Pt(1)
-    sh2=slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(x), Inches(y), Inches(.07), Inches(h))
-    sh2.fill.solid(); sh2.fill.fore_color.rgb=accent; sh2.line.fill.background()
-    add_text(slide, heading, x+.28, y+.2, w-.5, .32, 13, WHITE if dark else NAVY, True)
-    add_text(slide, body, x+.28, y+.63, w-.5, h-.82, 11, RGBColor(212,220,229) if dark else INK)
+def note(slide, value):
+    slide.notes_slide.notes_text_frame.text = value
 
 
-def add_image(slide, path, x, y, w=None, h=None):
-    return slide.shapes.add_picture(str(path), Inches(x), Inches(y), width=Inches(w) if w else None, height=Inches(h) if h else None)
+def card(slide, title, body, x, y, w, h, accent, fill=WHITE, size=14):
+    rect(slide, x, y, w, h, fill, LINE if fill == WHITE else fill, True)
+    rect(slide, x, y, .07, h, accent)
+    txt(slide, title, x + .25, y + .22, w - .4, .28, 14,
+        NAVY if fill == WHITE else WHITE, True)
+    txt(slide, body, x + .25, y + .68, w - .4, h - .82, size,
+        INK if fill == WHITE else RGBColor(220, 230, 239))
 
 
-def notes(slide, text):
-    slide.notes_slide.notes_text_frame.text = text
+def metric(slide, value, label, x, y, accent):
+    rect(slide, x, y, 3.55, 1.55, WHITE, LINE, True)
+    rect(slide, x, y, .07, 1.55, accent)
+    txt(slide, value, x + .28, y + .27, 2.8, .45, 29, NAVY, True)
+    txt(slide, label, x + .28, y + .95, 2.8, .25, 12, MUTED)
 
-# 1 cover
-s=prs.slides.add_slide(blank); add_bg(s, True)
-if (ASSETS/"cognivm_logo.png").exists(): add_image(s, ASSETS/"cognivm_logo.png", .8, .7, 1.0, 1.0)
-add_text(s,"COGNIVM", 2.0, .84, 3, .4, 16, RGBColor(211,224,237), True)
-add_text(s,"让智能体记住\n你真正纠正过的事", .8, 2.0, 8.4, 1.65, 38, WHITE, True)
-add_text(s,"Correction-driven procedural memory for long-running agents", .84, 4.05, 8.5, .42, 16, RGBColor(191,207,222))
-card(s,9.45,1.9,2.9,3.25,"今晚可验证","真实代码\n真实日志\n真实边界\n\nLongMemEval-S\nLoCoMo\n结构化工作流",accent=ORANGE,dark=True)
-add_text(s,"毕业设计答辩版 · 2026-12-14", .84, 6.65, 5, .3, 11, RGBColor(170,187,203))
-notes(s,"今天介绍 CogniVM 的长期记忆打磨版本。核心问题很具体：用户已经纠正过的工作习惯，智能体下一次是否真的只记住当前规则？")
 
-# 2 value
-s=prs.slides.add_slide(blank); add_bg(s); add_title(s,"01 / Value","记忆的关键不是存得更多，而是少犯旧错","A local, inspectable register for current procedures."); add_footer(s,2)
-card(s,.75,2.35,3.75,2.55,"真实痛点","旧方案、新方案和一次性指令混在一起，下一轮继续误导。",TEAL)
-card(s,4.8,2.35,3.75,2.55,"用户体感","“我已经说过了”不需要再解释五次。当前值、作用域和有效期一眼可见。",BLUE)
-card(s,8.85,2.35,3.75,2.55,"工程约束","写入不调用 LLM。撤回可重放。所有结果都能回到事件来源。",ORANGE)
-add_text(s,"一句话定位",.78,5.45,2.2,.3,11,TEAL,True); add_text(s,"让长期 Agent 把“纠正”当作可撤回的程序规则，而不是又一条相似文本。",.78,5.83,11.4,.55,24,NAVY,True)
-notes(s,"这里不把 RAG、摘要或图谱重新包装成创新。我们只解决一个用户每天会遇到的具体问题：旧规则继续污染下一轮推理。")
+def pill(slide, value, x, y, w, fill, color=INK):
+    rect(slide, x, y, w, .38, fill, fill, True)
+    txt(slide, value, x, y + .08, w, .16, 10, color, True, align=PP_ALIGN.CENTER)
 
-# 3 pain points
-s=prs.slides.add_slide(blank); add_bg(s); add_title(s,"02 / Problem","四个高频失误，来自同一个状态问题","A memory item needs a lifecycle, not only a similarity score."); add_footer(s,3)
-for i,(h,b,a) in enumerate([("旧值泄漏","A 改成 B 后，A 仍被召回",ORANGE),("临时污染","这一次的要求被当成长期偏好",BLUE),("作用域串台","本人、他人、项目和模态混在一起",TEAL),("无法撤回","删除摘要里的一个来源会留下衍生残留",ORANGE)]): card(s,.8+(i%2)*6.05,2.2+(i//2)*2.1,5.55,1.6,h,b,a)
-notes(s,"四个问题在普通追加式记忆中往往被同一个相似度分数掩盖。CogniVM 把它们拆成状态、作用域、有效期和撤回操作。")
 
-# 4 mechanism
-s=prs.slides.add_slide(blank); add_bg(s); add_title(s,"03 / Mechanism","纠正驱动的程序记忆","Support, correction, scope and expiry are explicit state."); add_footer(s,4)
-# flow
-xs=[.9,3.55,6.2,8.85,11.0]
-for i,(h,b,a) in enumerate([("Observe","session + slot + value",BLUE),("Support","distinct sessions",TEAL),("Correct","supersede old value",ORANGE),("Lease","TTL override",BLUE),("Recall","active value only",TEAL)]):
-    card(s,xs[i],2.45,2.05,1.72,h,b,a)
-    if i<4: add_text(s,"→",xs[i]+2.16,3.05,.35,.35,20,MUTED,True,align=PP_ALIGN.CENTER)
-add_text(s,"状态保证",.92,5.15,2,.25,11,TEAL,True); add_text(s,"同一作用域至多一个当前值；临时覆盖到期后恢复长期证据；撤回后按 surviving events 重放。",.92,5.5,11.3,.65,21,NAVY,True)
-notes(s,"状态机是本项目的核心。普通断言需要不同会话的支持，明确纠正可即时生效，临时记录只在 TTL 内覆盖长期值，撤回会从剩余事件重放。")
+def add_image(slide, path, x, y, w, h):
+    slide.shapes.add_picture(str(path), Inches(x), Inches(y),
+                             width=Inches(w), height=Inches(h))
 
-# 5 scope
-s=prs.slides.add_slide(blank); add_bg(s); add_title(s,"04 / Scope","记忆先隔离，再召回","A procedure is addressed by entity, slot, modality and domain."); add_footer(s,5)
-card(s,.85,2.2,2.7,2.6,"ENTITY","user:self\nperson:other",TEAL)
-card(s,3.75,2.2,2.7,2.6,"SLOT","formatter\noutput_style\nqueue",BLUE)
-card(s,6.65,2.2,2.7,2.6,"MODALITY","real\nfictional\nthird_party",ORANGE)
-card(s,9.55,2.2,2.7,2.6,"DOMAIN","coding\nproject:alpha\ngeneral",TEAL)
-add_text(s,"same words ≠ same rule",1.0,5.55,4,.35,24,NAVY,True); add_text(s,"作用域错误会把正确的事实变成错误的提示。",7.1,5.57,5,.35,18,MUTED)
-notes(s,"工程上最容易被忽略的是 scope。一个人的偏好不能泄漏到另一个人，也不能从现实模态泄漏到小说模态。")
 
-# 6 architecture
-s=prs.slides.add_slide(blank); add_bg(s); add_title(s,"05 / System","从事件到模型前缀的最短路径","The register is an additive module inside CogniVM."); add_footer(s,6)
-card(s,.8,2.0,3.0,2.0,"1 · Write path","chat / API\n→ ledger event\n→ correction register",BLUE)
-card(s,5.15,2.0,3.0,2.0,"2 · State path","scope index\nsupport sets\nleases + provenance",TEAL)
-card(s,9.5,2.0,3.0,2.0,"3 · Read path","query cues\nactive records\n[ACTIVE PROCEDURAL MEMORY]",ORANGE)
-add_text(s,"Existing CogniVM layers remain infrastructure",.9,5.15,6,.32,12,MUTED,True)
-add_text(s,"ledger · exact facts · scratchpad · pager · unlearning · privacy",.9,5.62,11,.38,22,NAVY,True)
-notes(s,"系统没有新增云端调用。现有 CogniVM 的 ledger、pager 和 unlearning 保持不变，新增模块只负责程序性纠正的生命周期。")
+def arrow(slide, x, y):
+    txt(slide, "→", x, y, .3, .3, 22, MUTED, True, align=PP_ALIGN.CENTER)
 
-# 7 demo
-s=prs.slides.add_slide(blank); add_bg(s, True); add_title(s,"06 / Demo","一次纠正，下一次只保留当前规则","The demo is deterministic and runs offline.",True); add_footer(s,7)
-code="""Two sessions confirm Black       →  black
-Explicit correction               →  ruff format
-Temporary output setting          →  verbose
-At expiry                         →  []
-Withdraw formatter switch        →  black"""
-box=s.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(.9), Inches(2.25), Inches(7.1), Inches(3.25)); box.fill.solid(); box.fill.fore_color.rgb=RGBColor(29,45,67); box.line.color.rgb=RGBColor(53,75,99)
-add_text(s,code,1.25,2.7,6.4,2.25,20,RGBColor(223,233,241),font="Cascadia Mono")
-card(s,8.6,2.25,3.25,3.25,"Run it","python -m examples.procedural_demo\n\nNo API key\nNo network\nNo model call",accent=ORANGE,dark=True)
-notes(s,"这是可以直接在答辩现场运行的 0.5 秒级演示。它展示纠正、临时覆盖、到期和撤回后的恢复。")
 
-# 8 public chart
-s=prs.slides.add_slide(blank); add_bg(s); add_title(s,"07 / Evidence","公开检索轨没有制造优势","Negative results are part of the artifact."); add_footer(s,8)
-add_image(s,PUBLIC_CHART,.85,2.05,7.6,None)
-card(s,9.0,2.2,3.3,3.3,"LongMemEval-S held","Register 319/379 All@5\nStemBM25 319/379\n\nNo reliable retrieval gain.\nRegister costs more to build.",ORANGE)
-notes(s,"这是最重要的诚实结果。公开数据上的 typed projection 与 StemBM25 没有拉开差距，因此论文叙事不能声称通用检索 SOTA。")
+# 01
+s = prs.slides.add_slide(blank); background(s, True)
+txt(s, "COGNIVM", .82, .78, 3, .25, 15, RGBColor(205, 221, 235), True)
+txt(s, "让 Agent\n停止重复旧决定", .82, 2.0, 7.2, 1.35, 40, WHITE, True)
+txt(s, "Correction-driven procedural memory", .86, 3.72, 6.4, .3, 16, RGBColor(184, 203, 220))
+metric(s, "39 / 48", "结构化工作流 exact", 8.75, 2.25, TEAL)
+metric(s, "3 / 48", "结构化工作流污染", 8.75, 4.05, ORANGE)
+txt(s, "毕业设计答辩版 · 2026-12-14", .84, 6.64, 5, .2, 11, RGBColor(168, 188, 207))
+note(s, "今天只讲一个产品问题：用户已经纠正过的工作习惯，下一次是否真的只保留当前规则？")
 
-# 9 workflow chart
-s=prs.slides.add_slide(blank); add_bg(s); add_title(s,"08 / Evidence","结构化工作流中，污染明显下降","The benefit appears when the task has typed scope and lifecycle."); add_footer(s,9)
-add_image(s,WORKFLOW_CHART,.85,2.05,7.6,None)
-card(s,9.0,2.2,3.3,3.3,"Register","Exact 39/48\nContaminated 3/48\n\nLastWrite\nExact 35/48\nContaminated 10/48",TEAL)
-notes(s,"结构化工作流才是机制的适用范围。Register 严格一致数更高，污染更少，但写入更慢。这个结果来自固定模拟，不是用户研究。")
+# 02
+s = prs.slides.add_slide(blank); background(s)
+heading(s, "01 / Thesis", "记忆的价值是少犯旧错", "把纠正变成可撤回的程序规则。", 2)
+txt(s, "不是存更多。", .86, 2.2, 5.8, .55, 31, NAVY, True)
+txt(s, "是让当前规则在下一次任务里稳定生效。", .86, 2.9, 9.7, .58, 27, TEAL, True)
+pill(s, "scope", .9, 4.38, 1.3, TEAL_LIGHT, TEAL)
+pill(s, "TTL", 2.4, 4.38, 1.0, BLUE_LIGHT, BLUE)
+pill(s, "withdraw", 3.65, 4.38, 1.55, ORANGE_LIGHT, ORANGE)
+txt(s, "不串台 · 不过期 · 能反悔", .9, 5.18, 9.9, .4, 18, MUTED)
+note(s, "产品定位很窄。它不声称替代通用检索，而是让当前程序规则可见、可撤回、可复现。")
 
-# 10 ablation
-s=prs.slides.add_slide(blank); add_bg(s); add_title(s,"09 / Ablation","每个组件都有可观察的代价与收益","Ablations expose where the behavior comes from."); add_footer(s,10)
-rows=[("Register","39/48","3/48","4.08"),("Threshold1","39/48","6/48","4.52"),("NoTTL","32/48","10/48","4.00"),("NoScope","33/48","9/48","4.17"),("NoCorrection","18/48","6/48","1.69")]
-add_text(s,"Policy",.9,2.0,2,.3,12,MUTED,True); add_text(s,"Exact",4.2,2.0,1.5,.3,12,MUTED,True); add_text(s,"Contaminated",6.2,2.0,2,.3,12,MUTED,True); add_text(s,"Mean tokens",9.0,2.0,2,.3,12,MUTED,True)
-for i,row in enumerate(rows):
-    y=2.48+i*.65
-    if i==0:
-        sh=s.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE,Inches(.75),Inches(y-.12),Inches(11.8),Inches(.56)); sh.fill.solid(); sh.fill.fore_color.rgb=RGBColor(226,239,239); sh.line.fill.background()
-    for j,val in enumerate(row): add_text(s,val,[.9,4.2,6.2,9.0][j],y,[2.6,1.5,2.2,2][j],.28,16,NAVY if i==0 else INK,i==0)
-add_text(s,"Register and LastWrite win different cases: the mechanism is useful, but not free.",.9,6.2,11.4,.35,16,NAVY,True)
-notes(s,"消融说明 TTL、scope 和 correction 不是装饰。Threshold1 提高了召回但增加污染，说明支持阈值是可调的工程旋钮。")
+# 03
+s = prs.slides.add_slide(blank); background(s)
+heading(s, "02 / Failure", "相似度分数看不见生命周期", "旧值、临时值和作用域被混成一堆文本。", 3)
+for i, (title, body, accent, fill) in enumerate([
+    ("旧值泄漏", "A → B，下一轮仍召回 A", ORANGE, ORANGE_LIGHT),
+    ("临时污染", "这一次的要求变成长期偏好", BLUE, BLUE_LIGHT),
+    ("作用域串台", "coding 的规则流入 writing", TEAL, TEAL_LIGHT),
+    ("无法撤回", "删摘要，来源链仍然存在", ORANGE, ORANGE_LIGHT),
+]):
+    x, y = .9 + (i % 2) * 6.05, 2.3 + (i // 2) * 1.95
+    rect(s, x, y, 5.55, 1.46, fill, fill, True)
+    txt(s, title, x + .28, y + .25, 4.8, .3, 16, NAVY, True)
+    txt(s, body, x + .28, y + .78, 4.8, .28, 15, INK)
+note(s, "这四类失误都是状态问题。单一相似度排序无法表达改口、有效期、作用域和来源撤回。")
 
-# 11 oracle
-s=prs.slides.add_slide(blank); add_bg(s); add_title(s,"10 / Verification","状态机经过可重复的 survivor 检查","A bounded exhaustive checker guards the implementation contract."); add_footer(s,11)
-card(s,.85,2.15,3.5,2.8,"18,521","histories",BLUE)
-card(s,4.95,2.15,3.5,2.8,"77,553","withdrawal variants",TEAL)
-card(s,9.05,2.15,3.5,2.8,"153,041","clock checks",ORANGE)
-add_text(s,"All active() and recall() results matched the direct surviving-event reference.",.95,5.65,11.2,.4,22,NAVY,True,align=PP_ALIGN.CENTER)
-notes(s,"oracle 不是全系统形式化证明。它是一个有边界的回归保护：一槽位、两值、两会话和固定 TTL 面板上的所有短历史都与直接参考实现一致。")
+# 04
+s = prs.slides.add_slide(blank); background(s)
+heading(s, "03 / Mechanism", "一个作用域，只暴露一个当前值", "事件保留，视图可重放。", 4)
+for i, (title, body, fill, accent) in enumerate([
+    ("OBSERVE", "不同 session 计支持", BLUE_LIGHT, BLUE),
+    ("CORRECT", "明确改口，立即覆盖", ORANGE_LIGHT, ORANGE),
+    ("LEASE", "TTL 内临时覆盖", BLUE_LIGHT, BLUE),
+    ("REVOKE", "删除事件后重放", TEAL_LIGHT, TEAL),
+]):
+    x = .8 + i * 3.1
+    rect(s, x, 2.5, 2.55, 1.58, fill, fill, True)
+    pill(s, title, x + .2, 2.75, 1.35, accent, WHITE)
+    txt(s, body, x + .2, 3.38, 2.1, .35, 13, NAVY, True)
+    if i < 3: arrow(s, x + 2.65, 3.12)
+txt(s, "fold(E \\ {eᵢ})", 1.02, 5.25, 3.2, .45, 24, NAVY, True, "Cascadia Mono")
+txt(s, "撤回不是改字符串，而是从剩余事件重建当前视图。", 4.3, 5.32, 7.6, .3, 18, MUTED)
+note(s, "核心不是摘要，而是事件到当前视图的确定性折叠。撤回后按剩余事件重放。")
 
-# 12 red team
-s=prs.slides.add_slide(blank); add_bg(s); add_title(s,"11 / Red team","失败边界写进产品，而不是藏起来","What the system still does not understand."); add_footer(s,12)
-for i,(h,b,a) in enumerate([("Paraphrase","同义改写可能召回为空",ORANGE),("Implicit change","隐含改口可能保留旧值",ORANGE),("One-shot","一次性需求需显式 TTL",BLUE),("Scale","长历史会增加事件和索引成本",BLUE),("Downstream","撤回不清除已生成回答",TEAL),("Users","尚未完成真实用户研究",TEAL)]): card(s,.75+(i%3)*4.2,2.1+(i//3)*2.0,3.8,1.55,h,b,a)
-notes(s,"答辩时主动说出限制比声称全能更可信。现在的保证覆盖 typed events 和 local state，不覆盖自然语言理解、模型执行和外部派生数据。")
+# 05
+s = prs.slides.add_slide(blank); background(s)
+heading(s, "04 / Scope", "先隔离，再召回", "同一个词，不代表同一条规则。", 5)
+for i, (title, value, accent) in enumerate([
+    ("ENTITY", "user:self", TEAL), ("SLOT", "formatter", BLUE),
+    ("MODALITY", "real", ORANGE), ("DOMAIN", "coding", TEAL)]):
+    x = .92 + i * 3.1
+    card(s, title, value, x, 2.35, 2.55, 1.75, accent, WHITE, 18)
+    if i < 3: arrow(s, x + 2.67, 3.0)
+txt(s, "(entity, slot, modality, domain)", 2.85, 5.15, 7.7, .4, 25, TEAL, True, "Cascadia Mono", PP_ALIGN.CENTER)
+note(s, "coding 的 formatter 规则不应自动出现在 writing 或另一个人的上下文里。")
 
-# 13 open source
-s=prs.slides.add_slide(blank); add_bg(s); add_title(s,"12 / Open source","从十秒 demo 到一键复现","Every claim has a command or a raw record behind it."); add_footer(s,13)
-card(s,.8,2.0,3.65,2.7,"体验","python -m examples.procedural_demo",TEAL)
-card(s,4.85,2.0,3.65,2.7,"验收","python -S reproduce.py --memory-verify",BLUE)
-card(s,8.9,2.0,3.65,2.7,"重放","python reproduce.py --memory",ORANGE)
-add_text(s,"137 tests passed · no push performed in this session",.85,5.55,11.3,.4,20,NAVY,True,align=PP_ALIGN.CENTER)
-notes(s,"开源交付有三条路径：十秒体验、离线验收和新目录重放。原始日志和生成表格都在仓库中。")
+# 06
+s = prs.slides.add_slide(blank); background(s)
+heading(s, "05 / System", "写入、状态、召回是一条短路径", "无需新增云端模型调用。", 6)
+for i, (title, body, accent) in enumerate([
+    ("WRITE", "ledger event\n+ register", BLUE),
+    ("STATE", "scope index\n+ support + TTL", TEAL),
+    ("READ", "active records\n→ prompt prefix", ORANGE)]):
+    x = .95 + i * 4.05
+    card(s, title, body, x, 2.45, 3.25, 1.82, accent, WHITE, 18)
+    if i < 2: arrow(s, x + 3.38, 3.15)
+txt(s, "ledger · exact facts · scratchpad · pager · unlearning", 1.0, 5.45, 11.1, .3, 17, MUTED, align=PP_ALIGN.CENTER)
+note(s, "原有基础设施继续工作，新增寄存器只接管程序规则生命周期。")
 
-# 14 close
-s=prs.slides.add_slide(blank); add_bg(s, True); add_title(s,"13 / Close","让 Agent 停止重复旧决定","A small, inspectable memory contract beats a larger pile of stale context.",True); add_footer(s,14)
-add_text(s,"谢谢",.85,2.35,4,.7,38,WHITE,True)
-add_text(s,"下一步：真实用户任务、端到端模型遵循率、持久化压力与隐私审计",.9,3.55,10.7,.55,20,RGBColor(204,216,228))
-add_text(s,"CogniVM  ·  ccfa-memory",.9,6.25,5,.3,12,RGBColor(160,181,200))
-notes(s,"最后强调边界：当前工程已经可运行、可复现、可审计，但真实用户收益和模型遵循率仍需要后续研究。")
+# 07
+s = prs.slides.add_slide(blank); background(s, True)
+heading(s, "06 / Demo", "一次纠正，下一次只保留当前规则", "离线、确定性、无需 API key。", 7, True)
+rect(s, .9, 2.2, 7.2, 3.55, RGBColor(24, 40, 61), RGBColor(50, 72, 94), True)
+for i, (left, right, accent) in enumerate([
+    ("two confirmations", "black", TEAL), ("explicit correction", "ruff format", ORANGE),
+    ("temporary TTL", "verbose", BLUE), ("at expiry", "∅", MUTED),
+    ("withdraw correction", "black", TEAL)]):
+    y = 2.62 + i * .58
+    txt(s, left, 1.25, y, 3.6, .25, 16, RGBColor(190, 205, 220), False, "Cascadia Mono")
+    txt(s, "→", 4.95, y, .4, .25, 16, accent, True, align=PP_ALIGN.CENTER)
+    txt(s, right, 5.55, y, 2.15, .25, 17, WHITE, True, "Cascadia Mono")
+card(s, "RUN", "python -m examples.procedural_demo\n\n0.5 s  ·  no network", 8.65, 2.2, 3.35, 3.55, ORANGE, RGBColor(28, 44, 65), 14)
+note(s, "演示五个真实状态：长期确认、明确改口、临时覆盖、到期恢复和撤回恢复。")
 
-pptx = OUT / "thesis_defense.pptx"
-prs.save(pptx)
-print(pptx)
+# 08
+s = prs.slides.add_slide(blank); background(s)
+heading(s, "07 / Public", "公开检索没有制造优势", "Register 与 StemBM25 在 held 集均为 319/379。", 8)
+add_image(s, PUBLIC, .8, 2.15, 7.55, 3.35)
+card(s, "319 = 319", "不是通用检索 SOTA。\n\n价值要在有 scope 和 lifecycle 的程序规则里检验。", 8.8, 2.3, 3.35, 2.95, ORANGE, ORANGE_LIGHT, 15)
+note(s, "这是负结果，也必须保留。不能写成通用检索领先。")
+
+# 09
+s = prs.slides.add_slide(blank); background(s)
+heading(s, "08 / Workflow", "优势出现在结构化规则里", "固定工作流模拟：更少污染，略高 exact。", 9)
+add_image(s, WORKFLOW, .8, 2.15, 7.55, 3.35)
+card(s, "39 / 48", "exact decisions\n\n3 / 48 contaminated\nLastWrite: 10 / 48", 8.8, 2.3, 3.35, 2.95, TEAL, TEAL_LIGHT, 15)
+note(s, "Register 为 39/48 exact、3/48 contaminated，LastWrite 为 35/48 和 10/48。它是模拟，不是用户研究。")
+
+# 10
+s = prs.slides.add_slide(blank); background(s)
+heading(s, "09 / Ablation", "组件带来可观测的取舍", "TTL、scope 和 correction 都改变结果。", 10)
+columns = [(.95, 2.8), (4.25, 1.3), (6.15, 1.3), (8.25, 1.4)]
+for (x, width), value in zip(columns, ["Policy", "Exact", "Contam.", "Tokens"]):
+    txt(s, value, x, 2.05, width, .2, 11, MUTED, True)
+rows = [("Register", "39/48", "3/48", "4.08"), ("Threshold1", "39/48", "6/48", "4.52"),
+        ("NoTTL", "32/48", "10/48", "4.00"), ("NoScope", "33/48", "9/48", "4.17"),
+        ("NoCorrection", "18/48", "6/48", "1.69")]
+for i, row in enumerate(rows):
+    y = 2.47 + i * .64
+    rect(s, .82, y - .12, 10.95, .52, TEAL_LIGHT if i == 0 else WHITE, LINE, True)
+    for (x, width), value in zip(columns, row):
+        txt(s, value, x, y, width, .22, 16, NAVY if i == 0 else INK, i == 0)
+rect(s, 8.95, 5.9, 2.8, .62, ORANGE_LIGHT, ORANGE_LIGHT, True)
+txt(s, "少污染 ≠ 零代价", 9.12, 6.1, 2.45, .2, 14, ORANGE, True, align=PP_ALIGN.CENTER)
+note(s, "去掉 correction 后 exact 降到 18/48，去掉 TTL 或 scope 后污染上升。")
+
+# 11
+s = prs.slides.add_slide(blank); background(s)
+heading(s, "10 / Verification", "状态机有边界清晰的回归保护", "直接 reference 与实现逐点一致。", 11)
+metric(s, "18,521", "histories", .95, 2.45, BLUE)
+metric(s, "77,553", "withdrawal variants", 4.9, 2.45, TEAL)
+metric(s, "153,041", "clock checks", 8.85, 2.45, ORANGE)
+txt(s, "active() 与 recall() 全部匹配", 1.0, 5.15, 11.2, .42, 24, NAVY, True, align=PP_ALIGN.CENTER)
+note(s, "这是限定面板上的穷举回归检查，不是任意自然语言或并发写入的完整证明。")
+
+# 12
+s = prs.slides.add_slide(blank); background(s)
+heading(s, "11 / Limits", "边界公开，承诺才可信", "当前机制依赖 typed events 和本地状态。", 12)
+for i, (title, body, accent) in enumerate([
+    ("语义", "反讽、同义改写、隐含改口可能漏掉", ORANGE),
+    ("下游", "撤回不清除已生成回答和外部摘要", BLUE),
+    ("并发", "SQLite 事务压力边界仍需扩大", TEAL),
+    ("证据", "结构化检查点不是用户研究", ORANGE)]):
+    x, y = .9 + (i % 2) * 6.0, 2.3 + (i // 2) * 1.9
+    card(s, title, body, x, y, 5.45, 1.4, accent, WHITE, 14)
+note(s, "限制写进产品文档。真实用户研究、模型遵循率和多进程压力测试仍是后续工作。")
+
+# 13
+s = prs.slides.add_slide(blank); background(s)
+heading(s, "12 / Reproduce", "每个主张都有命令或原始记录", "答辩现场可以从零复核。", 13)
+for i, (title, command, accent) in enumerate([
+    ("体验", "python -m examples.procedural_demo", TEAL),
+    ("验收", "python -S reproduce.py --memory-verify", BLUE),
+    ("重放", "python reproduce.py --memory", ORANGE)]):
+    card(s, title, command, .85 + i * 4.15, 2.45, 3.55, 1.72, accent, WHITE, 14)
+txt(s, "139 tests passed  ·  no API key  ·  no network", 1.0, 5.55, 11.1, .3, 18, NAVY, True, align=PP_ALIGN.CENTER)
+note(s, "三条命令分别对应十秒体验、离线验收和新目录重放。")
+
+# 14
+s = prs.slides.add_slide(blank); background(s, True)
+heading(s, "13 / Close", "让 Agent 停止重复旧决定", "小而可审计的记忆契约，胜过一堆过期上下文。", 14, True)
+txt(s, "可运行\n可复现\n可撤回", .88, 2.35, 5.4, 2.1, 38, WHITE, True)
+txt(s, "下一步：真实用户任务 · 端到端遵循率 · 并发压力", .92, 4.55, 10.3, .35, 18, RGBColor(202, 216, 229))
+txt(s, "CogniVM", .92, 6.35, 3.0, .25, 13, RGBColor(164, 184, 202), True)
+note(s, "工程已经可运行、可复现、可审计，但真实用户收益和端到端模型遵循率仍需后续研究。")
+
+target = OUT / "thesis_defense.pptx"
+prs.save(target)
+print(target)

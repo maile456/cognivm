@@ -1,0 +1,81 @@
+{
+  "path": "D:\\Memory\\presentation\\thesis_defense.pptx",
+  "slide_count": 14,
+  "slide_size": [
+    13.333332239720034,
+    7.5
+  ],
+  "violations": [],
+  "slides": [
+    {
+      "slide": 1,
+      "text_boxes": 8,
+      "max_chars": 35
+    },
+    {
+      "slide": 2,
+      "text_boxes": 10,
+      "max_chars": 18
+    },
+    {
+      "slide": 3,
+      "text_boxes": 12,
+      "max_chars": 20
+    },
+    {
+      "slide": 4,
+      "text_boxes": 17,
+      "max_chars": 23
+    },
+    {
+      "slide": 5,
+      "text_boxes": 16,
+      "max_chars": 32
+    },
+    {
+      "slide": 6,
+      "text_boxes": 13,
+      "max_chars": 54
+    },
+    {
+      "slide": 7,
+      "text_boxes": 21,
+      "max_chars": 56
+    },
+    {
+      "slide": 8,
+      "text_boxes": 6,
+      "max_chars": 47
+    },
+    {
+      "slide": 9,
+      "text_boxes": 6,
+      "max_chars": 55
+    },
+    {
+      "slide": 10,
+      "text_boxes": 29,
+      "max_chars": 29
+    },
+    {
+      "slide": 11,
+      "text_boxes": 11,
+      "max_chars": 24
+    },
+    {
+      "slide": 12,
+      "text_boxes": 12,
+      "max_chars": 26
+    },
+    {
+      "slide": 13,
+      "text_boxes": 11,
+      "max_chars": 46
+    },
+    {
+      "slide": 14,
+      "text_boxes": 7,
+      "max_chars": 26
+    }
+  ]
+}
