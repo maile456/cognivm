@@ -16,12 +16,16 @@ def identity(row):
 
 
 def verify(folder):
+    from research import integrity
     from cognivm.evidence import Selection, measure
     from research.profile import summary
     from research.paper import verify_tables
     from research.report import reconstruct, tabulate, validate
     from research.stress import describe, replay
     from research.successor import summarize
+    integrity.verify(FROZEN)
+    if folder != FROZEN:
+        integrity.verify(folder)
     meta, rows = validate(folder)
     resolved = [json.loads(x) for x in (folder / "resolved.jsonl").read_bytes().splitlines()]
     expected = [r for r in rows if r["results"]["full"]["next"] is not None]
@@ -97,6 +101,8 @@ def main():
         if r.returncode:
             print(r.stdout.decode("utf-8", "replace"))
             raise SystemExit(r.returncode)
+    from research import integrity
+    integrity.seal(dest)
     verify(dest)
     print("Verified", dest / "TABLES.md")
 

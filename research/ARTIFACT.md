@@ -2,7 +2,9 @@
 
 ## Quick start
 
-Use a full Git clone containing the v1.5.0 tag and the history of a7d8eec. Work from the repository root on the research branch. The pinned run used Windows amd64, CPython 3.13.12, Go 1.25.0 including standard library source, and SQLite 3.51.1 with FTS5. The exact machine and inputs are recorded in [manifest.json](results/manifest.json). Other Go versions or platforms may select different source files and trigger a mismatch. A source archive without .git still supports the frozen replay.
+Use a full Git clone containing the v1.5.0 tag and the history of a7d8eec. Work from the repository root on the research branch. The pinned run used Windows amd64, CPython 3.13.12, Go 1.25.0 including standard library source, and SQLite 3.51.1 with FTS5. See [manifest.json](results/manifest.json) for the OS, architecture, packages and input digests. Other Go versions or platforms may select different source files and trigger a mismatch. A source archive without .git still supports the frozen replay.
+
+[SHA256SUMS](results/SHA256SUMS) covers the raw logs, the resolved, curve and stress traces, the manifest and the tables after CRLF normalization. This detects accidental changes. Trust in the checksum file itself requires a trusted copy of the research commit.
 
 ```sh
 python -m pip install -r research/requirements.txt

@@ -95,7 +95,7 @@ def main(target):
                 sha256=sha(path.read_bytes()))
     (target / "manifest.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
     from .successor import save
-    save(target, (list(map(json.loads, path.read_bytes().splitlines()))), meta, corpus)
+    save(target, list(map(json.loads, path.read_bytes().splitlines())), meta, corpus)
 
 
 if __name__ == "__main__":

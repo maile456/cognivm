@@ -69,3 +69,7 @@ python -m research.finite --run --defs 2 --complete 已验证两定义七测试�
 ## 2026-12-13T09:55:05+08:00 · 18-successor
 
 执行 python -m research.successor research/results，重新解析 20 次相邻版本变动。1080 个有后继的案例中，十种方法按文件存留的调用边均在后继快照复核通过。新增跨文件绑定变更反例。 [测试原始记录](research/records/18-successor.json)
+
+## 2026-12-13T09:56:43+08:00 · 19-data-integrity
+
+对六份冻结结果进行 LF 规范化后生成 SHA-256 清单，验证每个文件独立变更时均触发错误，完整复现会写独立清单。 [测试原始记录](research/records/19-data-integrity.json)
