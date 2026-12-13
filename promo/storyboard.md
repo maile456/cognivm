@@ -1,7 +1,9 @@
 # CogniVM promotional video
 
-The film is generated entirely from local files with Pillow and OpenCV. It uses
-`mp4v` because `ffmpeg` and `ffprobe` were not installed on the build host.
+The visual draft is generated from local files with Pillow and OpenCV. The final
+MP4 is re-encoded with the bundled `imageio-ffmpeg` binary so it can carry a
+local SAPI narration track and burned-in subtitles. No network or cloud service
+is needed.
 
 Scenes
 
@@ -16,7 +18,11 @@ Scenes
 5. 37–43s. Event ledger, scoped register and agent-prefix architecture.
 6. 43–48s. Reproduction command and open-source call to action.
 
-`python promo/build_video.py` regenerates `promo/promo.mp4`. The script reads
+`python promo/build_video.py` regenerates the silent visual draft. Then
+`python promo/build_audio.py` synthesizes the offline narration, writes
+`promo/subtitles.srt`, and replaces the MP4 with the H.264/AAC subtitled
+version. The script reads
 `practical/study/trials.jsonl`, `practical/study/long.jsonl`, and
 `practical/study/locomo.jsonl`, so displayed metrics come from checked-in raw
-traces. It does not claim a user study or general retrieval superiority.
+traces. `promo/voiceover.wav` is a 48-second mono source track. It does not
+claim a user study or general retrieval superiority.

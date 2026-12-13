@@ -35,7 +35,11 @@ def font(size: int, bold: bool = False):
 
 
 def evidence():
-    rows = [json.loads(line) for line in (ROOT / 'practical/study/trials.jsonl').read_text(encoding='utf8').splitlines()]
+    rows = []
+    for line in (ROOT / 'practical/study/trials.jsonl').read_text(encoding='utf8').splitlines():
+        row = json.loads(line)
+        if row.get('split') == 'workflow':
+            rows.append(row)
     methods = ('Register', 'LastWrite', 'FullContext', 'NaiveRAG')
     trial = {}
     for name in methods:
@@ -101,7 +105,7 @@ def scene_pain():
     text(im, (840, 555), 'old rule', 27, MUTED)
     code_line(im, 140, 665, 'memory[formatter]', 'ruff format', GREEN)
     text(im, (840, 710), 'new rule', 27, MUTED)
-    text(im, (140, 900), 'The next prompt should see one current decision.', 32, MUTED)
+    text(im, (140, 820), 'The next prompt should see one current decision.', 32, MUTED)
     return im
 
 
@@ -119,7 +123,7 @@ def scene_flow():
         if i < 3:
             ImageDraw.Draw(im).line((x + 340, 580, x + 410, 580), fill=(70, 94, 108), width=4)
             ImageDraw.Draw(im).polygon([(x + 410, 580), (x + 390, 568), (x + 390, 592)], fill=(70, 94, 108))
-    text(im, (130, 855), 'No model call is needed for the state transition.', 32, MUTED)
+    text(im, (130, 820), 'No model call is needed for the state transition.', 32, MUTED)
     return im
 
 
@@ -130,7 +134,7 @@ def scene_demo():
     code_line(im, 130, 475, '> correct formatter → ruff format', 'active: ruff format', GREEN)
     code_line(im, 130, 610, '> temporary output = verbose (1s)', 'active: verbose', AMBER)
     code_line(im, 130, 745, '> clock +1s', 'active: black / temporary cleared', CYAN)
-    text(im, (130, 930), 'Every line is reproducible from examples/procedural_demo.py.', 29, MUTED)
+    text(im, (130, 820), 'Every line is reproducible from examples/procedural_demo.py.', 29, MUTED)
     return im
 
 
@@ -147,10 +151,10 @@ def scene_results(ev):
         d.rounded_rectangle((420, y + 4, 1220, y + 54), radius=9, fill=(34, 44, 55))
         d.rounded_rectangle((420, y + 4, 420 + int(800 * val / n), y + 54), radius=9, fill=color)
         text(im, (1260, y), f'{val}/{n} exact', 30, color, True)
-    text(im, (150, 700), 'Public retrieval held split', 31, MUTED, True)
-    text(im, (150, 765), f"LongMemEval-S: StemBM25 {public['long'][0]}/{public['long'][2]}  ·  Register {public['long'][1]}/{public['long'][2]}", 28, WHITE)
-    text(im, (150, 820), f"LoCoMo: StemBM25 {public['locomo'][0]}/{public['locomo'][2]}  ·  Register {public['locomo'][1]}/{public['locomo'][2]}", 28, WHITE)
-    text(im, (150, 915), 'The public track found no general retrieval gain.', 29, AMBER, True)
+    text(im, (150, 650), 'Public retrieval held split', 31, MUTED, True)
+    text(im, (150, 705), f"LongMemEval-S: StemBM25 {public['long'][0]}/{public['long'][2]}  ·  Register {public['long'][1]}/{public['long'][2]}", 28, WHITE)
+    text(im, (150, 760), f"LoCoMo: StemBM25 {public['locomo'][0]}/{public['locomo'][2]}  ·  Register {public['locomo'][1]}/{public['locomo'][2]}", 28, WHITE)
+    text(im, (150, 820), 'The public track found no general retrieval gain.', 29, AMBER, True)
     return im
 
 
@@ -167,7 +171,7 @@ def scene_arch():
         d.polygon([(x + 190, 525), (x + 170, 512), (x + 170, 538)], fill=(80, 103, 116))
     text(im, (160, 760), 'entity', 27, MUTED); text(im, (390, 760), 'slot', 27, MUTED); text(im, (610, 760), 'modality', 27, MUTED); text(im, (900, 760), 'domain', 27, MUTED)
     for x, label in [(160, 'user:self'), (390, 'formatter'), (610, 'real'), (900, 'coding')]: pill(im, (x, 805), label, fill=(29, 62, 69), fg=CYAN, size=23)
-    text(im, (160, 950), 'Readable history · deterministic replay · reversible local state', 29, MUTED)
+    text(im, (160, 820), 'Readable history · deterministic replay · reversible local state', 29, MUTED)
     return im
 
 
@@ -176,8 +180,8 @@ def scene_end():
     text(im, (120, 395), 'Inspect the evidence. Keep the limits honest.', 44, CYAN)
     d = ImageDraw.Draw(im); d.rounded_rectangle((120, 570, 1540, 690), radius=16, fill=(20, 30, 38), outline=CYAN, width=2)
     text(im, (165, 610), 'python -S reproduce.py --memory-verify', 34, WHITE, True)
-    text(im, (120, 835), 'github.com/maile456/cognivm', 34, MUTED)
-    pill(im, (120, 900), 'Open source · reproducible · local first', fill=(29, 62, 69), fg=CYAN)
+    text(im, (120, 760), 'github.com/maile456/cognivm', 34, MUTED)
+    pill(im, (120, 820), 'Open source · reproducible · local first', fill=(29, 62, 69), fg=CYAN)
     return im
 
 
@@ -225,7 +229,7 @@ def scene_live(frame_index: int, total_frames: int):
     text(im, (1230, 645), status, 27, WHITE, True)
     text(im, (1230, 760), 'scope', 21, MUTED, True)
     pill(im, (1230, 810), 'coding / formatter', fill=(29, 62, 69), fg=CYAN, size=22)
-    text(im, (120, 985), 'The state changes before the answer model runs.', 30, MUTED)
+    text(im, (120, 820), 'The state changes before the answer model runs.', 30, MUTED)
     return im
 
 

@@ -402,3 +402,18 @@ No `git push` has been run for this rework yet. The pre-existing untracked resea
 ## 2026-12-14 · GitHub About and Pages
 
 The About homepage field resolved to `https://maile456.github.io/cognivm/`. The live page returned HTTP 200 but served the old proxy title from `main:/docs`. Prepared `product-polish:/docs` for publication with a self-contained local demo and branch-qualified README and manuscript links. The survey draft is excluded from Git. `python -m pytest -p no:cacheprovider -q` passed 142 tests in 50.49 seconds. `python -S reproduce.py --memory-verify` passed the public traces, structured replay, oracle and demo. The deploy source and public response are checked separately after push.
+
+## 2026-12-14 · Narrated and subtitled promo artifact
+
+Added offline narration and subtitle generation for the promotional video. `promo/build_audio.py` synthesizes six timed Chinese SAPI segments at the existing six scene boundaries, pads each segment to its exact window, writes a 48.0-second mono `promo/voiceover.wav`, writes bilingual `promo/subtitles.srt`, and uses the bundled `imageio-ffmpeg` binary to burn subtitles and mux AAC audio into H.264 `promo/promo.mp4`. The host default SAPI voice is Microsoft Huihui Desktop (`zh-CN`).
+
+Validation from the repository root:
+
+- `python promo/build_video.py` followed by `python promo/build_audio.py` completed sequentially.
+- FFmpeg decode with both `0:v:0` and `0:a:0` exited zero.
+- OpenCV reopened the final MP4 as 1,152 frames at 24 fps and 1920×1080. The final file is 1,054,890 bytes.
+- The WAV is mono, 22,050 Hz and exactly 48.0 seconds. All six subtitle windows have speech before their end boundary, with no clipped segment after the rate and copy adjustment.
+- A rendered frame at the evidence scene was visually checked. It shows `39/48` versus `35/48`, `319/379` and `1189/1527`, with the bilingual subtitle kept below the evidence card.
+- The full suite passed `143 passed in 49.04s`, including `tests/test_promo_audio.py`.
+
+The media build is local-first and does not claim a professional voice actor or a user study. The `ffmpeg` binary is supplied by the already installed `imageio-ffmpeg` package, while the narration voice is the Windows SAPI default.

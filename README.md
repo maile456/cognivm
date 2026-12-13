@@ -8,13 +8,14 @@ A developer has used Black twice. They switch to `ruff format` for this project.
 
 - [Official project page](docs/index.html) with the interactive correction, expiry and withdrawal walkthrough.
 - [Animated browser demo](promo/interactive_demo.html) for a full-screen, no-network product walkthrough.
-- [Promotional video](promo/promo.mp4) · [Storyboard](promo/storyboard.md)
+- [Promotional video with narration and burned subtitles](promo/promo.mp4) · [Subtitles](promo/subtitles.srt) · [Storyboard](promo/storyboard.md)
 - [Defense presentation](presentation/thesis_defense.pptx) · [Speaker notes](presentation/SPEAKER_NOTES.md)
 
 Regenerate the local media artifacts when the evidence tables change:
 
 ```powershell
 python promo/build_video.py
+python promo/build_audio.py
 python presentation/generate_ppt.py
 python presentation/check_layout.py
 ```
