@@ -173,3 +173,7 @@ python -m memeval.answers memeval/results 真实 CPU 运行 MiniLM 与 DistilBER
 ## 2026-12-13T14:20:51+08:00 · 44-bounded-retraction
 
 重启后续跑的结构化偏好撤回实验已结束。长度 8 共 828 个分片，17,139,600 段历史，70,408,980 次撤回。仅作此前支线的复核，独立于会话召回研究，不计入两项公开基准。 [测试原始记录](research/records/44-bounded-retraction.json)
+
+## 2026-12-13T14:22:44+08:00 · 45-competitive-sets
+
+修订 41 的分母。原始 positive_k 字段仅指至少五个得正分的会话，保留以兼容原始记录。排除正分候选不超过五个或支持数从未超过一的必然稳定情形后，两套语料分别有 241/438、383/1521 题稳定，其中 210、307 题找齐金标。逐题复核了全部整数分布。 [测试原始记录](research/records/45-competitive-sets.json)

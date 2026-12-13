@@ -28,17 +28,25 @@ def questions(root):
         yield "LoCoMo", f"{i}-{j}", record, memory, data[i]["qa"][j]["question"]
 
 
+def contested(row):
+    """A positive sixth candidate and some support above one are necessary for change."""
+    return len(row["masses"]) > 5 and any(
+        int(r) > 1 for h in row["masses"].values() for r in h)
+
+
 def summarize(rows):
     output = {}
     for name in ("LongMemEval", "LoCoMo"):
         subset = [r for r in rows if r["source"] == name]
+        active = [r for r in subset if contested(r)]
         output[name] = dict(n=len(subset), stable=sum(r["stable"] for r in subset),
                             empty=sum(r["empty"] for r in subset),
                             stable_hit=sum(r["stable"] and r["success"] for r in subset),
                             disagreements=sum(r["float_change"] for r in subset),
-                            informative=sum(r["stable"] and r["positive_k"] for r in subset),
-                            informative_hits=sum(r["stable"] and r["positive_k"] and r["success"]
-                                                 for r in subset))
+                            more_than_k=sum(len(r["masses"]) > 5 for r in subset),
+                            active=len(active), active_stable=sum(r["stable"] for r in active),
+                            active_stable_hits=sum(r["stable"] and r["success"] for r in active),
+                            active_unstable_hits=sum(not r["stable"] and r["success"] for r in active))
     return output
 
 
@@ -67,10 +75,15 @@ def verify(root):
                    for r in locomo.verify(root / "locomo.jsonl") if r["excluded"] is None)
     for row, (source, qid, r) in zip(rows, sources, strict=True):
         reference = r["results"]["Witness"]["rank"]
+        if (not set(row["masses"]) <= set(map(str, reference)) or
+                any(not h or any(str(int(k)) != k or int(k) < 1 or type(v) is not int or v < 1
+                                 for k, v in h.items()) for h in row["masses"].values())):
+            raise ValueError(("invalid histogram", qid))
         masses = [{int(k): v for k, v in row["masses"].get(str(i), {}).items()}
                   for i in range(len(reference))]
         cert = certify_histograms(masses, 5)
-        if (row["id"] != qid or row["source"] != source or row["top"] != cert.ranking[:5] or
+        if (not contested(row) and not cert.stable or row["ns"] < 0 or
+                row["id"] != qid or row["source"] != source or row["top"] != cert.ranking[:5] or
                 row["stable"] != cert.stable or row["empty"] != cert.empty or
                 row["positive_k"] != (sum(bool(h) for h in masses) >= 5) or
                 row["success"] != all_at(cert.ranking, r["gold"], 5) or
