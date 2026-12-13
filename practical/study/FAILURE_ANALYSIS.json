@@ -23,5 +23,765 @@
       "correction_or_update": 69,
       "negation_or_withdrawal": 6
     }
+  },
+  "misses": {
+    "long": {
+      "temporal_update": [
+        {
+          "id": "6d550036",
+          "question": "How many projects have I led or am currently leading?",
+          "gold": [
+            6,
+            16,
+            24,
+            39
+          ],
+          "register_at_5": [
+            35,
+            6,
+            27,
+            45,
+            5
+          ]
+        },
+        {
+          "id": "gpt4_2f8be40d",
+          "question": "How many weddings have I attended in this year?",
+          "gold": [
+            6,
+            9,
+            41
+          ],
+          "register_at_5": [
+            9,
+            14,
+            6,
+            15,
+            17
+          ]
+        },
+        {
+          "id": "gpt4_7fce9456",
+          "question": "How many properties did I view before making an offer on the townhouse in the Brookside neighborhood?",
+          "gold": [
+            22,
+            28,
+            29,
+            35,
+            39
+          ],
+          "register_at_5": [
+            22,
+            28,
+            39,
+            35,
+            43
+          ]
+        },
+        {
+          "id": "d682f1a2",
+          "question": "How many different types of food delivery services have I used recently?",
+          "gold": [
+            8,
+            27,
+            41
+          ],
+          "register_at_5": [
+            20,
+            41,
+            25,
+            8,
+            18
+          ]
+        },
+        {
+          "id": "7024f17c",
+          "question": "How many hours of jogging and yoga did I do last week?",
+          "gold": [
+            4,
+            22,
+            26
+          ],
+          "register_at_5": [
+            22,
+            26,
+            5,
+            30,
+            41
+          ]
+        }
+      ],
+      "correction_or_update": [
+        {
+          "id": "gpt4_ab202e7f",
+          "question": "How many kitchen items did I replace or fix?",
+          "gold": [
+            4,
+            10,
+            29,
+            34,
+            43
+          ],
+          "register_at_5": [
+            4,
+            44,
+            10,
+            43,
+            24
+          ]
+        },
+        {
+          "id": "bc149d6b",
+          "question": "What is the total weight of the new feed I purchased in the past two months?",
+          "gold": [
+            9,
+            10
+          ],
+          "register_at_5": [
+            9,
+            35,
+            40,
+            26,
+            7
+          ]
+        },
+        {
+          "id": "0977f2af",
+          "question": "What new kitchen gadget did I invest in before getting the Air Fryer?",
+          "gold": [
+            20,
+            39
+          ],
+          "register_at_5": [
+            39,
+            30,
+            7,
+            5,
+            43
+          ]
+        },
+        {
+          "id": "ceb54acb",
+          "question": "In our previous chat, you suggested 'sexual compulsions' and a few other options for alternative terms for certain behaviors. Can you remind me what the other four options were?",
+          "gold": [
+            29
+          ],
+          "register_at_5": [
+            26,
+            33,
+            12,
+            0,
+            15
+          ]
+        },
+        {
+          "id": "58470ed2",
+          "question": "I was going through our previous conversation about The Library of Babel, and I wanted to confirm - what did Borges say about the center and circumference of the Library?",
+          "gold": [
+            37
+          ],
+          "register_at_5": [
+            34,
+            21,
+            40,
+            1,
+            20
+          ]
+        }
+      ],
+      "habit_or_preference": [
+        {
+          "id": "c4a1ceb8",
+          "question": "How many different types of citrus fruits have I used in my cocktail recipes?",
+          "gold": [
+            3,
+            21,
+            31,
+            48
+          ],
+          "register_at_5": [
+            3,
+            31,
+            44,
+            24,
+            48
+          ]
+        },
+        {
+          "id": "d682f1a2",
+          "question": "How many different types of food delivery services have I used recently?",
+          "gold": [
+            8,
+            27,
+            41
+          ],
+          "register_at_5": [
+            20,
+            41,
+            25,
+            8,
+            18
+          ]
+        },
+        {
+          "id": "gpt4_31ff4165",
+          "question": "How many health-related devices do I use in a day?",
+          "gold": [
+            13,
+            14,
+            28,
+            30,
+            40
+          ],
+          "register_at_5": [
+            30,
+            13,
+            40,
+            9,
+            41
+          ]
+        },
+        {
+          "id": "06878be2",
+          "question": "Can you suggest some accessories that would complement my current photography setup?",
+          "gold": [
+            35
+          ],
+          "register_at_5": [
+            8,
+            9,
+            20,
+            43,
+            24
+          ]
+        },
+        {
+          "id": "32260d93",
+          "question": "Can you recommend a show or movie for me to watch tonight?",
+          "gold": [
+            37
+          ],
+          "register_at_5": [
+            34,
+            38,
+            29,
+            30,
+            18
+          ]
+        }
+      ],
+      "multi_hop": [
+        {
+          "id": "6d550036",
+          "question": "How many projects have I led or am currently leading?",
+          "gold": [
+            6,
+            16,
+            24,
+            39
+          ],
+          "register_at_5": [
+            35,
+            6,
+            27,
+            45,
+            5
+          ]
+        },
+        {
+          "id": "gpt4_59c863d7",
+          "question": "How many model kits have I worked on or bought?",
+          "gold": [
+            1,
+            32,
+            40,
+            43
+          ],
+          "register_at_5": [
+            1,
+            32,
+            36,
+            43,
+            9
+          ]
+        },
+        {
+          "id": "gpt4_f2262a51",
+          "question": "How many different doctors did I visit?",
+          "gold": [
+            2,
+            5,
+            12
+          ],
+          "register_at_5": [
+            36,
+            2,
+            11,
+            1,
+            9
+          ]
+        },
+        {
+          "id": "c4a1ceb8",
+          "question": "How many different types of citrus fruits have I used in my cocktail recipes?",
+          "gold": [
+            3,
+            21,
+            31,
+            48
+          ],
+          "register_at_5": [
+            3,
+            31,
+            44,
+            24,
+            48
+          ]
+        },
+        {
+          "id": "gpt4_2f8be40d",
+          "question": "How many weddings have I attended in this year?",
+          "gold": [
+            6,
+            9,
+            41
+          ],
+          "register_at_5": [
+            9,
+            14,
+            6,
+            15,
+            17
+          ]
+        }
+      ],
+      "negation_or_withdrawal": [
+        {
+          "id": "1a1907b4",
+          "question": "I've been thinking about making a cocktail for an upcoming get-together, but I'm not sure which one to choose. Any suggestions?",
+          "gold": [
+            5
+          ],
+          "register_at_5": [
+            17,
+            29,
+            31,
+            4,
+            32
+          ]
+        },
+        {
+          "id": "0bc8ad93",
+          "question": "I mentioned visiting a museum two months ago. Did I visit with a friend or not?",
+          "gold": [
+            8,
+            11,
+            20
+          ],
+          "register_at_5": [
+            8,
+            9,
+            11,
+            19,
+            17
+          ]
+        }
+      ],
+      "other": []
+    },
+    "locomo": {
+      "temporal_update": [
+        {
+          "id": "0/6",
+          "question": "When is Melanie planning on going camping?",
+          "gold": [
+            1
+          ],
+          "register_at_5": [
+            13,
+            17,
+            8,
+            3,
+            5
+          ]
+        },
+        {
+          "id": "0/10",
+          "question": "How long has Caroline had her current group of friends for?",
+          "gold": [
+            2
+          ],
+          "register_at_5": [
+            0,
+            3,
+            9,
+            15,
+            11
+          ]
+        },
+        {
+          "id": "0/35",
+          "question": "When did Melanie go camping in July?",
+          "gold": [
+            8
+          ],
+          "register_at_5": [
+            9,
+            3,
+            0,
+            12,
+            7
+          ]
+        },
+        {
+          "id": "0/47",
+          "question": "Who supports Caroline when she has a negative experience?",
+          "gold": [
+            2,
+            11
+          ],
+          "register_at_5": [
+            11,
+            4,
+            10,
+            18,
+            8
+          ]
+        },
+        {
+          "id": "0/49",
+          "question": "When did Caroline and Melanie go to a pride fesetival together?",
+          "gold": [
+            11
+          ],
+          "register_at_5": [
+            9,
+            7,
+            4,
+            3,
+            0
+          ]
+        }
+      ],
+      "correction_or_update": [
+        {
+          "id": "0/65",
+          "question": "What are some changes Caroline has faced during her transition journey?",
+          "gold": [
+            10,
+            15
+          ],
+          "register_at_5": [
+            2,
+            15,
+            13,
+            9,
+            5
+          ]
+        },
+        {
+          "id": "2/107",
+          "question": "What new activity did Maria start recently, as mentioned on 3 June, 2023?",
+          "gold": [
+            16
+          ],
+          "register_at_5": [
+            30,
+            11,
+            2,
+            23,
+            20
+          ]
+        },
+        {
+          "id": "4/95",
+          "question": "What new activity has Tim started learning in August 2023?",
+          "gold": [
+            7
+          ],
+          "register_at_5": [
+            20,
+            6,
+            21,
+            14,
+            25
+          ]
+        },
+        {
+          "id": "5/13",
+          "question": "When did Audrey move to a new place?",
+          "gold": [
+            8
+          ],
+          "register_at_5": [
+            27,
+            23,
+            17,
+            2,
+            3
+          ]
+        },
+        {
+          "id": "5/40",
+          "question": "What is a good place for dogs to run around freely and meet new friends?",
+          "gold": [
+            3,
+            13,
+            22
+          ],
+          "register_at_5": [
+            10,
+            4,
+            3,
+            22,
+            8
+          ]
+        }
+      ],
+      "habit_or_preference": [
+        {
+          "id": "0/2",
+          "question": "What fields would Caroline be likely to pursue in her educaton?",
+          "gold": [
+            0
+          ],
+          "register_at_5": [
+            12,
+            3,
+            6,
+            8,
+            4
+          ]
+        },
+        {
+          "id": "0/19",
+          "question": "What do Melanie's kids like?",
+          "gold": [
+            3,
+            5
+          ],
+          "register_at_5": [
+            8,
+            17,
+            14,
+            9,
+            7
+          ]
+        },
+        {
+          "id": "1/2",
+          "question": "How do Jon and Gina both like to destress?",
+          "gold": [
+            0
+          ],
+          "register_at_5": [
+            1,
+            5,
+            4,
+            9,
+            8
+          ]
+        },
+        {
+          "id": "3/14",
+          "question": "What nickname does Nate use for Joanna?",
+          "gold": [
+            6
+          ],
+          "register_at_5": [
+            15,
+            26,
+            19,
+            21,
+            25
+          ]
+        },
+        {
+          "id": "3/56",
+          "question": "What animal do both Nate and Joanna like?",
+          "gold": [
+            4,
+            25
+          ],
+          "register_at_5": [
+            1,
+            23,
+            12,
+            0,
+            4
+          ]
+        }
+      ],
+      "multi_hop": [
+        {
+          "id": "0/7",
+          "question": "What is Caroline's relationship status?",
+          "gold": [
+            1,
+            2
+          ],
+          "register_at_5": [
+            15,
+            8,
+            4,
+            11,
+            3
+          ]
+        },
+        {
+          "id": "0/14",
+          "question": "Would Caroline still want to pursue counseling as a career if she hadn't received support growing up?",
+          "gold": [
+            2,
+            3
+          ],
+          "register_at_5": [
+            3,
+            6,
+            0,
+            5,
+            4
+          ]
+        },
+        {
+          "id": "0/15",
+          "question": "What activities does Melanie partake in?",
+          "gold": [
+            0,
+            4,
+            8
+          ],
+          "register_at_5": [
+            4,
+            14,
+            18,
+            3,
+            12
+          ]
+        },
+        {
+          "id": "0/18",
+          "question": "Where has Melanie camped?",
+          "gold": [
+            3,
+            5,
+            7
+          ],
+          "register_at_5": [
+            9,
+            17,
+            5,
+            8,
+            3
+          ]
+        },
+        {
+          "id": "0/19",
+          "question": "What do Melanie's kids like?",
+          "gold": [
+            3,
+            5
+          ],
+          "register_at_5": [
+            8,
+            17,
+            14,
+            9,
+            7
+          ]
+        }
+      ],
+      "negation_or_withdrawal": [
+        {
+          "id": "5/26",
+          "question": "What is the biggest stressor in Andrew's life besides not being able to hike frequently?",
+          "gold": [
+            9,
+            11,
+            15,
+            17
+          ],
+          "register_at_5": [
+            21,
+            13,
+            3,
+            2,
+            9
+          ]
+        }
+      ],
+      "other": [
+        {
+          "id": "0/4",
+          "question": "What is Caroline's identity?",
+          "gold": [
+            0
+          ],
+          "register_at_5": [
+            12,
+            10,
+            15,
+            16,
+            2
+          ]
+        },
+        {
+          "id": "0/42",
+          "question": "Would Melanie be more interested in going to a national park or a theme park?",
+          "gold": [
+            9
+          ],
+          "register_at_5": [
+            10,
+            14,
+            15,
+            6,
+            13
+          ]
+        },
+        {
+          "id": "0/75",
+          "question": "How many children does Melanie have?",
+          "gold": [
+            17
+          ],
+          "register_at_5": [
+            7,
+            9,
+            2,
+            18,
+            3
+          ]
+        },
+        {
+          "id": "0/95",
+          "question": "What did Melanie and her family do while camping?",
+          "gold": [
+            3
+          ],
+          "register_at_5": [
+            7,
+            15,
+            16,
+            9,
+            17
+          ]
+        },
+        {
+          "id": "0/141",
+          "question": "What does Caroline's drawing symbolize for her?",
+          "gold": [
+            16
+          ],
+          "register_at_5": [
+            13,
+            15,
+            8,
+            4,
+            11
+          ]
+        }
+      ]
+    }
   }
 }

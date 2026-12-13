@@ -97,6 +97,23 @@ def render(rows: list[dict], title: str) -> str:
         rates = [f"{v}/{denom} ({v/denom:.1%})" for v in vals]
         delta = vals[-1] - vals[1]
         lines.append(f"| `{label}` | {denom} | " + " | ".join(rates) + f" | {delta:+d} |")
+    lines += ["", "## Concrete Register misses", ""]
+    for label in labels:
+        misses = [
+            r for r in rows
+            if label in r["strata"]
+            and not all_at(r["results"]["Register"]["rank"], r["gold"], 5)
+        ]
+        if not misses:
+            continue
+        lines.append(f"### `{label}`")
+        for row in misses[:5]:
+            question = " ".join(row["question"].split())
+            lines.append(
+                f"- `{row['id']}` gold={row['gold']} "
+                f"register@5={row['results']['Register']['rank'][:5]} "
+                f"question={question}"
+            )
     lines += ["", "## Interpretation", "", "The Register is a state projection layered on the same StemBM25 evidence. In this corpus it changes ranking only when a cue-derived record overlaps the query. A tie with StemBM25 means the public benchmark did not expose typed state-transition evidence, not that the mechanism has been shown useless. Any claim about withdrawal or forgetting requires a dedicated labeled protocol."]
     return "\n".join(lines) + "\n"
 
@@ -113,6 +130,40 @@ def main() -> None:
         "label_warning": "No public typed correction, revocation, or habit annotations",
         "long": {"n": len(long), "counts": dict(Counter(x for r in long for x in r["strata"]))},
         "locomo": {"n": len(loco), "counts": dict(Counter(x for r in loco for x in r["strata"]))},
+        "misses": {
+            "long": {
+                label: [
+                    {
+                        "id": r["id"],
+                        "question": r["question"],
+                        "gold": r["gold"],
+                        "register_at_5": r["results"]["Register"]["rank"][:5],
+                    }
+                    for r in long
+                    if label in r["strata"]
+                    and not all_at(r["results"]["Register"]["rank"], r["gold"], 5)
+                ][:5]
+                for label in ("temporal_update", "correction_or_update",
+                              "habit_or_preference", "multi_hop",
+                              "negation_or_withdrawal", "other")
+            },
+            "locomo": {
+                label: [
+                    {
+                        "id": r["id"],
+                        "question": r["question"],
+                        "gold": r["gold"],
+                        "register_at_5": r["results"]["Register"]["rank"][:5],
+                    }
+                    for r in loco
+                    if label in r["strata"]
+                    and not all_at(r["results"]["Register"]["rank"], r["gold"], 5)
+                ][:5]
+                for label in ("temporal_update", "correction_or_update",
+                              "habit_or_preference", "multi_hop",
+                              "negation_or_withdrawal", "other")
+            },
+        },
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(render(long, "LongMemEval-S failure strata") + "\n" + render(loco, "LoCoMo failure strata"), encoding="utf-8")
