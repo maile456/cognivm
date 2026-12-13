@@ -81,4 +81,6 @@ Only the primary paired test was specified in advance. The following analysis wa
 
 ### Limits
 
+The split holds out question IDs. For 50 held questions, a gold conversation also occurs somewhere in the development data. Removing them leaves 283/329 for Witness and 287/329 for StemBM25. The [manuscript outline](PAPER_OUTLINE.md) discusses overlap and sensitivity.
+
 The guarantee assumes fixed cue histograms and tie rules. It covers set membership only. Changing punctuation can alter support counts. Time, sarcasm, semantic paraphrase, erasure and conditional truth require separate evaluation. The sliding-window reader diagnostic is extractive. The study does not establish an improvement in generative QA or state-of-the-art accuracy. Removing one dialogue eliminates the net LoCoMo gain over StemBM25. See [cases and cost](memeval/results/TABLES.md) and [work log](OVERNIGHT_LOG.md).

@@ -37,10 +37,11 @@ Optional source-level cross-check after downloading the datasets
 
 ```powershell
 python -S -m memeval.enumerate_support memeval/results
+python -S -m memeval.overlap
 python -S -m memeval.publish
 ```
 
-The first command directly enumerates subsets within each utterance using Python sets and combinations. It shares the tokenizer with the index and bypasses the bitset dynamic program. The second checks the tables embedded in both READMEs and the manuscript outline against the archived report.
+The first command directly enumerates subsets within each utterance using Python sets and combinations. It shares the tokenizer with the index and bypasses the bitset dynamic program. The second measures split overlap and reruns the paired comparison without held questions whose gold sessions appear anywhere in development. The last checks the tables embedded in both READMEs and the manuscript outline against the archived report.
 
 ## Inputs and attribution
 

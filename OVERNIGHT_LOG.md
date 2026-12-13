@@ -269,3 +269,7 @@ python -m memeval.stress memeval/results。在 TurnBM25 前五之外选定同一
 ## 2026-12-13T16:07:01+08:00 · 68-manuscript
 
 形成英文题目三选、中文毕设题目、中英摘要、三个可核验的贡献、复杂度、14 组主表与辅助结果、案例和 8 条答辩预案。摘要明确区分事前主检验与事后可修复性诊断。 [测试原始记录](research/records/68-manuscript.json)
+
+## 2026-12-13T16:09:24+08:00 · 69-split-overlap
+
+按完整角色与内容做跨集摘要匹配。无重复问句，377/379 题共享至少一个会话，50 题的金标会话也出现在开发集。剔除 50 题后 Witness、StemBM25、MiniLM 的 All@5 分别为 283、287、291，分母 329。主结论不变。更正 68 日志表格计数为 15 张（含两张分阅读器表）。 [测试原始记录](research/records/69-split-overlap.json)

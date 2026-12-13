@@ -1,0 +1,40 @@
+[
+  {
+    "command": [
+      "python",
+      "-m",
+      "pytest",
+      "-q",
+      "tests/test_overlap.py",
+      "tests/test_publish.py"
+    ],
+    "started": "2026-12-13T16:09:18+08:00",
+    "ended": "2026-12-13T16:09:19+08:00",
+    "code": 0,
+    "output": "...                                                                      [100%]\r\n3 passed in 0.24s\r\n"
+  },
+  {
+    "command": [
+      "python",
+      "-S",
+      "-m",
+      "memeval.overlap"
+    ],
+    "started": "2026-12-13T16:09:19+08:00",
+    "ended": "2026-12-13T16:09:24+08:00",
+    "code": 0,
+    "output": "{\"results\": {\"no_gold_overlap\": {\"all5\": {\"BM25\": 280, \"MiniLM\": 291, \"StemBM25\": 287, \"Witness\": 283}, \"ceiling\": 288, \"n\": 329, \"pair\": {\"losses\": 5, \"p\": 0.21875, \"ties\": 323, \"wins\": 1}}, \"shared\": {\"all5\": {\"BM25\": 31, \"MiniLM\": 32, \"StemBM25\": 32, \"Witness\": 32}, \"ceiling\": 32, \"n\": 50, \"pair\": {\"losses\": 0, \"p\": 1.0, \"ties\": 50, \"wins\": 0}}}, \"shared_ids\": [\"0100672e\", \"07741c44\", \"129d1232\", \"1c549ce4\", \"2311e44b\", \"2bf43736\", \"3d86fd0a\", \"41275add\", \"4adc0475\", \"4dfccbf7\", \"4dfccbf8\", \"6613b389\", \"6ade9755\", \"6ae235be\", \"6e984302\", \"81507db6\", \"982b5123\", \"9a707b81\", \"9ee3ecd6\", \"a3838d2b\", \"a96c20ee\", \"aae3761f\", \"ad7109d1\", \"b46e15ed\", \"b6025781\", \"ba358f49\", \"bb7c3b45\", \"bc149d6b\", \"c8090214\", \"e25c3b8d\", \"eac54add\", \"gpt4_0a05b494\", \"gpt4_18c2b244\", \"gpt4_194be4b3\", \"gpt4_1a1dc16d\", \"gpt4_1e4a8aec\", \"gpt4_2ba83207\", \"gpt4_2f8be40d\", \"gpt4_372c3eed\", \"gpt4_468eb064\", \"gpt4_4929293a\", \"gpt4_4edbafa2\", \"gpt4_59149c78\", \"gpt4_68e94288\", \"gpt4_88806d6e\", \"gpt4_8e165409\", \"gpt4_e061b84f\", \"gpt4_e061b84g\", \"gpt4_e414231e\", \"gpt4_f2262a51\"], \"summary\": {\"any_session\": {\"dev_field\": \"any_session\", \"dev_unique\": 4150, \"held_questions\": 377, \"held_unique\": 14818, \"shared\": 1369, \"within_held_repeated\": 2741}, \"gold_session\": {\"dev_field\": \"any_session\", \"dev_unique\": 4150, \"held_questions\": 50, \"held_unique\": 709, \"shared\": 53, \"within_held_repeated\": 17}, \"gold_user_session\": {\"dev_field\": \"user_session\", \"dev_unique\": 4137, \"held_questions\": 50, \"held_unique\": 709, \"shared\": 53, \"within_held_repeated\": 17}, \"question\": {\"dev_field\": \"question\", \"dev_unique\": 91, \"held_questions\": 0, \"held_unique\": 379, \"shared\": 0, \"within_held_repeated\": 0}, \"user_session\": {\"dev_field\": \"user_session\", \"dev_unique\": 4137, \"held_questions\": 377, \"held_unique\": 14741, \"shared\": 1376, \"within_held_repeated\": 2737}}}\r\n"
+  },
+  {
+    "command": [
+      "python",
+      "-S",
+      "-c",
+      "from pathlib import Path;print('embedded tables',Path('PAPER_OUTLINE.md').read_text(encoding='utf-8').count('<!-- table:'))"
+    ],
+    "started": "2026-12-13T16:09:24+08:00",
+    "ended": "2026-12-13T16:09:24+08:00",
+    "code": 0,
+    "output": "embedded tables 15\r\n"
+  }
+]

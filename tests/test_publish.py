@@ -19,8 +19,6 @@ def test_research_docs():
     for name in ("README.md", "README.zh-CN.md", "PAPER_OUTLINE.md",
                  "MEMORY_INNOVATION.md", "memeval/ARTIFACT.md", "memeval/REVIEW.md"):
         path = ROOT/name
-        if name == "PAPER_OUTLINE.md" and not path.exists():
-            continue
         if name.startswith(("README", "PAPER")):
             sync(path)
         prose = re.sub(r"```.*?```", "", path.read_text(encoding="utf-8"), flags=re.S)
