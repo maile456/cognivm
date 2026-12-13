@@ -1,0 +1,26 @@
+[
+  {
+    "command": [
+      "python",
+      "-m",
+      "research.legacy"
+    ],
+    "started": "2026-12-13T13:24:33+08:00",
+    "ended": "2026-12-13T13:24:35+08:00",
+    "code": 0,
+    "output": "{\"first\": \"Linux\", \"second\": \"Windows\", \"before\": [\"now use Windows\"], \"withdrawn\": [], \"never_observed\": [\"now use Linux\"], \"tag\": \"f84a84338664d8508a6a474a206962ea301b2c46\", \"sdk_sha256\": \"297b84760cac914873598b6f0583521ab9ba42ae1bd111f2fff340a3a09b29aa\", \"new\": [\"now use Linux\"]}\r\n{\"first\": \"Linux\", \"second\": \"macOS\", \"before\": [\"now use macOS\"], \"withdrawn\": [], \"never_observed\": [\"now use Linux\"], \"tag\": \"f84a84338664d8508a6a474a206962ea301b2c46\", \"sdk_sha256\": \"297b84760cac914873598b6f0583521ab9ba42ae1bd111f2fff340a3a09b29aa\", \"new\": [\"now use Linux\"]}\r\n{\"first\": \"Windows\", \"second\": \"Linux\", \"before\": [\"now use Linux\"], \"withdrawn\": [], \"never_observed\": [\"now use Windows\"], \"tag\": \"f84a84338664d8508a6a474a206962ea301b2c46\", \"sdk_sha256\": \"297b84760cac914873598b6f0583521ab9ba42ae1bd111f2fff340a3a09b29aa\", \"new\": [\"now use Windows\"]}\r\n{\"first\": \"Windows\", \"second\": \"macOS\", \"before\": [\"now use macOS\"], \"withdrawn\": [], \"never_observed\": [\"now use Windows\"], \"tag\": \"f84a84338664d8508a6a474a206962ea301b2c46\", \"sdk_sha256\": \"297b84760cac914873598b6f0583521ab9ba42ae1bd111f2fff340a3a09b29aa\", \"new\": [\"now use Windows\"]}\r\n{\"first\": \"macOS\", \"second\": \"Linux\", \"before\": [\"now use Linux\"], \"withdrawn\": [], \"never_observed\": [\"now use macOS\"], \"tag\": \"f84a84338664d8508a6a474a206962ea301b2c46\", \"sdk_sha256\": \"297b84760cac914873598b6f0583521ab9ba42ae1bd111f2fff340a3a09b29aa\", \"new\": [\"now use macOS\"]}\r\n{\"first\": \"macOS\", \"second\": \"Windows\", \"before\": [\"now use Windows\"], \"withdrawn\": [], \"never_observed\": [\"now use macOS\"], \"tag\": \"f84a84338664d8508a6a474a206962ea301b2c46\", \"sdk_sha256\": \"297b84760cac914873598b6f0583521ab9ba42ae1bd111f2fff340a3a09b29aa\", \"new\": [\"now use macOS\"]}\r\n"
+  },
+  {
+    "command": [
+      "python",
+      "-m",
+      "pytest",
+      "-q",
+      "tests/test_preferences.py"
+    ],
+    "started": "2026-12-13T13:24:35+08:00",
+    "ended": "2026-12-13T13:24:41+08:00",
+    "code": 0,
+    "output": "....                                                                     [100%]\r\n4 passed in 2.05s\r\n"
+  }
+]

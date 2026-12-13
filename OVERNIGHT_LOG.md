@@ -105,3 +105,7 @@ python -m research.cooccurrence research/results 事后核对 2388 个由共同�
 ## 2026-12-13T13:22:50+08:00 · 27-bounded-oracle
 
 用限制增长串枚举单属性的会话分区与值分区，逐个撤回每个来源，并将所有门槛与独立重放比对。完成长度 5 的全部 2704 种历史。 [测试原始记录](research/records/27-bounded-oracle.json)
+
+## 2026-12-13T13:24:41+08:00 · 28-legacy-replay
+
+从 v1.5.0 标签抽取原版 Python SDK 并隔离运行全部六个有序 OS 改口对，原版删完活动页为空，新模块 q=1 恢复第一项。此处只验证两步反事实恢复。 [测试原始记录](research/records/28-legacy-replay.json)
