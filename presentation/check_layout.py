@@ -81,8 +81,12 @@ def check(path: Path) -> dict:
             "text_boxes": len(text_boxes),
             "max_chars": max_chars,
         })
+    try:
+        display_path = str(path.resolve().relative_to(Path.cwd().resolve()))
+    except ValueError:
+        display_path = path.name
     return {
-        "path": str(path),
+        "path": display_path,
         "slide_count": len(prs.slides),
         "slide_size": [slide_w, slide_h],
         "violations": violations,

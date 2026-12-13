@@ -1,0 +1,27 @@
+{
+  "schema": "cognivm.failure-strata.v1",
+  "selector_visible_proxy": true,
+  "label_warning": "No public typed correction, revocation, or habit annotations",
+  "long": {
+    "n": 470,
+    "counts": {
+      "other": 47,
+      "temporal_update": 214,
+      "correction_or_update": 149,
+      "habit_or_preference": 54,
+      "negation_or_withdrawal": 4,
+      "multi_hop": 300
+    }
+  },
+  "locomo": {
+    "n": 1527,
+    "counts": {
+      "temporal_update": 423,
+      "habit_or_preference": 93,
+      "other": 710,
+      "multi_hop": 326,
+      "correction_or_update": 69,
+      "negation_or_withdrawal": 6
+    }
+  }
+}
