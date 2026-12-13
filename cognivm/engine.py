@@ -11,7 +11,9 @@ High-level orchestrator uniting:
 
 from __future__ import annotations
 
+import json
 import time
+from pathlib import Path
 from typing import Dict, List, Optional, Sequence, Tuple
 
 from .action_index import DefaultImpactAnalyzer, ImpactAnalyzer
@@ -66,6 +68,12 @@ class CogniVM:
         # Explicit ingestion keeps structured preferences separate from chat logs.
         self.preferences = PreferenceMemory()
         self.corrections = CorrectionRegister(support_threshold=2)
+        self._corrections_path = (
+            None
+            if db_path == ":memory:"
+            else Path(f"{db_path}.procedures.json")
+        )
+        self._load_corrections()
         self.unlearner = ZeroRippleUnlearner(
             ledger=self.ledger,
             symbolic=self.symbolic,
@@ -301,6 +309,8 @@ class CogniVM:
         *,
         entity_override: Optional[str] = None,
         modality_override: Optional[Modality] = None,
+        domain_override: Optional[str] = None,
+        now_ms: Optional[int] = None,
     ) -> RecallBundle:
         """Execute Hot-Path Virtual Memory recall."""
         t0 = time.perf_counter()
@@ -308,6 +318,7 @@ class CogniVM:
         detected_entity, detected_modality = self.analyzer.analyze_query_scope(query)
         entity = entity_override or detected_entity
         modality = modality_override or detected_modality
+        domain = domain_override or "general"
         impact_tags = self.analyzer.extract_impact_tags(query)
 
         l1_page, l2_pages, kv_hits, kv_misses = self.pager.fetch_pages(
@@ -326,7 +337,8 @@ class CogniVM:
             query,
             entity_id=entity,
             modality=modality,
-            domain="general",
+            domain=domain,
+            now_ms=now_ms,
         )
 
         latency_ms = (time.perf_counter() - t0) * 1000.0
@@ -356,9 +368,11 @@ class CogniVM:
         correction: bool = False,
         temporary: bool = False,
         ttl_ms: int = 0,
+        event_id: Optional[str] = None,
+        created_at_ms: Optional[int] = None,
     ):
         """Record a typed procedural correction without an LLM extraction call."""
-        return self.corrections.observe(
+        record = self.corrections.observe(
             session_id=session_id,
             slot=slot,
             value=value,
@@ -368,7 +382,43 @@ class CogniVM:
             correction=correction,
             temporary=temporary,
             ttl_ms=ttl_ms,
+            event_id=event_id,
+            created_at_ms=created_at_ms,
         )
+        self._persist_corrections()
+        return record
+
+    def forget_procedure(self, event_id: str) -> bool:
+        """Withdraw a procedural source and persist the new active view."""
+        changed = self.corrections.revoke(event_id)
+        if changed:
+            self._persist_corrections()
+        return changed
+
+    def _load_corrections(self) -> None:
+        if self._corrections_path is None or not self._corrections_path.exists():
+            return
+        payload = json.loads(self._corrections_path.read_text(encoding="utf-8"))
+        if not isinstance(payload, list):
+            raise ValueError("procedural snapshot must be a JSON list")
+        self.corrections.load_events(payload)
+
+    def _persist_corrections(self) -> None:
+        if self._corrections_path is None:
+            return
+        self._corrections_path.parent.mkdir(parents=True, exist_ok=True)
+        temporary = self._corrections_path.with_suffix(
+            self._corrections_path.suffix + ".tmp"
+        )
+        temporary.write_text(
+            json.dumps(
+                self.corrections.export_events(),
+                ensure_ascii=False,
+                indent=2,
+            ) + "\n",
+            encoding="utf-8",
+        )
+        temporary.replace(self._corrections_path)
 
     def _record_procedure_event(
         self,
@@ -407,6 +457,7 @@ class CogniVM:
             correction=True,
             event_id=event_id,
         )
+        self._persist_corrections()
 
     # ------------------------------------------------------------------
     # Lifecycle: Zero-Ripple Unlearning & Cross-Generation Model Migration
@@ -425,7 +476,14 @@ class CogniVM:
         topic: str,
         approved_candidates: Sequence[UnlearningCandidate],
     ) -> UnlearningReport:
-        return self.unlearner.execute(topic, approved_candidates)
+        report = self.unlearner.execute(topic, approved_candidates)
+        changed = any(
+            self.corrections.revoke(event_id)
+            for event_id in report.shredded_event_ids
+        )
+        if changed:
+            self._persist_corrections()
+        return report
 
     def migrate_base_model(self, new_base_model_version: str) -> int:
         """Migrate all KV pages to a new base LLM version with zero amnesia."""

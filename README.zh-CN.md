@@ -4,6 +4,19 @@
 
 前两天都用 Black，今天决定这个项目改用 `ruff format`。明天再让助手格式化代码，它该收到哪条指令？如果撤回这次决定，旧习惯还能恢复吗？CogniVM 按作用域保存当前做法和它的证据来源。
 
+## 项目展示
+
+- [官方项目页](docs/index.html)，含纠正、临时有效期和撤回的交互演示。
+- [宣传片](promo/promo.mp4) · [分镜脚本](promo/storyboard.md)
+- [答辩介绍 PPT](presentation/thesis_defense.pptx) · [演讲稿](presentation/SPEAKER_NOTES.md)
+
+当实验表格更新后，可用以下命令重新生成本地展示产物：
+
+```powershell
+python promo/build_video.py
+python presentation/generate_ppt.py
+```
+
 ## 在本地体验
 
 在仓库根目录运行 `python -m examples.procedural_demo`。示例使用 Python 3.10 以上版本和模拟时钟，自动核对五次输出，离线即可运行。
@@ -27,6 +40,8 @@ print(vm.recall("Which formatter should I use?").render_system_prefix())
 ```
 
 [程序记忆寄存器](cognivm/correction_memory.py)按实体、槽位、模态和领域区分作用域。普通观察按不同会话计票，明确纠正即时生效。召回检查有效期和查询词匹配。状态更新无需调用模型。调用方负责传入作用域和稳定的会话标识。自由表达的改口、反讽和隐含例外仍可能漏掉。
+
+当 `CogniVM(db_path=...)` 使用文件型数据库时，程序事件会持久化到数据库旁的 `<db_path>.procedures.json`。写入先落到临时文件再替换正式快照，重启按事件顺序重放，遗忘流程会同步撤回对应程序事件后再保存。该 sidecar 面向单写入者模型，多进程锁和崩溃窗口恢复尚未覆盖。
 
 ## 实验与复现
 

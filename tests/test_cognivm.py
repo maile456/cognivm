@@ -155,6 +155,50 @@ def test_correction_register_is_available_on_normal_engine_path():
     vm.close()
 
 
+def test_procedural_memory_survives_restart_and_domain_override(tmp_path):
+    db_path = str(tmp_path / "memory.sqlite3")
+    first = CogniVM(db_path=db_path)
+    first.record_procedure(
+        "formatter", "black", session_id="s1", domain="coding",
+    )
+    first.record_procedure(
+        "formatter", "black", session_id="s2", domain="coding",
+    )
+    first.close()
+
+    second = CogniVM(db_path=db_path)
+    records = second.recall(
+        "Which formatter should I use?",
+        domain_override="coding",
+    ).procedure_records
+    assert [record.value for record in records] == ["black"]
+    assert second.recall(
+        "Which formatter should I use?",
+        domain_override="writing",
+    ).procedure_records == []
+    second.close()
+
+
+def test_unlearning_removes_ingested_procedural_event(tmp_path):
+    vm = CogniVM(db_path=str(tmp_path / "memory.sqlite3"))
+    result = vm.ingest(
+        "Correction: from now on use ruff for formatting.",
+        session_id="s1",
+        immediate_confirm=True,
+    )
+    event_id = result["event"].event_id
+    assert vm.corrections.events()
+    candidates = [
+        candidate
+        for candidate in vm.propose_unlearning("ruff")
+        if candidate.item_type == "ledger_event"
+    ]
+    report = vm.execute_unlearning("ruff", candidates)
+    assert event_id in report.shredded_event_ids
+    assert all(event.event_id != event_id for event in vm.corrections.events())
+    vm.close()
+
+
 def test_full_six_dimension_adversarial_benchmark():
     r = run_benchmark()
     assert r["implicit_constraint_recall"] == 1.0

@@ -4,6 +4,19 @@
 
 A developer has used Black twice. They switch to `ruff format` for this project. Which formatter should an agent put in its next prompt? What if the developer withdraws that decision? CogniVM keeps a register of current procedures with a source history for each decision.
 
+## Project showcase
+
+- [Official project page](docs/index.html) with the interactive correction, expiry and withdrawal walkthrough.
+- [Promotional video](promo/promo.mp4) · [Storyboard](promo/storyboard.md)
+- [Defense presentation](presentation/thesis_defense.pptx) · [Speaker notes](presentation/SPEAKER_NOTES.md)
+
+Regenerate the local media artifacts when the evidence tables change:
+
+```powershell
+python promo/build_video.py
+python presentation/generate_ppt.py
+```
+
 ## Try it locally
 
 From the checkout root with Python 3.10 or newer, run `python -m examples.procedural_demo`. The example checks five outputs with a simulated clock. It needs no API key, model or network access.
@@ -27,6 +40,8 @@ print(vm.recall("Which formatter should I use?").render_system_prefix())
 ```
 
 The [register](cognivm/correction_memory.py) groups events by entity, slot, modality and domain. Support counts distinct sessions. A correction can replace the current choice immediately. Recall filters by validity and lexical overlap. The state transition uses no model calls. The caller supplies the scope and a stable session ID. Free-form corrections, sarcasm and implicit exceptions may be missed.
+
+For a file-backed `CogniVM(db_path=...)`, the procedural event stream is persisted beside the database as `<db_path>.procedures.json`. Writes use a temporary file followed by replacement, startup replays the event order, and unlearning revokes matching procedural events before the snapshot is saved. The sidecar is intended for a single writer. Multi-process locking and crash-window recovery are not covered.
 
 ## Evidence and reproduction
 

@@ -335,3 +335,17 @@ The host had no `ffmpeg` or `ffprobe` command. Pillow and OpenCV 4.13.0 were ava
 ## 2026-12-14 · Official landing page polish
 
 Replaced the legacy security-first landing page with a bilingual CogniVM procedural-memory page in `docs/index.html`. It now presents the actual correction/TTL/withdrawal workflow, checked public and structured results, the negative retrieval conclusion, GitHub and manuscript links, a one-click local demo copy action, OpenGraph metadata, and responsive layout rules including a 390px breakpoint. A static link/resource check found all local href/src targets present. Committed as `896cc39`.
+
+## 2026-12-14 · product-polish final verification
+
+On branch `product-polish`, added `DESIGN_INNOVATION.md`, standalone speaker notes, bilingual showcase links, and the file-backed procedural-memory persistence documentation. The new sidecar path is `<db_path>.procedures.json`; a local restart check restored `black`, then recorded a correction and observed `ruff format`, with three serialized events present. No external service or network was used.
+
+Verification from the repository root:
+
+- `$env:TEMP=(Resolve-Path .tmp); $env:TMP=$env:TEMP; python -m pytest -p no:cacheprovider -q` → `139 passed in 20.32s`.
+- `python -S reproduce.py --memory-verify` → 470 LongMemEval rows, 1,527 LoCoMo rows, 68 checkpoints × 10 policies, and the bounded oracle (`18,521` histories, `77,553` variants, `153,041` clock checks) verified.
+- `python -S -m examples.procedural_demo` → correction, temporary TTL, expiry, and withdrawal outputs matched the checked-in demo assertions.
+- OpenCV reopened `promo/promo.mp4` and read the first frame: 1,152 frames, 24 fps, 1920×1080, 48.0 seconds.
+- Static resource scan over the README files, landing page, storyboard, and speaker notes found zero broken local targets.
+
+The public retrieval study remains a negative/generalization boundary: Register ties the recorded StemBM25/LatestCue top-five counts rather than establishing a universal retrieval improvement. The structured workflow is a fixed simulation, not a user study. `ffmpeg` and `ffprobe` are absent on this host, so the promotional video uses Pillow and OpenCV `mp4v`. The pre-existing untracked `docs/ai-memory-projects-survey.md` remains untouched.

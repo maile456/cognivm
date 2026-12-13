@@ -9,6 +9,7 @@ inside the same scope while preserving the audit trail.
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
+from typing import Iterable, Mapping
 import re
 import time
 from collections import defaultdict
@@ -282,6 +283,50 @@ class CorrectionRegister:
 
     def events(self) -> tuple[CorrectionEvent, ...]:
         return tuple(self._events.values())
+
+    def export_events(self) -> list[dict[str, object]]:
+        """Return a JSON-compatible event snapshot in arrival order."""
+        return [
+            {
+                "event_id": event.event_id,
+                "session_id": event.session_id,
+                "entity_id": event.entity_id,
+                "slot": event.slot,
+                "value": event.value,
+                "modality": event.modality.value,
+                "domain": event.domain,
+                "correction": event.kind == "correct",
+                "temporary": event.temporary,
+                "ttl_ms": (
+                    event.expires_at_ms - event.created_at_ms
+                    if event.temporary else 0
+                ),
+                "created_at_ms": event.created_at_ms,
+            }
+            for event in self._events.values()
+        ]
+
+    def load_events(self, events: Iterable[Mapping[str, object]]) -> int:
+        """Replay a previously exported snapshot into an empty register."""
+        if self._events:
+            raise ValueError("load_events requires an empty register")
+        count = 0
+        for raw in events:
+            self.observe(
+                session_id=str(raw["session_id"]),
+                slot=str(raw["slot"]),
+                value=str(raw["value"]),
+                entity_id=str(raw.get("entity_id", "user:self")),
+                modality=Modality(str(raw.get("modality", Modality.REAL.value))),
+                domain=str(raw.get("domain", "general")),
+                correction=bool(raw.get("correction", False)),
+                temporary=bool(raw.get("temporary", False)),
+                ttl_ms=int(raw.get("ttl_ms", 0)),
+                event_id=str(raw["event_id"]),
+                created_at_ms=int(raw["created_at_ms"]),
+            )
+            count += 1
+        return count
 
     def version(self, *, entity_id: str = 'user:self', slot: str,
                 modality: Modality = Modality.REAL, domain: str = 'general') -> int:
