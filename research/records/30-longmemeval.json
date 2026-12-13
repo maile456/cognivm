@@ -1,0 +1,27 @@
+[
+  {
+    "command": [
+      "python",
+      "-B",
+      "-m",
+      "memeval.data"
+    ],
+    "started": "2026-12-13T13:45:39+08:00",
+    "ended": "2026-12-13T13:45:42+08:00",
+    "code": 0,
+    "output": "{\"abstention\": 30, \"by_type\": {\"knowledge-update\": 78, \"multi-session\": 133, \"single-session-assistant\": 56, \"single-session-preference\": 30, \"single-session-user\": 70, \"temporal-reasoning\": 133}, \"dataset\": \"longmemeval_s_cleaned.json\", \"duplicate_session_ids\": 13, \"duplicated_gold_ids\": 0, \"empty_gold\": 0, \"gold_sessions\": 948, \"missing_gold_ids\": 0, \"questions\": 500, \"revision\": \"98d7416c24c778c2fee6e6f3006e7a073259d48f\", \"sessions\": 23867, \"sha256\": \"d6f21ea9d60a0d56f34a05b609c79c88a451d2ae03597821ea3d5a9678c3a442\", \"size\": 277383467, \"tag_session_differences\": 62, \"turns\": 246750}\r\n"
+  },
+  {
+    "command": [
+      "python",
+      "-m",
+      "pytest",
+      "-q",
+      "tests/test_longdata.py"
+    ],
+    "started": "2026-12-13T13:45:42+08:00",
+    "ended": "2026-12-13T13:45:43+08:00",
+    "code": 0,
+    "output": "..........                                                               [100%]\r\n10 passed in 0.18s\r\n"
+  }
+]

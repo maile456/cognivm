@@ -113,3 +113,7 @@ python -m research.cooccurrence research/results 事后核对 2388 个由共同�
 ## 2026-12-13T13:45:21+08:00 · 29-memory-protocol
 
 从 ccfa-research 新建 ccfa-memory，锁定 SIGIR 主任务。三案比较与评分、公开基准指标、开发留出规则和证据计数假说先于主评测记录。此前研究仅作背景。 [测试原始记录](research/records/29-memory-protocol.json)
+
+## 2026-12-13T13:45:43+08:00 · 30-longmemeval
+
+固定作者 LongMemEval-S cleaned 版本及 SHA-256，验证 500 题、23867 会话、246750 轮。13 个重复会话 ID 均与金标无交叠。原始对话仅存 build/datasets。 [测试原始记录](research/records/30-longmemeval.json)
