@@ -1,6 +1,6 @@
 # When Should an Agent Stop Repeating an Old Decision?
 
-本稿面向软件智能体的程序性记忆。主要事实依据为[研究协议](MEMORY_INNOVATION.md)、[实现](cognivm/correction_memory.py)、[先导检索逐题记录](research/records/public-eval-held.json)、[开发用例](practical/results/rows.jsonl)和 `practical/study/TABLES.md`。投稿前需人工核实最近工作的等价性与优先权。
+本稿面向软件智能体的程序性记忆。主要事实依据为[研究协议](MEMORY_INNOVATION.md)、[实现](cognivm/correction_memory.py)、[先导检索逐题记录](research/records/public-eval-held.json)、[公开研究表](practical/study/PUBLIC.md)、[结构化工作流表](practical/study/TRIALS.md)、[开发用例](practical/results/rows.jsonl)和[有限撤回核验](practical/study/oracle.json)。投稿前需人工核实最近工作的等价性与优先权。
 
 ## 题目候选
 
@@ -55,7 +55,7 @@ revoke(id)   → 去掉指定来源，用保留事件的原顺序恢复该作用
 
 ### 4.2 复杂度
 
-令 `E` 为事件总数，`h` 为受影响作用域的历史长度，`V` 为全库不同作用域与值的组合数，`M` 为相关槽位数，`L` 为参与词面匹配的文本总长度，`k` 为命中候选数。先导实现每次写入均重放局部事件，且一次纠正可能扫描全部值，保守上界 `O((h+1)(V+1))`。撤回若按全局事件表查 ID，再加 `O(E)`。逐作用域扫描候选的召回上界为 `O((M+1)(V+1)+L+k log(k+1))`。保存事件和支持关系需要 `O(E+V)` 个条目，另加文本空间。以上按哈希查找均摊常数计，描述的是先导版本 `9f031f2`，不应把哈希表访问成本当作完整请求成本。
+令 `E_s` 为一个作用域的事件数，`D_s` 为其中的长期值数，`O_s` 为临时覆盖数，`W` 为查询词数，`K` 为召回上限。当前实现写入长期事件时只更新该作用域的获胜值和支持集合，开销为均摊 `O(D_s)`，临时覆盖为 `O(1)`。撤回需要从该作用域的剩余事件按顺序重放，开销为 `O(E_s D_s)` 的保守上界。查询先由倒排词项找到候选作用域，再对可见值复核，开销为 `O(W + K log K + C)`，其中 `C` 是命中的槽位数。空间为 `O(E + D + O)`，其中 `E` 是全库事件数、`D` 是长期值数、`O` 是临时覆盖数。`practical/study/oracle.json` 只验证了短历史和一个槽位，不能把这些上界外推到大规模服务。
 
 ## 5. Experiments
 
@@ -83,7 +83,7 @@ revoke(id)   → 去掉指定来源，用保留事件的原顺序恢复该作用
 
 ### 5.3 主实验、消融与开销
 
-主表由 `practical/study/TABLES.md` 给出。分开解释真实分词后的注入成本和本地调用耗时。消融按同一输入、同一查询与同一时钟进行对照。凡涉及显示器、模型阅读、网络费用和重试的端到端成本，都需要独立链路测量。先导 `full_context_tokens` 为按空白切分的词数，排除在真实 token 对比之外。
+主表由 `practical/study/PUBLIC.md` 和 `practical/study/TRIALS.md` 给出。公开轨的 Register 与 LatestCue 在 1,997 个问题的 top-five 集合上完全一致，LongMemEval-S held All@5 均为 319/379，LoCoMo All@5 均为 1,189。结构化工作流中 Register 为 39/48 严格一致、污染 3/48，作用域和 TTL 匹配的 LastWrite 为 35/48、污染 10/48。Register 平均注入 4.08 个 cl100k_base token，读 p50/p99 为 37.25/95.40 微秒，写 p50/p99 为 44.90/583.80 微秒。上述数值来自落盘原始记录，属于固定模拟，不代表用户研究。凡涉及显示器、模型阅读、网络费用和重试的端到端成本，都需要独立链路测量。
 
 ## 6. Limitations and ethics
 

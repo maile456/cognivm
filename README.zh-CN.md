@@ -30,12 +30,16 @@ print(vm.recall("Which formatter should I use?").render_system_prefix())
 
 ## 实验与复现
 
-默认阈值、公开检索、消融和成本主表见 `practical/study/TABLES.md`，边界检查见 `practical/study/PROBES.md`。在仓库根目录运行第一条命令可离线验收，第二条在 `build/` 下独立重跑。
+公开检索表见 [`practical/study/PUBLIC.md`](practical/study/PUBLIC.md)，结构化工作流、消融与开销表见 [`practical/study/TRIALS.md`](practical/study/TRIALS.md)，有限范围的撤回一致性检查见 [`practical/study/oracle.json`](practical/study/oracle.json)。在仓库根目录运行第一条命令可离线验收，第二条在 `build/` 下独立重跑。
+
+六类红队攻击与已知边界见 [`practical/study/PROBES.md`](practical/study/PROBES.md)。
 
 ```powershell
 python -S reproduce.py --memory-verify
 python reproduce.py --memory
 ```
+
+独立重跑会在 `build/` 创建新目录，不覆盖仓库中已落盘的记录。
 
 [LongMemEval-S 先导实验](research/records/public-eval-held.json)中，**证据找齐率没有超过 StemBM25**。两者在 379 题中找齐了完全相同的 319 题。先导实验将显式改口都映射到同一个槽位，难以代表结构化的开发流程。该指标也没有测量模型最终是否答对、是否照做。
 

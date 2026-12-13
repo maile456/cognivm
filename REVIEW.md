@@ -1,6 +1,6 @@
 # 纠正驱动程序记忆的审稿复盘
 
-下列质疑由作者模拟。已运行的证据来自[结构化单测](tests/test_correction_memory.py)、[先导检索](research/records/public-eval-held.json)和[开发用例](practical/results/rows.jsonl)。主实验和定向探针分别见 `practical/study/TABLES.md`、`practical/study/PROBES.md`。开发样例参与了设计，不能当成独立用户研究。
+下列质疑由作者模拟。已运行的证据来自[结构化单测](tests/test_correction_memory.py)、[先导检索](research/records/public-eval-held.json)和[开发用例](practical/results/rows.jsonl)。主实验和定向探针分别见 [`practical/study/PUBLIC.md`](practical/study/PUBLIC.md)、[`practical/study/TRIALS.md`](practical/study/TRIALS.md) 与 [`practical/study/oracle.json`](practical/study/oracle.json)。开发样例参与了设计，不能当成独立用户研究。
 
 ## 审稿人一 · 状态到底保证什么
 
@@ -20,4 +20,4 @@
 
 ## 资深开发者 · 是否值得常开
 
-**6. 历史变长后还划算吗？** 先导留出集的建库加检索中位耗时，纠正投影为 22.8305 ms，StemBM25 为 15.0582 ms。两者逐题 All@5 完全一致。当前证据不支持为一般检索默认开启该投影。按槽位保存事件仍需承担长历史重放、存储和到期处理成本。大规模探针只描述特定工作负载。验证每周是否至少遇到三次、是否跨五个真实任务受益，需要用户同意、对照运行和独立任务记录，现有模拟场景未完成这项验收。
+**6. 历史变长后还划算吗？** 先导留出集的建库加检索中位耗时，纠正投影为 22.8305 ms，StemBM25 为 15.0582 ms。两者逐题 All@5 完全一致。更新后的公开轨也显示 Register 与 LatestCue 的 top-five 集合完全一致，且 Register 构建更慢。当前证据不支持为一般检索默认开启该投影。按槽位保存事件仍需承担长历史重放、存储和到期处理成本。大规模探针只描述特定工作负载。验证每周是否至少遇到三次、是否跨五个真实任务受益，需要用户同意、对照运行和独立任务记录，现有模拟场景未完成这项验收。

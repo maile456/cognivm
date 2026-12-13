@@ -1,4 +1,4 @@
-"""Re-run the complete CPU study, or verify the archived tables offline."""
+"""Re-run the historical CPU study or the correction-memory artifact."""
 import argparse
 from datetime import datetime
 import json
@@ -49,7 +49,43 @@ def main():
     choice.add_argument("--verify", action="store_true", help="verify published traces, offline")
     choice.add_argument("--output", type=Path, help="new empty destination to create")
     choice.add_argument("--audit", type=Path, help="verify an existing reproduction directory")
+    choice.add_argument("--memory-verify", action="store_true",
+                        help="verify the correction-memory artifact without changing files")
+    choice.add_argument("--memory", action="store_true",
+                        help="replay the correction-memory artifact under a fresh build directory")
     args = parser.parse_args()
+    if args.memory_verify or args.memory:
+        memory_commands = [
+            [sys.executable, "-S", "-m", "memeval.public_study", "--verify"],
+            [sys.executable, "-S", "-m", "practical.trials", "--verify"],
+            [sys.executable, "-S", "-m", "practical.oracle"],
+            [sys.executable, "-S", "-m", "examples.procedural_demo"],
+        ]
+        if args.memory:
+            stamp = datetime.now().strftime("memory-%Y%m%d-%H%M%S-%f")
+            root = (ROOT / "build" / stamp).resolve()
+            root.mkdir(parents=True, exist_ok=False)
+            memory_commands = [
+                [sys.executable, "-m", "memeval.public_study",
+                 "--output", str(root / "public-study")],
+                [sys.executable, "-m", "practical.trials",
+                 "--replay", str(root / "structured-replay")],
+                [sys.executable, "-S", "-m", "practical.oracle"],
+                [sys.executable, "-S", "-m", "examples.procedural_demo"],
+            ]
+            (root / "commands.jsonl").write_text(
+                "".join(json.dumps({"command": cmd}, ensure_ascii=True) + "\n"
+                        for cmd in memory_commands),
+                encoding="utf-8",
+            )
+            print(f"Writing {root}", flush=True)
+        for command in memory_commands:
+            print("$", *command, flush=True)
+            process = subprocess.run(command, cwd=ROOT, check=False)
+            if process.returncode:
+                raise SystemExit(process.returncode)
+        print("Correction-memory artifact verified", flush=True)
+        return
     check_manifest(PUBLISHED)
     if args.verify:
         dest = PUBLISHED

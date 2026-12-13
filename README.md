@@ -30,12 +30,16 @@ The [register](cognivm/correction_memory.py) groups events by entity, slot, moda
 
 ## Evidence and reproduction
 
-The primary tables for the default threshold, public retrieval, ablations and costs are in `practical/study/TABLES.md`. For edge cases see `practical/study/PROBES.md`. From the repository root, use the first command for offline verification and the second to create an independent run under `build/`.
+The public retrieval tables are in [`practical/study/PUBLIC.md`](practical/study/PUBLIC.md), the structured workflow tables and ablations are in [`practical/study/TRIALS.md`](practical/study/TRIALS.md), and the bounded survivor check is [`practical/study/oracle.json`](practical/study/oracle.json). From the repository root, use the first command for offline verification and the second to create an independent run under `build/`.
+
+The six red-team probes and their limits are recorded in [`practical/study/PROBES.md`](practical/study/PROBES.md).
 
 ```powershell
 python -S reproduce.py --memory-verify
 python reproduce.py --memory
 ```
+
+The fresh run writes a new directory containing public-study traces and a structured replay. It never overwrites checked-in records.
 
 The [LongMemEval-S pilot](research/records/public-eval-held.json) found **no gain in evidence coverage over StemBM25**. Both found every annotated session in the first five on exactly the same 319 of 379 questions. The projection maps explicit correction cues to one shared slot. This is a weak approximation of a typed developer workflow. Retrieval leaves answer generation and adherence unmeasured.
 
