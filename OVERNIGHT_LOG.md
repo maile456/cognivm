@@ -417,3 +417,9 @@ Validation from the repository root:
 - The full suite passed `143 passed in 49.04s`, including `tests/test_promo_audio.py`.
 
 The media build is local-first and does not claim a professional voice actor or a user study. The `ffmpeg` binary is supplied by the already installed `imageio-ffmpeg` package, while the narration voice is the Windows SAPI default.
+
+## 2026-12-14 · Pages deployment and media correction
+
+The GitHub repository About homepage remains `https://maile456.github.io/cognivm/`, and GitHub Pages is now configured to publish `product-polish:/docs`. Deployment for commit `b2fc34a` completed successfully. Live checks returned HTTP 200 for both the homepage and `/interactive_demo.html`; the homepage title is `CogniVM — Memory that stops repeating old decisions` and the demo title is `CogniVM — Interactive memory demo`.
+
+During the final promo frame audit, the evidence scene was corrected to use only `split=workflow` rows from `trials.jsonl`, changing the displayed structured result from the erroneous combined `55/68` to the checked-in `39/48` and `35/48`. The subtitle was shortened and reduced to 13pt so the bilingual caption no longer covers the evidence card. The regenerated MP4 decodes with both video and audio maps, contains 1,152 frames at 24 fps and 1920×1080, and its WAV source is exactly 48.0 seconds.
