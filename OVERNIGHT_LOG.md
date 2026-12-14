@@ -573,3 +573,9 @@ python -B -X utf8 -m pytest -q tests/test_projection_contract.py tests/test_feed
 ### 2026-12-14 · 可复现入口与试用包
 - 整理双语入口、历史实验标识、硬件与人评限制；10 份说明的本地路径逐项通过。以本轮最终运行时重新打包 build/next/fieldkit-final/，三份 ZIP 的 CRC、两份 135 题、参与者程序与源码逐文件一致性及独立解压 trial.py --check 均通过。组织者保留映射，不在 Git 分发。
 - 额外 GPU 复核在模型第 59 组收到 llama.cpp bad allocation，失败记录见 build/next/confirm3b/server.log；不合并入已有完整运行的分数，另用 --gpu-layers 0 在新目录重测。
+
+### 2026-12-14 · 发布前终检（只追加回执，不修改受测源码）
+- 候选 6cd9c07 干净源码包：26/26 验收命令退出 0。Python 3.13.12、3.10.19 分别通过同一批 450 项；Go test、vet、race 通过。双版本空环境安装同一 wheel 后 CLI、网页、SQLite 重启与授权通过。核对 28 个安装文件、26 个基准指纹、321 个本地链接及所有验收日志，源码包未被改写。见 graduation/results/round2/acceptance.json。
+- 干净包另跑真实 CPU 语义推理 2688 行及启用模型的 390/1280 浏览器流程。五份新增题表中共 456 个输入字段在运行时 Python 源码中逐句检索为 0 命中；未将题表打包为运行时资源。此检查不等于证明没有数据偏差。
+- GPU 额外复跑失败后，CPU 独立重测完整 135 组 × 5 方法和 168 条工作流。对比本轮完整加速运行：规则 0、级联 1、零样本 1、去 L0 2、仅末轮 1 条预测或路由差异，工作流 0；原始文件 graduation/results/round2/cpu/。软件测试通过不代表推理逐位一致。
+- 本地 dist/round2-6cd9c07/ 有源码 ZIP、wheel、实测日志 checks.zip、SHA256SUMS，已核验 CRC 和哈希。真人评测仅分发 build/next/fieldkit-final/ 中对应的独立 ZIP；须组织者落实同意及审批，未招募、未代填。保留原有未提交论文和综述。

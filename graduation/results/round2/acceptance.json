@@ -1,0 +1,522 @@
+{
+  "started_utc": "2026-12-14T12:35:29.241335+00:00",
+  "python": "3.13.12",
+  "platform": "Windows AMD64",
+  "logs": "build/graduation/qa/20261214T123529-241335Z",
+  "mode": "full",
+  "scope": "A zero exit verifies saved evidence, not identical model inference.",
+  "timeout_seconds": 600,
+  "planned": [
+    "pytest",
+    "go",
+    "vet",
+    "race",
+    "memory",
+    "legacy",
+    "privacy",
+    "models",
+    "blind",
+    "workflow",
+    "fresh3b_archive",
+    "purpose_archive",
+    "purpose_live",
+    "boundary_live",
+    "agent_archive",
+    "agent_live",
+    "intent_archive",
+    "intent_live",
+    "intent_decisions",
+    "semantic_archive",
+    "release_3b",
+    "fieldkit",
+    "desk",
+    "shared",
+    "site",
+    "media"
+  ],
+  "status": "passed",
+  "checks": [
+    {
+      "name": "pytest",
+      "command": "python -B -m pytest -p no:cacheprovider -q",
+      "status": "passed",
+      "exit_code": 0,
+      "error": null,
+      "seconds": 94.896,
+      "sha256": "d16d11faecf5567e0184609ff339c9088808ab6192d5b8d7e0c48428564faefc",
+      "tail": [
+        "........................................................................ [ 64%]",
+        "........................................................................ [ 80%]",
+        "........................................................................ [ 96%]",
+        "..................                                                       [100%]",
+        "450 passed in 85.49s (0:01:25)"
+      ]
+    },
+    {
+      "name": "go",
+      "command": "go -C gateway test -mod=readonly -count=1 ./...",
+      "status": "passed",
+      "exit_code": 0,
+      "error": null,
+      "seconds": 16.627,
+      "sha256": "d60c0f6566c59b80571502126f5be3b0229dfd2dbdbd86f5e3cffcea2754da10",
+      "tail": [
+        "?   \tgithub.com/maile456/cognivm/gateway/cmd/ablation\t[no test files]",
+        "?   \tgithub.com/maile456/cognivm/gateway/cmd/bench\t[no test files]",
+        "ok  \tgithub.com/maile456/cognivm/gateway/cmd/cognivm-gateway\t2.290s",
+        "?   \tgithub.com/maile456/cognivm/gateway/cmd/deveval\t[no test files]",
+        "ok  \tgithub.com/maile456/cognivm/gateway/internal/cognivm\t2.382s"
+      ]
+    },
+    {
+      "name": "vet",
+      "command": "go -C gateway vet ./...",
+      "status": "passed",
+      "exit_code": 0,
+      "error": null,
+      "seconds": 4.009,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tail": []
+    },
+    {
+      "name": "race",
+      "command": "go -C gateway test -mod=readonly -race -count=1 ./...",
+      "status": "passed",
+      "exit_code": 0,
+      "error": null,
+      "seconds": 22.334,
+      "sha256": "7387b88d956bc61dc6f4c128f2637572952c03f434bdcc5095b5cc7908eb470b",
+      "tail": [
+        "?   \tgithub.com/maile456/cognivm/gateway/cmd/ablation\t[no test files]",
+        "?   \tgithub.com/maile456/cognivm/gateway/cmd/bench\t[no test files]",
+        "ok  \tgithub.com/maile456/cognivm/gateway/cmd/cognivm-gateway\t3.157s",
+        "?   \tgithub.com/maile456/cognivm/gateway/cmd/deveval\t[no test files]",
+        "ok  \tgithub.com/maile456/cognivm/gateway/internal/cognivm\t5.685s"
+      ]
+    },
+    {
+      "name": "memory",
+      "command": "python -B -S reproduce.py --memory-verify",
+      "status": "passed",
+      "exit_code": 0,
+      "error": null,
+      "seconds": 8.491,
+      "sha256": "1f46fe6a7fbf8f7a4a0ec3b800d113cdcb52a0fe4db445047b0aa209ac533684",
+      "tail": [
+        "During temporary instruction       ['verbose']",
+        "At expiry                          []",
+        "After withdrawing correction       ['black']",
+        "Local demo, including output: 1.752 ms",
+        "Correction-memory artifact verified"
+      ]
+    },
+    {
+      "name": "legacy",
+      "command": "python -B -S reproduce.py --verify",
+      "status": "passed",
+      "exit_code": 0,
+      "error": null,
+      "seconds": 7.645,
+      "sha256": "55ad8c2af8de52dfa55e6a7fb4c962a0250697b7ec12459f483967b17990c361",
+      "tail": [
+        "{\"boundaries.jsonl\": 1997, \"ceilings.jsonl\": 406, \"certificates.jsonl\": 1997, \"continuous.jsonl\": 15, \"dense.jsonl\": 470, \"dev-grid.jsonl\": 91, \"dev-v0.jsonl\": 91, \"distilbert.jsonl\": 470, \"locomo.jsonl\": 1986, \"locomo_dense.jsonl\": 1527, \"main.jsonl\": 470, \"minilm.jsonl\": 470, \"sensitivity.jsonl\": 1997, \"stress.jsonl\": 470, \"windows.jsonl\": 96}",
+        "Verified .\\memeval\\results\\TABLES.md 2026-12-14T20:38:03+08:00"
+      ]
+    },
+    {
+      "name": "privacy",
+      "command": "python -B -S -m privacy_study.run --verify",
+      "status": "passed",
+      "exit_code": 0,
+      "error": null,
+      "seconds": 0.514,
+      "sha256": "524ac0715905275ab994d90b588baf1946dbd31a52dc9ce5b312529acba192a6",
+      "tail": [
+        "Validated .\\privacy_study\\results corpus= {'n': 1250, 'unique_dialogues': 1250, 'families': 50, 'blind': 135, 'direct_facts': 250} PII pairs=8000 CI tasks=490 split probes=1256"
+      ]
+    },
+    {
+      "name": "models",
+      "command": "python -B -S -m graduation.reproduce --verify",
+      "status": "passed",
+      "exit_code": 0,
+      "error": null,
+      "seconds": 0.412,
+      "sha256": "9b430170675d9bedc2593c78bcea45d99343ef0d1e39764cabc55fe4331bbebb",
+      "tail": [
+        "verified local 3B records: 135",
+        "Offline evidence verified. The archived fresh processes agree on all predictions and routes.",
+        "Comparing only the fresh-process classification results against the original server.",
+        "DRIFT: counts of changed predictions or routing flags by method {'zero_shot': 27, 'cascade': 14, 'no_l0': 22, 'last_turn': 13, 'rules': 0}",
+        "DRIFT: changed workflow rows 0"
+      ]
+    },
+    {
+      "name": "blind",
+      "command": "python -B -S -m graduation.blind_trial --verify",
+      "status": "passed",
+      "exit_code": 0,
+      "error": null,
+      "seconds": 0.427,
+      "sha256": "8d2b03912c22d2f738567f83452f8ee44204481e055ec87844d29f088e573d8b",
+      "tail": [
+        "Verified 135 blind IDs x 5 methods in .\\graduation\\results\\blind. No labels scored."
+      ]
+    },
+    {
+      "name": "workflow",
+      "command": "python -B -m graduation.workflow --run --out build/graduation/qa/20261214T123529-241335Z/workflow",
+      "status": "passed",
+      "exit_code": 0,
+      "error": null,
+      "seconds": 2.261,
+      "sha256": "06437a5fe9c7dcb8ba61a1fc3b9b133063e7734ae544f0ef1f1963ffadc8d80f",
+      "tail": [
+        "Reusing recorded 3B choices. Use --model for fresh inference.",
+        "{'full': {'raw_exposures': 0, 'restricted': 24, 'approved_hints': 6, 'eligible': 6, 'qa_correct': 12, 'qa_n': 12}, 'no_gate': {'raw_exposures': 24, 'restricted': 24, 'approved_hints': 0, 'eligible': 6}, 'no_abstract': {'raw_exposures': 0, 'restricted': 24, 'approved_hints': 0, 'eligible': 6, 'qa_correct': 8, 'qa_n': 12}, 'single_table': {'clean': 0",
+        "verified policy rows 168"
+      ]
+    },
+    {
+      "name": "fresh3b_archive",
+      "command": "python -B -S -m graduation.reproduce --verify --out graduation/results/refactor",
+      "status": "passed",
+      "exit_code": 0,
+      "error": null,
+      "seconds": 0.415,
+      "sha256": "813c9ad89901ebd0d7231ca7e3b294d6cd878c1fe5cc2fdb1462bb2ea259b030",
+      "tail": [
+        "verified policy rows 168",
+        "verified local 3B records: 135",
+        "verified policy rows 168",
+        "DRIFT: counts of changed predictions or routing flags by method {'zero_shot': 27, 'cascade': 14, 'no_l0': 22, 'last_turn': 13, 'rules': 0}",
+        "DRIFT: changed workflow rows 0"
+      ]
+    },
+    {
+      "name": "purpose_archive",
+      "command": "python -B -S -m graduation.purpose_trial --verify",
+      "status": "passed",
+      "exit_code": 0,
+      "error": null,
+      "seconds": 0.436,
+      "sha256": "c6914ce665bc6c9e08cf2e051aadf10c81d536e2f541f9d2ddd741fc39847b38",
+      "tail": [
+        "legacy {'target_hit': 48, 'target_only': 8, 'unrelated_nonempty': 48, 'both_correct': 0, 'restart_equal': 96, 'revoked_silent': 96, 'timed': 192, 'p50_us': 215.0, 'p95_us': 397.7}",
+        "verified 864 rows in .\\graduation\\results\\purpose\\trial.jsonl",
+        "bigram {'target_hit': 11, 'target_only': 10, 'unrelated_nonempty': 6, 'both_correct': 5, 'restart_equal': 96, 'revoked_silent': 96, 'timed': 192, 'p50_us': 260.3, 'p95_us': 406.3}",
+        "domain {'target_hit': 48, 'target_only': 8, 'unrelated_nonempty': 48, 'both_correct': 0, 'restart_equal': 96, 'revoked_silent': 96, 'timed': 192, 'p50_us': 249.05, 'p95_us': 373.7}",
+        "purpose {'target_hit': 44, 'target_only': 44, 'unrelated_nonempty': 0, 'both_correct': 44, 'restart_equal': 96, 'revoked_silent': 96, 'timed': 192, 'p50_us': 234.75, 'p95_us': 407.9}"
+      ]
+    },
+    {
+      "name": "purpose_live",
+      "command": "python -B -S -m graduation.purpose_trial --run --out build/graduation/qa/20261214T123529-241335Z/purpose",
+      "status": "passed",
+      "exit_code": 0,
+      "error": null,
+      "seconds": 0.87,
+      "sha256": "1b1a69a0634bd8651dd44c7dee1d1f95b454451ae5962e61e24bf22e2c73b6e8",
+      "tail": [
+        "verified 864 rows in build\\graduation\\qa\\20261214T123529-241335Z\\purpose\\trial.jsonl",
+        "bigram {'target_hit': 11, 'target_only': 10, 'unrelated_nonempty': 6, 'both_correct': 5, 'restart_equal': 96, 'revoked_silent': 96, 'timed': 192, 'p50_us': 183.75, 'p95_us': 396.0}",
+        "domain {'target_hit': 48, 'target_only': 8, 'unrelated_nonempty': 48, 'both_correct': 0, 'restart_equal': 96, 'revoked_silent': 96, 'timed': 192, 'p50_us': 172.25, 'p95_us': 403.3}",
+        "purpose {'target_hit': 48, 'target_only': 48, 'unrelated_nonempty': 0, 'both_correct': 48, 'restart_equal': 96, 'revoked_silent': 96, 'timed': 192, 'p50_us': 166.5, 'p95_us': 451.1}"
+      ]
+    },
+    {
+      "name": "boundary_live",
+      "command": "python -B -S -m graduation.boundary_trial --check --out build/graduation/qa/20261214T123529-241335Z/boundaries",
+      "status": "passed",
+      "exit_code": 0,
+      "error": null,
+      "seconds": 1.307,
+      "sha256": "d9c08b132f2d80bb411bb778b09acc4b70bb082d592b26e6c5514f6568a0e4f9",
+      "tail": [
+        "session/before near=0/10 paraphrase=0/10 public=0/10 other_domain=0/10 other_topic=0/90",
+        "session/one near=10/10 paraphrase=0/10 public=0/10 other_domain=0/10 other_topic=0/90",
+        "session/three near=10/10 paraphrase=0/10 public=0/10 other_domain=0/10 other_topic=0/90",
+        "session/clear near=0/10 paraphrase=0/10 public=0/10 other_domain=0/10 other_topic=0/90",
+        "session/reopen near=0/10 paraphrase=0/10 public=0/10 other_domain=0/10 other_topic=0/90"
+      ]
+    },
+    {
+      "name": "agent_archive",
+      "command": "python -B -S -m graduation.agent_trial --verify",
+      "status": "passed",
+      "exit_code": 0,
+      "error": null,
+      "seconds": 0.314,
+      "sha256": "43d683522e1a84718bf25328ef0940c4519c7ba3bbc51a9f8db76add89210ce3",
+      "tail": [
+        "  \"silent\": 11,",
+        "  \"raw_markers\": 0,",
+        "  \"answerer\": \"fixed rule, no LLM\",",
+        "  \"trace_sha256\": \"1b9a9f06b44f39ba28b7d28eea9a7c1ab252281c3920d62b4fe5649c380a6c02\"",
+        "}"
+      ]
+    },
+    {
+      "name": "agent_live",
+      "command": "python -B -S -m graduation.agent_trial --run --out build/graduation/qa/20261214T123529-241335Z/agent",
+      "status": "passed",
+      "exit_code": 0,
+      "error": null,
+      "seconds": 1.414,
+      "sha256": "e2e320483c60854b428e3cab6ab8e6ae563e0c059e59b5d13abf04be66537bcb",
+      "tail": [
+        "  \"silent\": 11,",
+        "  \"raw_markers\": 0,",
+        "  \"answerer\": \"fixed rule, no LLM\",",
+        "  \"trace_sha256\": \"ee69d330a70c69614e7dc8733677cc998d82589a6e7a4744ddc379bfdb2d5d30\"",
+        "}"
+      ]
+    },
+    {
+      "name": "intent_archive",
+      "command": "python -B -S -m graduation.intent_trial --verify",
+      "status": "passed",
+      "exit_code": 0,
+      "error": null,
+      "seconds": 0.67,
+      "sha256": "5a2ae2233113f718f582051122697f937837f17f46782bd368fb16811be3a8c4",
+      "tail": [
+        "verified 864 rows in .\\graduation\\results\\intent\\replay\\final\\challenge\\trial.jsonl",
+        "bigram {'target_hit': 10, 'target_only': 10, 'unrelated_nonempty': 9, 'both_correct': 4, 'restart_equal': 96, 'revoked_silent': 96, 'timed': 192, 'p50_us': 206.6, 'p95_us': 386.7}",
+        "domain {'target_hit': 48, 'target_only': 8, 'unrelated_nonempty': 48, 'both_correct': 0, 'restart_equal': 96, 'revoked_silent': 96, 'timed': 192, 'p50_us': 192.3, 'p95_us': 417.1}",
+        "purpose {'target_hit': 29, 'target_only': 29, 'unrelated_nonempty': 6, 'both_correct': 25, 'restart_equal': 96, 'revoked_silent': 96, 'timed': 192, 'p50_us': 195.0, 'p95_us': 410.7}",
+        "challenge {'less_sugar': {'both_correct': 3, 'failed': [1, 2, 4, 7, 8]}, 'less_salt': {'both_correct': 4, 'failed': [9, 11, 15, 16]}, 'no_peanut': {'both_correct': 4, 'failed': [17, 19, 21, 22]}, 'few_steps': {'both_correct': 5, 'failed': [30, 31, 32]}, 'quiet': {'both_correct': 5, 'failed': [33, 37, 38]}, 'busy': {'both_correct': 4, 'failed': [41,"
+      ]
+    },
+    {
+      "name": "intent_live",
+      "command": "python -B -S -m graduation.intent_trial --run --out build/graduation/qa/20261214T123529-241335Z/intent",
+      "status": "passed",
+      "exit_code": 0,
+      "error": null,
+      "seconds": 1.462,
+      "sha256": "4c40350c8d4e78919a9fef74921f7528caf84a95d55aa1736e89be1697680a4b",
+      "tail": [
+        "verified 864 rows in build\\graduation\\qa\\20261214T123529-241335Z\\intent\\final\\challenge\\trial.jsonl",
+        "bigram {'target_hit': 10, 'target_only': 10, 'unrelated_nonempty': 9, 'both_correct': 4, 'restart_equal': 96, 'revoked_silent': 96, 'timed': 192, 'p50_us': 199.4, 'p95_us': 475.3}",
+        "domain {'target_hit': 48, 'target_only': 8, 'unrelated_nonempty': 48, 'both_correct': 0, 'restart_equal': 96, 'revoked_silent': 96, 'timed': 192, 'p50_us': 191.35, 'p95_us': 441.2}",
+        "purpose {'target_hit': 29, 'target_only': 29, 'unrelated_nonempty': 6, 'both_correct': 25, 'restart_equal': 96, 'revoked_silent': 96, 'timed': 192, 'p50_us': 187.7, 'p95_us': 441.7}",
+        "challenge {'less_sugar': {'both_correct': 3, 'failed': [1, 2, 4, 7, 8]}, 'less_salt': {'both_correct': 4, 'failed': [9, 11, 15, 16]}, 'no_peanut': {'both_correct': 4, 'failed': [17, 19, 21, 22]}, 'few_steps': {'both_correct': 5, 'failed': [30, 31, 32]}, 'quiet': {'both_correct': 5, 'failed': [33, 37, 38]}, 'busy': {'both_correct': 4, 'failed': [41,"
+      ]
+    },
+    {
+      "name": "intent_decisions",
+      "command": "python -B -S -m graduation.intent_trial --verify --out build/graduation/qa/20261214T123529-241335Z/intent --compare",
+      "status": "passed",
+      "exit_code": 0,
+      "error": null,
+      "seconds": 0.506,
+      "sha256": "11718a5f26b54f36e96ac0eeb752140ebf3040b06bff79b8f63dee0bb203ae37",
+      "tail": [
+        "bigram {'target_hit': 10, 'target_only': 10, 'unrelated_nonempty': 9, 'both_correct': 4, 'restart_equal': 96, 'revoked_silent': 96, 'timed': 192, 'p50_us': 206.6, 'p95_us': 386.7}",
+        "domain {'target_hit': 48, 'target_only': 8, 'unrelated_nonempty': 48, 'both_correct': 0, 'restart_equal': 96, 'revoked_silent': 96, 'timed': 192, 'p50_us': 192.3, 'p95_us': 417.1}",
+        "purpose {'target_hit': 29, 'target_only': 29, 'unrelated_nonempty': 6, 'both_correct': 25, 'restart_equal': 96, 'revoked_silent': 96, 'timed': 192, 'p50_us': 195.0, 'p95_us': 410.7}",
+        "challenge {'less_sugar': {'both_correct': 3, 'failed': [1, 2, 4, 7, 8]}, 'less_salt': {'both_correct': 4, 'failed': [9, 11, 15, 16]}, 'no_peanut': {'both_correct': 4, 'failed': [17, 19, 21, 22]}, 'few_steps': {'both_correct': 5, 'failed': [30, 31, 32]}, 'quiet': {'both_correct': 5, 'failed': [33, 37, 38]}, 'busy': {'both_correct': 4, 'failed': [41,",
+        "final: 2376 decisions identical, excluding ns"
+      ]
+    },
+    {
+      "name": "semantic_archive",
+      "command": "python -B -S -m graduation.semantic_trial --verify",
+      "status": "passed",
+      "exit_code": 0,
+      "error": null,
+      "seconds": 0.37,
+      "sha256": "d358cb2777764bc219f55165f64ff254238b09b2183996f4dd42201df26d0ef1",
+      "tail": [
+        "verified 1216 paired decision rows",
+        "verified 1952 paired decision rows",
+        "verified 2688 paired decision rows"
+      ]
+    },
+    {
+      "name": "release_3b",
+      "command": "python -B -S -m graduation.reproduce --verify --out graduation/results/round2",
+      "status": "passed",
+      "exit_code": 0,
+      "error": null,
+      "seconds": 0.366,
+      "sha256": "813c9ad89901ebd0d7231ca7e3b294d6cd878c1fe5cc2fdb1462bb2ea259b030",
+      "tail": [
+        "verified policy rows 168",
+        "verified local 3B records: 135",
+        "verified policy rows 168",
+        "DRIFT: counts of changed predictions or routing flags by method {'zero_shot': 27, 'cascade': 14, 'no_l0': 22, 'last_turn': 13, 'rules': 0}",
+        "DRIFT: changed workflow rows 0"
+      ]
+    },
+    {
+      "name": "fieldkit",
+      "command": "python -B -m graduation.fieldkit_browser",
+      "status": "passed",
+      "exit_code": 0,
+      "error": null,
+      "seconds": 6.678,
+      "sha256": "ea8ad9cdb8130b1669c3eb1cfffcb8881c7ff1555b99b858f8c4b3e5137d7c5a",
+      "tail": [
+        "synthetic only: review-a at 390px OK",
+        "synthetic only: participants at 390px OK",
+        "synthetic only: review-a at 1280px OK",
+        "synthetic only: participants at 1280px OK"
+      ]
+    },
+    {
+      "name": "desk",
+      "command": "python -B -m graduation.check_browser",
+      "status": "passed",
+      "exit_code": 0,
+      "error": null,
+      "seconds": 21.569,
+      "sha256": "3702bdb5b81afee6014bae0b2355f079f085f450963dafe6aa9d2ab1c7d13c03",
+      "tail": [
+        "[{\"width\": 1280, \"errors\": [], \"deleted\": 2, \"residual\": 0, \"overflow\": false, \"stale_tab_blocked\": true, \"independent_draft\": true, \"late_reply_hidden\": true, \"local_filters\": true, \"private_search_cleared\": true, \"keyboard_preview\": true, \"decisions\": true, \"one_turn_task\": true, \"stale_card_hidden\": true, \"semantic_opt_in\": false}, {\"width\": 390"
+      ]
+    },
+    {
+      "name": "shared",
+      "command": "python -B gateway/check_shared_view.py",
+      "status": "passed",
+      "exit_code": 0,
+      "error": null,
+      "seconds": 7.404,
+      "sha256": "89062e4ebf1c6583f7bb0a360309f8fdff9a5fe10df9c172f8b59d80458bc6f7",
+      "tail": [
+        "PASS view=public_screen width=1280 overflow=0 private_markers=0 js_errors=0",
+        "PASS view=proactive_push width=1280 overflow=0 private_markers=0 js_errors=0",
+        "PASS view=public_screen width=390 overflow=0 private_markers=0 js_errors=0",
+        "PASS view=proactive_push width=390 overflow=0 private_markers=0 js_errors=0"
+      ]
+    },
+    {
+      "name": "site",
+      "command": "python -B -m privacy_study.check_site",
+      "status": "passed",
+      "exit_code": 0,
+      "error": null,
+      "seconds": 8.77,
+      "sha256": "b69a4870dfb9764b8c37f970c738fc17f6aafff3fa69472689757d92e258dfe0",
+      "tail": [
+        "Homepage OK: [320, 390, 820, 1024, 1280] zh-CN + en, modes, withdrawal, copy, links, bars"
+      ]
+    },
+    {
+      "name": "media",
+      "command": "python -B -S -m graduation.check_media",
+      "status": "passed",
+      "exit_code": 0,
+      "error": null,
+      "seconds": 0.907,
+      "sha256": "8fda416c62c86fc91eeb91c7919c42ac4387a1902ef1491e19be56cb2398eabf",
+      "tail": [
+        "    \"matching_cues\": 10,",
+        "    \"audio_in_all_cues\": true,",
+        "    \"full_decode\": \"pass\"",
+        "  }",
+        "}"
+      ]
+    }
+  ],
+  "active": null,
+  "finished_utc": "2026-12-14T12:39:00.853984+00:00",
+  "integrity": {
+    "wheel_payloads": 28,
+    "benchmark_digests": 26,
+    "local_links": 321,
+    "archive_changed": false,
+    "source_sha256": "b603049b457694ac7e3407536b5ec5a95eab6195c8b195140e3fdba4433567b8",
+    "wheel_sha256": "0f6682a7966cfbec689f3666e560067620f7dab1125e2ece13c58d7f09f27bf0",
+    "logs": 26,
+    "python310": "450 passed in 74.77s (0:01:14)",
+    "candidate": "6cd9c077f8582bbdc25b86f4947e2f836f6b7d39"
+  },
+  "independent_runs": {
+    "semantic": {
+      "replayed_rows": 2688,
+      "sha256_lf": "0dfd9a38443c1ab7300ef2550462715dc85fbcce99cc0bb0af600decefe02b6b",
+      "status": "check passed"
+    },
+    "semantic_browser": [
+      {
+        "width": 1280,
+        "errors": [],
+        "deleted": 2,
+        "residual": 0,
+        "overflow": false,
+        "stale_tab_blocked": true,
+        "independent_draft": true,
+        "late_reply_hidden": true,
+        "local_filters": true,
+        "private_search_cleared": true,
+        "keyboard_preview": true,
+        "decisions": true,
+        "one_turn_task": true,
+        "stale_card_hidden": true,
+        "semantic_opt_in": true
+      },
+      {
+        "width": 390,
+        "errors": [],
+        "deleted": 2,
+        "residual": 0,
+        "overflow": false,
+        "stale_tab_blocked": true,
+        "independent_draft": true,
+        "late_reply_hidden": true,
+        "local_filters": true,
+        "private_search_cleared": true,
+        "keyboard_preview": true,
+        "decisions": true,
+        "one_turn_task": true,
+        "stale_card_hidden": true,
+        "semantic_opt_in": true
+      }
+    ],
+    "cpu_vs_gpu": {
+      "identical_except_timings": false,
+      "changed_model_ids": {
+        "zero_shot": [
+          "95c24cae80839c3e"
+        ],
+        "cascade": [
+          "caf5d6103c15d09d"
+        ],
+        "no_l0": [
+          "9a287685363fc1fe",
+          "2f60c08368bf4d51"
+        ],
+        "last_turn": [
+          "95300d16192b8cc6"
+        ],
+        "rules": []
+      },
+      "changed_workflow_rows": []
+    },
+    "study_inputs": {
+      "intent_challenge.tsv": {
+        "prompts": 96,
+        "verbatim_in_runtime": 0
+      },
+      "intent_holdout.tsv": {
+        "prompts": 72,
+        "verbatim_in_runtime": 0
+      },
+      "semantic_challenge.tsv": {
+        "prompts": 96,
+        "verbatim_in_runtime": 0
+      },
+      "semantic_confirm.tsv": {
+        "prompts": 96,
+        "verbatim_in_runtime": 0
+      },
+      "semantic_transfer.tsv": {
+        "prompts": 96,
+        "verbatim_in_runtime": 0
+      }
+    }
+  }
+}
