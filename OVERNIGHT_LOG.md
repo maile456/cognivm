@@ -543,3 +543,8 @@ python -B -X utf8 -m pytest -q tests/test_projection_contract.py tests/test_feed
 ### 5/5 对照、边界与验收候选
 
 补做独立状态机：原生 SDK 在覆盖到期或删除时错误淘汰长期页，另发现评估时钟不一致、编辑中断窗口和待确认 Desk 入口问题。先记录 7 个失败，再让版本视图使用请求时钟、只清除永久退休页，编辑提交同时标记被替换来源。rc-versions.log 71 passed，final-target.log 30 passed（用例有重叠）。真实重跑两次公开记忆与开发者任务、隐私 19116 行、3B 本机推理 135 组及 168 条工作流。3B 对旧服务级联 14 条差异、与独立冷启动非计时字段一致；不是每次推理都可逐字复现。千条公屏中位数 12.846 → 18.486 ms，成本上升；另一次未配对运行 62.465 ms 也留档。参见 graduation/DECISIONS.md。新增 6 个完整验收项，保留 5 项离线历史复核入口。候选待独立验收，尚未推送。
+
+### 验收结论 · 5c6a99a
+
+独立 git archive 解压后 python -B -X utf8 -m graduation.qa，20/20 项退出 0。Python 3.13.12：341 passed（81.86s）；3.10.19：同批 341 passed（93.61s）。Go test、vet、race 通过。实测 1280/390 工作台和共享页，320–1280 五宽度双语官网；50s 视频 1200 帧、10 条字幕时段均有音频、完整解码通过。两版隔离 wheel 安装和只读 MCP 查询撤销通过；最初额外安装探针写成字面换行导致空响应，修正探针后复测，两版均通过。用途实跑 864 行、纠偏 1560 行仅计时字段不同。
+核对 20 项日志哈希、263 处本地链接、27 个 wheel 文件、25 项基准代码摘要、归档受测文件逐字节未变。见 graduation/results/refactor/acceptance.json 和 graduation/TEST_REPORT.md。本地 dist/decisions-5c6a99a/ 放置干净源码、wheel、checks.zip 和 SHA256SUMS。预留用户论文及调研文件不纳入提交；评分边界、4 个用途漏例、升版时旧卡需复核、耗时上升与未完成人工盲审见 graduation/DECISIONS.md。最后提交仅追加验收凭据和文档，发布目标仅 product-polish。
