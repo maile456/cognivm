@@ -14,11 +14,22 @@ import secrets
 import sqlite3
 import threading
 import time
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
 from typing import Dict, List, Mapping, Optional, Sequence
 
 from .privacy import EffectiveScopePolicy, OnDevicePrivacyDetector, PrivacyLevel
 from .types import EpistemicStatus, MemoryEvent, Modality, ScopeHeader, TrustTier, new_id
+
+
+@dataclass(frozen=True)
+class EventHeader:
+    """Metadata for policy decisions, without event text, ciphertext or keys."""
+
+    event_id: str
+    scope: ScopeHeader
+    created_at_ms: int
+    impact_tags: List[str]
+    policy: EffectiveScopePolicy
 
 
 def _xor_keystream(data: bytes, key: bytes, nonce: bytes) -> bytes:
@@ -99,7 +110,6 @@ class ImmutableColdLedger:
             self._conn.execute("PRAGMA synchronous=FULL")
             self._conn.execute("PRAGMA busy_timeout=5000")
         self._vault = KeyVault(self._conn, self._lock)
-        self._lamport_ts = 0
         self._init_schema()
 
     def _init_schema(self) -> None:
@@ -178,8 +188,6 @@ class ImmutableColdLedger:
             self._conn.execute("UPDATE procedural_events SET value='' WHERE revoked=1 AND value!=''")
             if legacy:
                 self._migrate_procedure_policies()
-            row = self._conn.execute("SELECT MAX(lamport_ts) FROM events").fetchone()
-            self._lamport_ts = int(row[0]) if row and row[0] is not None else 0
             self._conn.commit()
 
     def _migrate_procedure_policies(self) -> None:
@@ -206,6 +214,41 @@ class ImmutableColdLedger:
             return [r[0] for r in self._conn.execute(
                 "SELECT parent_id FROM event_lineage WHERE child_id=? ORDER BY parent_id", (event_id,)
             )]
+
+    def parents_by_child(self, event_ids: Sequence[str]) -> Dict[str, List[str]]:
+        """Direct parents only, grouped for a batch of view authorizations."""
+        parents: Dict[str, List[str]] = {}
+        if event_ids:
+            with self._lock:
+                rows = self._conn.execute("""
+                    SELECT child_id, parent_id FROM event_lineage
+                    WHERE child_id IN (SELECT value FROM json_each(?))
+                    ORDER BY child_id, parent_id
+                """, (json.dumps(list(event_ids)),))
+                for child, parent in rows:
+                    parents.setdefault(child, []).append(parent)
+        return parents
+
+    def descendants_by_root(self, event_ids: Sequence[str]) -> Dict[str, List[str]]:
+        """Separate each root's closure, retaining shared descendants once per root."""
+        children: Dict[str, List[str]] = {}
+        if event_ids:
+            with self._lock:
+                # A single JSON parameter also works on SQLite builds with low
+                # variable limits. UNION de-duplicates diamonds and breaks cycles.
+                rows = self._conn.execute("""
+                    WITH RECURSIVE closure(root, id) AS (
+                        SELECT parent_id, child_id FROM event_lineage
+                        WHERE parent_id IN (SELECT value FROM json_each(?))
+                        UNION
+                        SELECT root, child_id FROM event_lineage
+                        JOIN closure ON parent_id = closure.id
+                    )
+                    SELECT root, id FROM closure WHERE id != root ORDER BY root, id
+                """, (json.dumps(list(event_ids)),))
+                for root, child in rows:
+                    children.setdefault(root, []).append(child)
+        return children
 
     def descendants(self, event_ids: Sequence[str]) -> List[str]:
         """Return registered descendants, excluding the supplied roots."""
@@ -240,11 +283,32 @@ class ImmutableColdLedger:
             )
             return {eid: EffectiveScopePolicy(**json.loads(raw)) for eid, raw in rows}
 
+    def recall_index(self, *, session_prefix: str, domain: str) -> Dict[str, EventHeader]:
+        """Build a request-local index. Only a subsequent selected read decodes text."""
+        with self._lock:
+            rows = self._conn.execute("""
+                SELECT e.event_id, e.entity_id, e.modality, e.valid_from_ms, e.valid_until_ms,
+                       e.created_at_ms, e.impact_tags, p.policy
+                FROM events e JOIN event_policies p USING(event_id)
+                WHERE e.shredded=0 AND e.domain=?
+                  AND substr(e.session_id, 1, length(?))=?
+                ORDER BY e.lamport_ts, e.rowid
+            """, (domain, session_prefix, session_prefix))
+            return {
+                key: EventHeader(
+                    key, ScopeHeader(entity, Modality(mode), domain, start, end),
+                    created, json.loads(tags), EffectiveScopePolicy(**json.loads(raw)),
+                )
+                for key, entity, mode, start, end, created, tags, raw in rows
+            }
+
     def replay_entries(self):
         """Yield only confirmed entries written with replay metadata."""
         with self._lock:
             rows = self._conn.execute("""
-                SELECT e.*, p.projection FROM events e JOIN event_policies p USING(event_id)
+                SELECT e.*, k.key_material, p.projection FROM events e
+                JOIN event_policies p USING(event_id)
+                LEFT JOIN key_vault k ON k.key_id=e.encryption_key_id
                 WHERE e.shredded=0 AND e.status=? AND p.projection!='{}'
                 ORDER BY e.rowid
             """, (EpistemicStatus.CONFIRMED.value,)).fetchall()
@@ -358,8 +422,11 @@ class ImmutableColdLedger:
         tags = list(impact_tags or [])
         with self._lock, self._conn:
             self._conn.execute("BEGIN IMMEDIATE")
-            self._lamport_ts += 1
-            lamport = self._lamport_ts
+            # Writers on different connections share this clock. Read the indexed
+            # maximum *after* taking the SQLite write lock; include tombstones.
+            lamport = self._conn.execute(
+                "SELECT COALESCE(MAX(lamport_ts), 0) + 1 FROM events"
+            ).fetchone()[0]
             event_id = new_id("evt")
             created_at = int(time.time() * 1000)
 
@@ -445,9 +512,9 @@ class ImmutableColdLedger:
             mac,
             shredded,
             created_at_ms,
+            key_material,
         ) = row
 
-        key_material = self._vault.get_key(key_id)
         if shredded or key_material is None:
             content = "<CRYPTO-SHREDDED>"
             is_shredded = True
@@ -483,20 +550,37 @@ class ImmutableColdLedger:
     def get(self, event_id: str) -> Optional[MemoryEvent]:
         with self._lock:
             row = self._conn.execute(
-                "SELECT * FROM events WHERE event_id = ?", (event_id,)
+                "SELECT e.*, k.key_material FROM events e "
+                "LEFT JOIN key_vault k ON k.key_id=e.encryption_key_id "
+                "WHERE e.event_id = ?", (event_id,)
             ).fetchone()
             return self._row_to_event(row) if row else None
 
-    def list_events(self, include_shredded: bool = False) -> List[MemoryEvent]:
+    def list_events(
+        self, include_shredded: bool = False, *,
+        session_prefix: str = "", event_ids: Optional[Sequence[str]] = None,
+    ) -> List[MemoryEvent]:
+        """Read only matching events and their keys from one SQLite snapshot."""
+        filters = []
+        params = []
+        if not include_shredded:
+            filters.append("e.shredded = 0")
+        if session_prefix:
+            # Literal and case sensitive, like str.startswith, unlike LIKE.
+            filters.append("substr(e.session_id, 1, length(?)) = ?")
+            params.extend([session_prefix, session_prefix])
+        if event_ids is not None:
+            if not event_ids:
+                return []
+            filters.append("e.event_id IN (SELECT value FROM json_each(?))")
+            params.append(json.dumps(list(event_ids)))
+        where = "WHERE " + " AND ".join(filters) if filters else ""
         with self._lock:
-            if include_shredded:
-                rows = self._conn.execute(
-                    "SELECT * FROM events ORDER BY lamport_ts ASC"
-                ).fetchall()
-            else:
-                rows = self._conn.execute(
-                    "SELECT * FROM events WHERE shredded = 0 ORDER BY lamport_ts ASC"
-                ).fetchall()
+            rows = self._conn.execute(
+                "SELECT e.*, k.key_material FROM events e "
+                "LEFT JOIN key_vault k ON k.key_id=e.encryption_key_id "
+                f"{where} ORDER BY e.lamport_ts, e.rowid", params,
+            )
             return [self._row_to_event(r) for r in rows]
 
     def crypto_shred(self, event_id: str) -> bool:

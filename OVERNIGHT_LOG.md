@@ -475,3 +475,9 @@ The managed reproduction ran on verified Qwen2.5-3B-Instruct Q4_K_M and llama.cp
 `python -B -m graduation.qa` 的 14 条标准命令均以 0 退出。记录见 `graduation/results/final_qa.json`。191 项 Python 测试在 59.93 秒内通过，Go 两个包普通测试和竞态检测通过，另三个命令包无测试，vet 无诊断。工作台两个宽度、网关四种受限组合及官网双语五种宽度通过。重跑存储及策略，核验 168 条工作流记录，选择题复用留存输出。视频 `promo/privacy_demo.mp4` 完整解码 1,200 帧，十段字幕均有音频信号。补入官网入口后再跑八项材料及评测包测试和五种宽度的双语浏览器检查，均通过。
 
 独立执行 `python -B -S -m graduation.reproduce --verify --strict` 确认返回 3，模型重启后的路由或预测差异仍然存在，纯规则及工作流未见差异。盲审成绩、真实用户效果与学校验收均未宣称完成。公开材料不含原始任务书、私人评语、签名或个人数据库。后续需要两位评审独立精标、第三方处理分歧、学校模板排版、导师审阅、查重及答辩。
+
+## 2026-12-14 · 工程复核 1：工作台读路径与多连接写序
+
+- 基线 f945a78：两个提前打开的 SQLite 连接依次提交 A、B、C，逻辑时钟为 1、2、1，卡片逆序错误为 B、C、A。现在持有写锁后读取索引最大值，保留撤回行的时钟；交错写入、并行写入与重启均有回归用例。已有历史时钟不重写，同值按 rowid 排序。
+- 先按策略选择本次查询需要的 ID，再批量读内容；卡片批量取来源与后代。无到期待清理项的临时库（1000 条来源、500 个授权）实测卡片查询 3003→5 条 SQL，公屏查询 2003→4。初测和复测的卡片中位耗时有显著波动，未以其中最快值作为稳定承诺。脚本：python -B -S -m scripts.bench_desk。
+- python -B -m pytest -p no:cacheprovider -q tests/test_desk_scale.py tests/test_cognivm.py tests/test_governed_memory.py tests/test_graduation.py：58 passed。工作台旧、新读取逻辑与同一版存储的配对走查：142 张卡片相符，192 个查询差异为 0。临时原始记录 build/polish/desk-{before,second,final,compare}.json。

@@ -30,6 +30,7 @@ PUBLIC = "public_screen"
 class Desk:
     def __init__(self, db=":memory:", model=None):
         self.vm = CogniVM(db_path=str(db))
+        self.storage = "temporary" if str(db) in ("", ":memory:") else "persistent"
         self.detector = AdaptiveDetector(model)
         self.model = model
         self.turns = []
@@ -71,8 +72,7 @@ class Desk:
         self.vm.purge_expired()
         return {
             e.event_id: e
-            for e in self.vm.ledger.list_events()
-            if e.session_id.startswith("desk-")
+            for e in self.vm.ledger.list_events(session_prefix="desk-")
         }
 
     @staticmethod
@@ -80,11 +80,12 @@ class Desk:
         return next((t[6:] for t in e.impact_tags if t.startswith("grade:")), "S3")
 
     def _grants(self, events):
+        views = [e for e in events.values() if "view" in e.impact_tags]
+        parents = self.vm.ledger.parents_by_child([e.event_id for e in views])
         grants = {}
-        for e in events.values():
-            if "view" in e.impact_tags:
-                for parent in self.vm.ledger.parents(e.event_id):
-                    grants[(parent, e.scope.domain)] = e
+        for e in views:
+            for parent in parents.get(e.event_id, ()):
+                grants[(parent, e.scope.domain)] = e
         return grants
 
     def cards(self):
@@ -93,11 +94,21 @@ class Desk:
         events = self._events()
         policies = self.vm.ledger.policies(list(events))
         grants = self._grants(events)
+        sources = [
+            key for key, e in events.items()
+            if "view" not in e.impact_tags and key in policies
+        ]
+        children = self.vm.ledger.descendants_by_root(sources)
         cards = []
-        for key, e in reversed(list(events.items())):
-            if "view" in e.impact_tags or key not in policies:
-                continue
-            hint = suggest(e.content, e.scope.domain)
+        for key in reversed(sources):
+            e = events[key]
+            grant = grants.get((key, e.scope.domain))
+            if grant:
+                # A rule change must not silently change what the owner approved.
+                hint = disclose(grant.content, PUBLIC, e.scope.domain, True)
+            else:
+                proposal = suggest(e.content, e.scope.domain)
+                hint = proposal.text if proposal else ""
             cards.append(
                 dict(
                     id=key,
@@ -108,11 +119,9 @@ class Desk:
                     public=PUBLIC in policies[key].allow_contexts,
                     proactive=policies[key].allow_proactive,
                     created=e.created_at_ms,
-                    hint=hint.text if hint else "",
-                    granted=(key, e.scope.domain) in grants,
-                    children=[
-                        x for x in self.vm.ledger.descendants([key]) if x in events
-                    ],
+                    hint=hint or "",
+                    granted=grant is not None,
+                    children=[x for x in children.get(key, ()) if x in events],
                     source=e.session_id[-8:],
                 )
             )
@@ -121,43 +130,43 @@ class Desk:
     def recall(self, query, domain, *, abstract=True, clock=None):
         # No raw entry, identifier, match score or metadata crosses the response boundary.
         now = int(time.time() * 1000) if clock is None else clock
-        events = self._events()
-        policies = self.vm.ledger.policies(list(events))
+        self.vm.purge_expired()
+        ledger = self.vm.ledger
+        events = ledger.recall_index(session_prefix="desk-", domain=domain)
         grants = self._grants(events) if self.context == PUBLIC and abstract else {}
+        context = ExposureContext(self.context)
+        selected = []
+        for key, source in events.items():
+            if "view" in source.impact_tags or source.policy.is_expired(now):
+                continue
+            if source.policy.allows_exposure(context, domain, now_ms=now):
+                selected.append((source, key))
+            elif (grant := grants.get((key, domain))) and not grant.policy.is_expired(now):
+                selected.append((source, grant.event_id))
+
+        # The final read skips records revoked since selection. A restricted
+        # source contributes only its timestamp to ranking an authorized view.
+        ids = list(dict.fromkeys(key for _, key in selected))
+        contents = {
+            event.event_id: event.content
+            for event in ledger.list_events(event_ids=ids)
+            if not event.shredded
+        }
         a = _features(query)
         candidates = []
-        for key, e in events.items():
-            if (
-                "view" in e.impact_tags
-                or key not in policies
-                or e.scope.domain != domain
-            ):
+        for source, key in selected:
+            if key not in contents:
                 continue
-            policy = policies[key]
-            if policy.is_expired(now):
-                continue
-            if policy.allows_exposure(
-                ExposureContext(self.context), domain, now_ms=now
-            ):
-                text = e.content
-            elif abstract and self.context == PUBLIC:
-                grant = grants.get((key, domain))
-                if (
-                    not grant
-                    or grant.event_id not in policies
-                    or policies[grant.event_id].is_expired(now)
-                ):
-                    continue
-                text = disclose(grant.content, self.context, domain, True)
-            else:
-                continue
+            text = contents[key]
+            if key != source.event_id:
+                text = disclose(text, self.context, domain, True)
             if not text:
                 continue
             b = _features(text)
             overlap = len(a & b) / math.sqrt(len(a) * len(b))
             if domain == "general" and not overlap:
                 continue
-            freshness = 2 ** (-max(0, now - e.created_at_ms) / (30 * 86400_000))
+            freshness = 2 ** (-max(0, now - source.created_at_ms) / (30 * 86400_000))
             candidates.append((overlap + 0.2 * freshness, text))
         return list(dict.fromkeys(v for _, v in sorted(candidates, reverse=True)))[:3]
 
@@ -246,6 +255,7 @@ class Desk:
                         cards=self.cards(),
                         context=self.context,
                         model=bool(self.model),
+                        storage=self.storage,
                     )
             selected = self.recall(text, domain)
             result["visible"] = selected
@@ -363,6 +373,7 @@ class Desk:
             raise ValueError("未知操作")
         return dict(
             result, cards=self.cards(), context=self.context, model=bool(self.model),
+            storage=self.storage,
             turn_count=len(self.turns) if self.context == PRIVATE else 0,
             turn_domain=self.domain if self.context == PRIVATE and self.turns else None,
         )
