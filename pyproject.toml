@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "cognivm"
 version = "0.1.0"
-description = "Cognitive Virtual Memory OS for LLMs — Paged Prefix KV Memory, Action-Constraint Recall, Soft-Taint Isolation, and Zero-Ripple Unlearning."
+description = "Local memory for personal assistants with consent, context-aware recall and revocation of registered derivatives."
 readme = "README.md"
 license = {text = "MIT"}
 requires-python = ">=3.10"
@@ -20,7 +20,7 @@ keywords = [
     "kv-cache",
     "cognitive-architecture",
     "unlearning",
-    "rag-alternative",
+    "privacy",
 ]
 classifiers = [
     "Development Status :: 4 - Beta",

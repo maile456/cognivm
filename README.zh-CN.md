@@ -1,72 +1,94 @@
-# CogniVM · 让智能体记住跨会话的纠正
+# CogniVM · 由你决定，助手何时能用记忆
 
-[English](README.md) · [选题与协议](MEMORY_INNOVATION.md) · [审稿复盘](REVIEW.md) · [论文大纲](PAPER_OUTLINE.md) · [原产品手册](PRODUCT_GUIDE.md)
+[English](README.md) · [双语官网](https://maile456.github.io/cognivm/) · [离线演示](docs/index.html) · [50 秒配音短片](promo/privacy_demo.mp4) · [答辩 PPT](presentation/privacy_defense.pptx)
 
-前两天都用 Black，今天决定这个项目改用 `ruff format`。明天再让助手格式化代码，它该收到哪条指令？如果撤回这次决定，旧习惯还能恢复吗？CogniVM 按作用域保存当前做法和它的证据来源。
+投屏点饮料时，你希望助手记得推荐少糖选项，又不想让同事看到病史。CogniVM 把这两件事分开处理。你可以在本机**保存私密原文，单独授权一条公屏建议，随时撤回建议并保留原文**。
 
-## 项目展示
+## 启动本机工作台
 
-- [项目官网](https://maile456.github.io/cognivm/) · [离线网页](docs/index.html)，含纠正、临时有效期和撤回的交互演示。
-- [浏览器动态演示](promo/interactive_demo.html)，可离线全屏播放完整工作流。
-- [48 秒宣传片，普通话配音与中英双语字幕](promo/promo.mp4) · [字幕](promo/subtitles.srt) · [独立音轨](promo/voiceover.wav) · [分镜脚本](promo/storyboard.md)
-- [答辩介绍 PPT](presentation/thesis_defense.pptx) · [演讲稿](presentation/SPEAKER_NOTES.md)
+使用 Python 3.10 或更高版本，默认无需 API 密钥、模型或第三方 Python 包。已有 `product-polish` 工作副本时，在仓库根目录执行最后一行即可。
 
-当实验表格更新后，可用以下命令重新生成本地展示产物：
-
-```powershell
-python promo/build_video.py
-python promo/build_audio.py
-python presentation/generate_ppt.py
-python presentation/check_layout.py
+```bash
+git clone --branch product-polish --single-branch https://github.com/maile456/cognivm.git
+cd cognivm
+python -m graduation.desk
 ```
 
-## 在本地体验
+打开[本机工作台](http://127.0.0.1:8766/)。默认数据库位于 `build/personal.sqlite3`。现场演示可用 `python -m graduation.desk --db ":memory:" --port 0` 启动空白临时库，再打开终端打印的地址。关闭进程后，临时库中的内容随之消失。
 
-在仓库根目录运行 `python -m examples.procedural_demo`。示例使用 Python 3.10 以上版本和模拟时钟，自动核对五次输出，离线即可运行。
+![本机工作台实拍，虚构的病史原文和已授权的少糖建议分开显示](docs/assets/desk.png)
 
-```text
-两次独立会话确认 Black  →  black
-明确换工具              →  ruff format
-本次临时要求详细输出     →  verbose
-到达过期时刻            →  []
-撤回换工具的决定        →  black
+### 试试同一条记忆在三个场景中的变化
+
+1. 在“私密单人”中点击**填入饮料示例**，再点**检测并预览**。此时可以看到分级，数据库里还没有新增记忆。
+2. 点击**确认保存**。核对建议“优先提供少糖或无糖选项”，再点**授权公屏摘要**。
+3. 切到**公共屏幕**，填入查询示例，点击**查询记忆**。应看到少糖建议。切到**主动提醒**再问一次，这条建议会消失。
+4. 回到私密模式，点击**撤销摘要**可保留原文。点击**级联删除**则会从活动记忆中移除原文及其已登记的派生项。
+
+工作台由用户手动选择展示场景，同一进程的多个标签页共享会话。建议用虚构样本演示，切到公屏模式后再共享窗口。只想快速体验时，也可以打开[双语交互示例](docs/index.html)，它使用预设数据。
+
+## 实测结果
+
+[工作流逐条记录](graduation/results/workflow.jsonl)覆盖饮食、出行和日程等六类模拟需求。我们分别检查原文是否出现、建议是否有用，以及删除是否覆盖派生项。
+
+| 检查项 | 对照条件 | 启用对应机制 |
+| --- | ---: | ---: |
+| 受限查询中出现私密原文标记 | 关闭门控 24/24 | 开启门控 **0/24** |
+| 公屏可见已授权建议 | 停用摘要 0/6 | 启用摘要 **6/6** |
+| 六道二选一题调换选项顺序后合计答对 | 隐藏建议 8/12 | 提供建议 **12/12** |
+| 链式与星形依赖中完整清除已登记派生项 | 只删来源行 0/12 | 级联删除 **12/12** |
+
+上述检查只覆盖指定标记和已登记的来源关系。旁观者仍可能从建议推断隐私。删除不覆盖备份、截图、模型参数和未登记副本。事件密钥与事件存放在同一个 SQLite 库，需通过本机文件权限保护数据库。
+
+### 为什么默认使用规则？
+
+在 [1,125 组合成留出对话](privacy_study/results/summary.json)上，滑窗规则五级宏 F1 为 **0.7492**，旧规则拼接全轮为 **0.6578**，移除滑窗后为 **0.4526**。滑窗规则仍把 225 组极高敏样本中的 25 组误判为公开。全量语料来自 250 个底层事实，每个事实有五种排列。[人工盲审样本](privacy_study/data/blind.csv)尚待独立评审。
+
+![四种规则的宏平均 F1 与滑窗规则混淆矩阵，行是预设等级，列是预测等级](assets/privacy_results.png)
+
+[本机 3B 模型对照](graduation/results/model.json)让各方法判断同样的 135 组对话，其中 27 组为极高敏。按需调用 Qwen2.5-3B-Instruct Q4_K_M 后，这批样本中极高敏漏判减少，但总体分级质量下降，延迟也显著增加。因此工作台默认启用规则，模型复核可选。
+
+| 方法 | 正确分级 | 宏 F1 | 极高敏漏判 | 分级耗时 P95 |
+| --- | ---: | ---: | ---: | ---: |
+| 滑窗规则 | 99/135 | 0.7447 | 3 | 0.558 毫秒 |
+| 规则与本机模型级联 | 72/135 | 0.5110 | 0 | 90.429 毫秒 |
+| 模型零样本判断 | 36/135 | 0.1791 | 2 | 100.446 毫秒 |
+
+**重启模型进程会有差异。** [单独运行的新进程](graduation/results/cold/model.json)与[另一服务同时在线时的新进程](graduation/results/cold/parallel/model.json)逐条预测和调用路径一致。两者相对原服务，级联方法有 14/135 条预测或调用路径发生变化，正确数为 71/135。纯规则结果保持一致。三批都做过预热，表中为原服务的分级耗时，不含首次启动时间。两个新进程独占运行与并行运行时的级联中位耗时分别为 33.209 和 716.615 毫秒。复跑前建议关闭其他模型服务。
+
+还有两个容易忽略的限制。[纠偏实验](privacy_study/results/feedback.jsonl)每个主题纠正三次后，近似措辞达到 10/10，换一种说法仍为 0/10。在 8,000 条中文个人信息样本及其遮盖对照上，中文扩展版 Presidio 的二分类 F1 为 0.9843，高于本项目的 0.9136。数据许可、对照方法和单独的按域检索实验见[评测包说明](privacy_study/README.zh-CN.md)。
+
+## 复核与重跑
+
+下列命令离线重算留存日志中的统计结果、比较不同批次的预测，并检查答辩文稿和视频。最后一条需要 FFmpeg 与 ffprobe。
+
+```bash
+python -B -S -m privacy_study.run --verify
+python -B -S -m graduation.reproduce --verify
+python -B -S -m graduation.check_media
 ```
 
-```python
-from cognivm import CogniVM
+第二条会报告上文提到的 `DRIFT`。加上 `--strict` 后，存在差异时会返回退出码 3。若要在 Windows x64 上重新加载模型推理，运行 `python -m graduation.reproduce --run`。[复现手册](graduation/REPRODUCE.md)说明模型下载、校验、复用本地服务和输出目录。[评测包](privacy_study/README.zh-CN.md)列出了公开数据的重跑步骤。
 
-vm = CogniVM()
-for day in ("Monday", "Tuesday"):
-    vm.record_procedure("formatter", "black", session_id=day)
-vm.record_procedure("formatter", "ruff format", session_id="Wednesday", correction=True)
-print(vm.recall("Which formatter should I use?").render_system_prefix())
-```
+## 论文与答辩材料
 
-[程序记忆寄存器](cognivm/correction_memory.py)按实体、槽位、模态和领域区分作用域。普通观察按不同会话计票，明确纠正即时生效。召回检查有效期和查询词匹配。状态更新无需调用模型。调用方负责传入作用域和稳定的会话标识。自由表达的改口、反讽和隐含例外仍可能漏掉。
+| 资料 | 入口 |
+| --- | --- |
+| 毕业论文 | [在线阅读版](graduation/THESIS.md) · [Word 可编辑初稿](graduation/thesis_draft.docx) |
+| 软件工程 | [工程设计](graduation/ENGINEERING.md) · [测试报告](graduation/TEST_REPORT.md) · [任务验收表](graduation/ACCEPTANCE.md) |
+| 产品演示 | [1080p 配音短片](promo/privacy_demo.mp4) · [外挂字幕](promo/privacy_demo.srt) · [录制与生成脚本](promo/build_privacy_video.py) |
+| 答辩 | [演示文稿](presentation/privacy_defense.pptx) · [逐页讲稿](presentation/PRIVACY_NOTES.md) · [答辩问答与现场预案](graduation/DEFENSE_QA.md) |
 
-当 `CogniVM(db_path=...)` 使用文件型数据库时，程序事件与冷账本共用同一个 SQLite 数据库，保存在 `procedural_events` 表中。磁盘数据库启用 WAL、`synchronous=FULL` 和 busy timeout。重启只重放已提交行，多实例并发由 SQLite 锁处理，遗忘会把对应来源标记为 revoked。现有账本追加路径仍会先提交加密事件，再提交程序投影，因此不宣称单次 `ingest()` 的跨表原子性。
+## 编程习惯记忆与早期实验
 
-## 实验与复现
+运行 `python -m examples.procedural_demo`，可以复现从 Black 改用 `ruff format`、临时指令到期、撤销改口的过程。[程序记忆寄存器](cognivm/correction_memory.py)通过明确的作用域与会话 ID 管理开发习惯，持久化事件写入 SQLite。工作台的隐私分级纠偏另行管理，仅保留在当前会话内。
 
-公开检索表见 [`practical/study/PUBLIC.md`](practical/study/PUBLIC.md)，结构化工作流、消融与开销表见 [`practical/study/TRIALS.md`](practical/study/TRIALS.md)，有限范围的撤回一致性检查见 [`practical/study/oracle.json`](practical/study/oracle.json)。在仓库根目录运行第一条命令可离线验收，第二条在 `build/` 下独立重跑。
-
-六类红队攻击与已知边界见 [`practical/study/PROBES.md`](practical/study/PROBES.md)。
-
-```powershell
-python -S reproduce.py --memory-verify
-python reproduce.py --memory
-```
-
-独立重跑会在 `build/` 创建新目录，不覆盖仓库中已落盘的记录。
-
-[LongMemEval-S 先导实验](research/records/public-eval-held.json)中，**证据找齐率没有超过 StemBM25**。两者在 379 题中找齐了完全相同的 319 题。先导实验将显式改口都映射到同一个槽位，难以代表结构化的开发流程。该指标也没有测量模型最终是否答对、是否照做。
-
-[结构化工作流重放](practical/study/TRIALS.md)中，Register 严格一致 `39/48`、污染 `3/48`，LastWrite 分别为 `35/48` 和 `10/48`。[失败分层诊断](practical/study/FAILURE_ANALYSIS.md)解释了公开语料为何无法证明类型化纠正或撤回收益。这些是固定模拟和可见词面代理，不是用户研究。
+[结构化模拟](practical/study/TRIALS.md)中，寄存器在 48 个检查点里有 39 个严格匹配，LastWrite 为 35 个。[LongMemEval-S 先导实验](research/records/public-eval-held.json)中，寄存器与 StemBM25 在前五个检索结果中找齐了 379 题中相同的 319 题所需的全部会话证据。该指标只衡量证据检索。可查看[公开集结果](practical/study/PUBLIC.md)、[失败分层分析](practical/study/FAILURE_ANALYSIS.md)和[早期交互页面](docs/procedures.html)。运行 `python -S reproduce.py --memory-verify` 可离线核验早期研究。
 
 <details>
 <summary>历史研究中的 LongMemEval-S 标签核查</summary>
 
-[历史会话检索研究](memeval/ARTIFACT.md)核对了金标会话 ID 与更窄的发言标记口径。先导实验使用会话 ID。完整历史按定义包含全部会话。
+[会话检索研究](memeval/ARTIFACT.md)核对了金标会话 ID 与更窄的发言标记口径。完整历史按定义包含全部会话。
 
 <!-- table:Labels -->
 | Scope | n | Same labels | Nonempty different | Empty tags | Full hits |

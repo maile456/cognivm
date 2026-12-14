@@ -467,3 +467,11 @@ The managed reproduction ran on verified Qwen2.5-3B-Instruct Q4_K_M and llama.cp
 ## 2026-12-14 · 独立盲审样本的预测冻结
 
 原模型批次和空白盲审表各含 135 组，按 ID 仅重合 13 组。使用 `python -B -S -X utf8 -m graduation.blind_trial --run --out graduation/results/blind` 让本机 3B 服务按盲审样本重新预测。五种方法共记录 675 个预测，零样本、级联、去 L0、末轮、规则分别调用模型 135、77、109、42、0 次，不计预热。文件只保存编号、预测、耗时和路由。`python -B -S -m graduation.blind_trial --verify` 已核对 135 个编号及校验值。盲审测试和原有参考批次复核共 5 项通过，耗时 1.02 秒。独立评审及存在分歧时的裁决留待真人完成。忽略根目录的裁决表与共识文件，评语不进公开版本。
+
+## 2026-12-14 · 论文、开箱资料与整体验收
+
+按正式任务书八项整理 `graduation/ACCEPTANCE.md`，工程文档与 `graduation/TEST_REPORT.md` 互相链接。中英文首页给出明确分支的克隆命令，官网增加验收、实验与测试入口。公开 Word 初稿、源文与生成脚本在 `graduation/thesis_draft.docx`、`graduation/THESIS.md`、`graduation/build_thesis.py`。Word 16.0 实际导出并逐页检查。收紧附录后恢复到 18 页，9 张原生表、2 张嵌图、12 个原生脚注。论文表格与原始记录、脚注链接、图像及 16 页 PPT 讲稿通过交叉核对。`build/graduation/blind_review.zip` 为独立离线评审包，Chrome 离线导入、导出、重新载入的 135 行保持一致，等级和理由全空。
+
+`python -B -m graduation.qa` 的 14 条标准命令均以 0 退出。记录见 `graduation/results/final_qa.json`。191 项 Python 测试在 59.93 秒内通过，Go 两个包普通测试和竞态检测通过，另三个命令包无测试，vet 无诊断。工作台两个宽度、网关四种受限组合及官网双语五种宽度通过。重跑存储及策略，核验 168 条工作流记录，选择题复用留存输出。视频 `promo/privacy_demo.mp4` 完整解码 1,200 帧，十段字幕均有音频信号。补入官网入口后再跑八项材料及评测包测试和五种宽度的双语浏览器检查，均通过。
+
+独立执行 `python -B -S -m graduation.reproduce --verify --strict` 确认返回 3，模型重启后的路由或预测差异仍然存在，纯规则及工作流未见差异。盲审成绩、真实用户效果与学校验收均未宣称完成。公开材料不含原始任务书、私人评语、签名或个人数据库。后续需要两位评审独立精标、第三方处理分歧、学校模板排版、导师审阅、查重及答辩。

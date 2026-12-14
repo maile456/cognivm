@@ -1,72 +1,96 @@
-# CogniVM · Remembering corrections across sessions
+# CogniVM · Control when your assistant can use a memory
 
-[中文](README.zh-CN.md) · [Protocol](MEMORY_INNOVATION.md) · [Review](REVIEW.md) · [Manuscript](PAPER_OUTLINE.md) · [Product guide](PRODUCT_GUIDE.md)
+[中文](README.zh-CN.md) · [Bilingual website](https://maile456.github.io/cognivm/) · [Offline demo](docs/index.html) · [50-second film](promo/privacy_demo.mp4) · [Defense slides](presentation/privacy_defense.pptx)
 
-A developer has used Black twice. They switch to `ruff format` for this project. Which formatter should an agent put in its next prompt? What if the developer withdraws that decision? CogniVM keeps a register of current procedures with a source history for each decision.
+You want your assistant to suggest a low-sugar drink while you share your screen. Your diagnosis should stay private. CogniVM lets you **save the original, approve a specific suggestion for a shared screen, and withdraw that suggestion independently**. The workspace runs on your computer.
 
-## Project showcase
+## Run the local workspace
 
-- [Official website](https://maile456.github.io/cognivm/) · [Offline page](docs/index.html) with the interactive correction, expiry and withdrawal walkthrough.
-- [Animated browser demo](promo/interactive_demo.html) for a full-screen, no-network product walkthrough.
-- [48-second video with Mandarin narration and bilingual captions](promo/promo.mp4) · [Subtitles](promo/subtitles.srt) · [Voice track](promo/voiceover.wav) · [Storyboard](promo/storyboard.md)
-- [Defense presentation](presentation/thesis_defense.pptx) · [Speaker notes](presentation/SPEAKER_NOTES.md)
+From the repository root on `product-polish`, use Python 3.10 or later. The default workspace needs no API key, model download or third-party Python package.
 
-Regenerate the local media artifacts when the evidence tables change:
-
-```powershell
-python promo/build_video.py
-python promo/build_audio.py
-python presentation/generate_ppt.py
-python presentation/check_layout.py
+```bash
+git clone --branch product-polish --single-branch https://github.com/maile456/cognivm.git
+cd cognivm
+python -m graduation.desk
 ```
 
-## Try it locally
+Open [the local workspace](http://127.0.0.1:8766/). For a demonstration with an empty, temporary database, run `python -m graduation.desk --db ":memory:" --port 0` and open the address printed by the command. The default database is `build/personal.sqlite3`.
 
-From the checkout root with Python 3.10 or newer, run `python -m examples.procedural_demo`. The example checks five outputs with a simulated clock. It needs no API key, model or network access.
+![The local workspace showing a fictional private record and a separate low-sugar suggestion](docs/assets/desk.png)
 
-```text
-Two sessions confirm Black  →  black
-Explicit correction         →  ruff format
-Temporary output setting    →  verbose
-At its expiry               →  []
-Withdraw formatter switch   →  black
+### Try a change of audience
+
+The workspace uses Chinese controls. The [bilingual website](docs/index.html) offers the same example as a scripted walkthrough.
+
+1. In private mode, click **填入饮料示例** to load the fictional example, then **检测并预览** to check its grade. The record is still unsaved.
+2. Click **确认保存**. Review the proposed suggestion and choose **授权公屏摘要** to allow it for food recommendations on a shared screen.
+3. Switch to **公共屏幕**. Load the sample question and click **查询记忆**. The answer offers low-sugar options. Switch to **主动提醒** and repeat the query. The suggestion disappears.
+4. Return to private mode. **撤销摘要** withdraws the suggestion while retaining the source. **级联删除** removes the source and its registered descendants from active memory.
+
+Use fictional data for demonstrations. Switch modes before sharing a window. The workspace relies on your choice of audience and all tabs share one local session.
+
+## What the checks found
+
+The [workflow log](graduation/results/workflow.jsonl) covers six scripted needs, including food, travel and scheduling. Exposure, choice accuracy and deletion are measured separately.
+
+| Check | Comparison | With the relevant control |
+| --- | ---: | ---: |
+| Private source marker visible in restricted queries | 24/24 without the gate | **0/24** with the gate |
+| Approved hints shown on a shared screen | 0/6 with hints disabled | **6/6** with hints enabled |
+| Correct model choices on the same six tasks, reversing option order | 8/12 with hints disabled | **12/12** with hints enabled |
+| All registered descendants removed in chain and star tests | 0/12 deleting only the source row | **12/12** with cascade deletion |
+
+These checks cover specific markers and registered source links. A viewer might infer private information from a suggestion. Deletion does not reach backups, screenshots, model parameters or untracked copies. Event keys live in the same SQLite database as the events. Protect the database with local file permissions.
+
+### When does a local model help?
+
+On [1,125 held-out synthetic dialogues](privacy_study/results/summary.json), the five-class macro F1 was **0.7492** for window rules, **0.6578** for legacy rules on all turns, and **0.4526** with the window disabled. The window rules still graded 25 of 225 critical cases as public. The full set contains 250 underlying facts in five arrangements each. Human review of the [blind sample](privacy_study/data/blind.csv) is pending.
+
+![Macro F1 across four rule settings and the window classifier’s confusion matrix. Rows are assigned grades and columns are predictions.](assets/privacy_results.png)
+
+The [3B trial](graduation/results/model.json) scored the same 135 dialogues across methods, including 27 critical cases. The model was Qwen2.5-3B-Instruct Q4_K_M. The workspace defaults to rules because the cascade missed fewer critical cases here but cost more time and reduced overall grading quality.
+
+| Method | Correct | Macro F1 | Critical cases missed | Grading p95 |
+| --- | ---: | ---: | ---: | ---: |
+| Window rules | 99/135 | 0.7447 | 3 | 0.558 ms |
+| Rules with optional model review | 72/135 | 0.5110 | 0 | 90.429 ms |
+| Zero-shot model | 36/135 | 0.1791 | 2 | 100.446 ms |
+
+**Fresh-process variation.** The [standalone run](graduation/results/cold/model.json) and [concurrent-server run](graduation/results/cold/parallel/model.json) agreed on every prediction and routing flag. Compared with the original server, the cascade differed on 14 of 135 examples and scored 71/135. Rule outputs stayed identical. All runs included warm-up. The timing column measures grading in the original run and excludes server startup. Median cascade latency was 33.209 ms with one server and 716.615 ms with two. Close other model servers before benchmarking.
+
+Two further limits matter. The [correction test](privacy_study/results/feedback.jsonl) reached 10/10 for close wording and 0/10 for more distant paraphrases after three corrections per topic. On 8,000 Chinese PII examples paired with masked controls, localized Presidio scored higher binary F1 than the project detector, 0.9843 versus 0.9136. See the [evaluation protocol](privacy_study/README.md) for source licenses, baselines and the separate retrieval experiment.
+
+## Verify the evidence
+
+These offline commands recompute the reported tables and compare recorded predictions. The last command also checks the slides and decodes the film using FFmpeg and ffprobe.
+
+```bash
+python -B -S -m privacy_study.run --verify
+python -B -S -m graduation.reproduce --verify
+python -B -S -m graduation.check_media
 ```
 
-```python
-from cognivm import CogniVM
+The second command reports the known `DRIFT` above. Add `--strict` to return exit code 3 for that difference. For fresh model inference on Windows x64, run `python -m graduation.reproduce --run`. The [reproduction guide](graduation/REPRODUCE.md) covers downloads, checksums, existing servers and separate run directories. The [evaluation kit](privacy_study/README.md) explains how to rerun the public datasets.
 
-vm = CogniVM()
-for day in ("Monday", "Tuesday"):
-    vm.record_procedure("formatter", "black", session_id=day)
-vm.record_procedure("formatter", "ruff format", session_id="Wednesday", correction=True)
-print(vm.recall("Which formatter should I use?").render_system_prefix())
-```
+## Project and defense materials
 
-The [register](cognivm/correction_memory.py) groups events by entity, slot, modality and domain. Support counts distinct sessions. A correction can replace the current choice immediately. Recall filters by validity and lexical overlap. The state transition uses no model calls. The caller supplies the scope and a stable session ID. Free-form corrections, sarcasm and implicit exceptions may be missed.
+| Topic | Files |
+| --- | --- |
+| Thesis in Chinese | [Read online](graduation/THESIS.md) · [Editable Word draft](graduation/thesis_draft.docx) |
+| System | [Engineering report](graduation/ENGINEERING.md) · [Test report](graduation/TEST_REPORT.md) · [Acceptance checklist](graduation/ACCEPTANCE.md) |
+| Demonstration | [Narrated 1080p film](promo/privacy_demo.mp4) · [Subtitles](promo/privacy_demo.srt) · [Recording and build script](promo/build_privacy_video.py) |
+| Defense | [Slides](presentation/privacy_defense.pptx) · [Speaker notes](presentation/PRIVACY_NOTES.md) · [Q&A and live demo](graduation/DEFENSE_QA.md) |
 
-For a file-backed `CogniVM(db_path=...)`, procedural events live in the same SQLite database as the cold ledger, in the `procedural_events` table. Disk databases enable WAL, `synchronous=FULL`, and a busy timeout. Startup replays committed rows, concurrent instances are covered by SQLite locking, and unlearning marks matching sources revoked. The existing ledger append path still commits its encrypted event before the procedure projection, so cross-table atomicity for a single `ingest()` call is not claimed.
+## Developer memory and earlier experiments
 
-## Evidence and reproduction
+`python -m examples.procedural_demo` replays a switch from Black to `ruff format`, a temporary instruction, expiry and withdrawal. The [procedure register](cognivm/correction_memory.py) uses explicit scopes and session IDs. It stores durable events in SQLite. The workspace's privacy corrections are separate and last only for the current session.
 
-The public retrieval tables are in [`practical/study/PUBLIC.md`](practical/study/PUBLIC.md), the structured workflow tables and ablations are in [`practical/study/TRIALS.md`](practical/study/TRIALS.md), and the bounded survivor check is [`practical/study/oracle.json`](practical/study/oracle.json). From the repository root, use the first command for offline verification and the second to create an independent run under `build/`.
-
-The six red-team probes and their limits are recorded in [`practical/study/PROBES.md`](practical/study/PROBES.md).
-
-```powershell
-python -S reproduce.py --memory-verify
-python reproduce.py --memory
-```
-
-The fresh run writes a new directory containing public-study traces and a structured replay. It never overwrites checked-in records.
-
-The [LongMemEval-S pilot](research/records/public-eval-held.json) found **no gain in evidence coverage over StemBM25**. Both found every annotated session in the first five on exactly the same 319 of 379 questions. The projection maps explicit correction cues to one shared slot. This is a weak approximation of a typed developer workflow. Retrieval leaves answer generation and adherence unmeasured.
-
-The [structured workflow replay](practical/study/TRIALS.md) reports Register `39/48` exact with `3/48` contaminated, versus LastWrite `35/48` and `10/48`. The [failure-strata diagnostic](practical/study/FAILURE_ANALYSIS.md) shows why the public corpora do not establish typed correction or revocation gains. These are fixed simulations and selector-visible proxies, not user research.
+The [structured simulation](practical/study/TRIALS.md) found exact matches at 39/48 checkpoints for the register and 35/48 for LastWrite. In the [LongMemEval-S pilot](research/records/public-eval-held.json), the register and StemBM25 recovered all annotated sessions in the top five for the same 319 of 379 questions. This measures evidence retrieval. See [public results](practical/study/PUBLIC.md), [failure analysis](practical/study/FAILURE_ANALYSIS.md) and the [earlier interactive page](docs/procedures.html). Run `python -S reproduce.py --memory-verify` to verify this earlier study offline.
 
 <details>
-<summary>Historical check of LongMemEval-S label definitions</summary>
+<summary>Historical LongMemEval-S label audit</summary>
 
-The previous [session-retrieval study](memeval/ARTIFACT.md) compared session IDs against a narrower turn-tag rule. The current pilot scores session IDs. Full retains all sessions by construction.
+The [session-retrieval study](memeval/ARTIFACT.md) compared annotated session IDs with a narrower turn-tag definition. Full context retains every session by construction.
 
 <!-- table:Labels -->
 | Scope | n | Same labels | Nonempty different | Empty tags | Full hits |

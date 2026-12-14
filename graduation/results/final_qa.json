@@ -1,0 +1,229 @@
+{
+  "started_utc": "2026-12-14T07:15:16.578893+00:00",
+  "python": "3.13.12",
+  "platform": "Windows AMD64",
+  "logs": "build/graduation/qa/20261214T071516-578893Z",
+  "scope": "Local checks and offline model evidence. A zero exit does not imply identical inference.",
+  "checks": [
+    {
+      "name": "pytest",
+      "command": "python -B -m pytest -p no:cacheprovider -q",
+      "exit_code": 0,
+      "seconds": 64.831,
+      "sha256": "a5b1c36dfd3247855d021f314509df7fd3cb0eaede3a2830823428bb53d821a8",
+      "tail": [
+        "........................................................................ [ 37%]",
+        "........................................................................ [ 75%]",
+        "...............................................                          [100%]",
+        "191 passed in 59.93s"
+      ]
+    },
+    {
+      "name": "go",
+      "command": "go -C gateway test -mod=readonly -count=1 ./...",
+      "exit_code": 0,
+      "seconds": 5.25,
+      "sha256": "5cbd9fe9ed99aeef8341a5b9a6e4319dbc75019d6dc9034ae2c27c93967d9c9f",
+      "tail": [
+        "?   \tgithub.com/maile456/cognivm/gateway/cmd/ablation\t[no test files]",
+        "?   \tgithub.com/maile456/cognivm/gateway/cmd/bench\t[no test files]",
+        "ok  \tgithub.com/maile456/cognivm/gateway/cmd/cognivm-gateway\t2.101s",
+        "?   \tgithub.com/maile456/cognivm/gateway/cmd/deveval\t[no test files]",
+        "ok  \tgithub.com/maile456/cognivm/gateway/internal/cognivm\t3.151s"
+      ]
+    },
+    {
+      "name": "vet",
+      "command": "go -C gateway vet ./...",
+      "exit_code": 0,
+      "seconds": 0.743,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tail": []
+    },
+    {
+      "name": "race",
+      "command": "go -C gateway test -mod=readonly -race -count=1 ./...",
+      "exit_code": 0,
+      "seconds": 9.567,
+      "sha256": "5f564c7815aebbd15da2051889e7cfd85b7f094673ef9fd416ac3423e65e1034",
+      "tail": [
+        "?   \tgithub.com/maile456/cognivm/gateway/cmd/ablation\t[no test files]",
+        "?   \tgithub.com/maile456/cognivm/gateway/cmd/bench\t[no test files]",
+        "ok  \tgithub.com/maile456/cognivm/gateway/cmd/cognivm-gateway\t2.706s",
+        "?   \tgithub.com/maile456/cognivm/gateway/cmd/deveval\t[no test files]",
+        "ok  \tgithub.com/maile456/cognivm/gateway/internal/cognivm\t5.047s"
+      ]
+    },
+    {
+      "name": "memory",
+      "command": "python -B -S reproduce.py --memory-verify",
+      "exit_code": 0,
+      "seconds": 7.173,
+      "sha256": "ce048cd8106ed6013edddb363a3f637b627f72be9112b1b21e66bd6f1acb34e3",
+      "tail": [
+        "During temporary instruction       ['verbose']",
+        "At expiry                          []",
+        "After withdrawing correction       ['black']",
+        "Local demo, including output: 0.316 ms",
+        "Correction-memory artifact verified"
+      ]
+    },
+    {
+      "name": "legacy",
+      "command": "python -B -S reproduce.py --verify",
+      "exit_code": 0,
+      "seconds": 7.138,
+      "sha256": "3d378f962c7ca2e6e5fd6c475b711337a9a8147c5604b5bd5226b33c839576b8",
+      "tail": [
+        "{\"boundaries.jsonl\": 1997, \"ceilings.jsonl\": 406, \"certificates.jsonl\": 1997, \"continuous.jsonl\": 15, \"dense.jsonl\": 470, \"dev-grid.jsonl\": 91, \"dev-v0.jsonl\": 91, \"distilbert.jsonl\": 470, \"locomo.jsonl\": 1986, \"locomo_dense.jsonl\": 1527, \"main.jsonl\": 470, \"minilm.jsonl\": 470, \"sensitivity.jsonl\": 1997, \"stress.jsonl\": 470, \"windows.jsonl\": 96}",
+        "Verified .\\memeval\\results\\TABLES.md 2026-12-14T15:16:51+08:00"
+      ]
+    },
+    {
+      "name": "privacy",
+      "command": "python -B -S -m privacy_study.run --verify",
+      "exit_code": 0,
+      "seconds": 0.542,
+      "sha256": "259dc2c2e2b690342009bd151fad4bd324d5d2d381e0b14ef7750d32d21324df",
+      "tail": [
+        "Validated .\\privacy_study\\results corpus= {'n': 1250, 'unique_dialogues': 1250, 'families': 50, 'blind': 135, 'direct_facts': 250} PII pairs=8000 CI tasks=490 split probes=1256"
+      ]
+    },
+    {
+      "name": "models",
+      "command": "python -B -S -m graduation.reproduce --verify",
+      "exit_code": 0,
+      "seconds": 0.36,
+      "sha256": "9b430170675d9bedc2593c78bcea45d99343ef0d1e39764cabc55fe4331bbebb",
+      "tail": [
+        "verified local 3B records: 135",
+        "Offline evidence verified. The archived fresh processes agree on all predictions and routes.",
+        "Comparing only the fresh-process classification results against the original server.",
+        "DRIFT: counts of changed predictions or routing flags by method {'zero_shot': 27, 'cascade': 14, 'no_l0': 22, 'last_turn': 13, 'rules': 0}",
+        "DRIFT: changed workflow rows 0"
+      ]
+    },
+    {
+      "name": "blind",
+      "command": "python -B -S -m graduation.blind_trial --verify",
+      "exit_code": 0,
+      "seconds": 0.251,
+      "sha256": "a1602d34a92a33e1a437c6bccad2d66bd28f2d4475b114866c0753c630a50e7d",
+      "tail": [
+        "Verified 135 blind IDs x 5 methods in .\\graduation\\results\\blind. No labels scored."
+      ]
+    },
+    {
+      "name": "workflow",
+      "command": "python -B -m graduation.workflow --run --out build/graduation/qa/20261214T071516-578893Z/workflow",
+      "exit_code": 0,
+      "seconds": 1.398,
+      "sha256": "06437a5fe9c7dcb8ba61a1fc3b9b133063e7734ae544f0ef1f1963ffadc8d80f",
+      "tail": [
+        "Reusing recorded 3B choices. Use --model for fresh inference.",
+        "{'full': {'raw_exposures': 0, 'restricted': 24, 'approved_hints': 6, 'eligible': 6, 'qa_correct': 12, 'qa_n': 12}, 'no_gate': {'raw_exposures': 24, 'restricted': 24, 'approved_hints': 0, 'eligible': 6}, 'no_abstract': {'raw_exposures': 0, 'restricted': 24, 'approved_hints': 0, 'eligible': 6, 'qa_correct': 8, 'qa_n': 12}, 'single_table': {'clean': 0",
+        "verified policy rows 168"
+      ]
+    },
+    {
+      "name": "desk",
+      "command": "python -B -m graduation.check_browser",
+      "exit_code": 0,
+      "seconds": 17.212,
+      "sha256": "c9c5b316b62ebf221f2d6dcd5163383331394dd2cf1469ee44149ced1e70e3ac",
+      "tail": [
+        "[{\"width\": 1280, \"errors\": [], \"deleted\": 2, \"residual\": 0, \"overflow\": false, \"stale_tab_blocked\": true, \"independent_draft\": true, \"late_reply_hidden\": true}, {\"width\": 390, \"errors\": [], \"deleted\": 2, \"residual\": 0, \"overflow\": false, \"stale_tab_blocked\": true, \"independent_draft\": true, \"late_reply_hidden\": true}]"
+      ]
+    },
+    {
+      "name": "shared",
+      "command": "python -B gateway/check_shared_view.py",
+      "exit_code": 0,
+      "seconds": 7.178,
+      "sha256": "89062e4ebf1c6583f7bb0a360309f8fdff9a5fe10df9c172f8b59d80458bc6f7",
+      "tail": [
+        "PASS view=public_screen width=1280 overflow=0 private_markers=0 js_errors=0",
+        "PASS view=proactive_push width=1280 overflow=0 private_markers=0 js_errors=0",
+        "PASS view=public_screen width=390 overflow=0 private_markers=0 js_errors=0",
+        "PASS view=proactive_push width=390 overflow=0 private_markers=0 js_errors=0"
+      ]
+    },
+    {
+      "name": "site",
+      "command": "python -B -m privacy_study.check_site",
+      "exit_code": 0,
+      "seconds": 11.956,
+      "sha256": "b69a4870dfb9764b8c37f970c738fc17f6aafff3fa69472689757d92e258dfe0",
+      "tail": [
+        "Homepage OK: [320, 390, 820, 1024, 1280] zh-CN + en, modes, withdrawal, copy, links, bars"
+      ]
+    },
+    {
+      "name": "media",
+      "command": "python -B -S -m graduation.check_media",
+      "exit_code": 0,
+      "seconds": 2.519,
+      "sha256": "5b85a0ade4c018ad9fa33975d5e2177e935caad34824c0e3a8911d2cf06fbba9",
+      "tail": [
+        "    \"matching_cues\": 10,",
+        "    \"audio_in_all_cues\": true,",
+        "    \"full_decode\": \"pass\"",
+        "  }",
+        "}"
+      ]
+    }
+  ],
+  "separate_strict_comparison": {
+    "command": "python -B -S -m graduation.reproduce --verify --strict",
+    "exit_code": 3,
+    "tail": [
+      "DRIFT: counts of changed predictions or routing flags by method {'zero_shot': 27, 'cascade': 14, 'no_l0': 22, 'last_turn': 13, 'rules': 0}",
+      "DRIFT: changed workflow rows 0"
+    ],
+    "sha256": "9b430170675d9bedc2593c78bcea45d99343ef0d1e39764cabc55fe4331bbebb"
+  },
+  "media": {
+    "presentation": {
+      "slides": 16,
+      "matching_scripts": 16,
+      "screenshots": [
+        5,
+        6
+      ],
+      "native_tables_on": [
+        3,
+        4,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ]
+    },
+    "video": {
+      "sha256": "696b41457d2ee0a05e14137070be2d0c09096b0a84d74aea94a35b06bdea424e",
+      "seconds": 50.0,
+      "frames": 1200,
+      "matching_cues": 10,
+      "audio_in_all_cues": true,
+      "full_decode": "pass"
+    }
+  },
+  "word": {
+    "pages": 18,
+    "sha256": "121f41e0de1913c5448f90c51931427603baf64779f41bd91650d1061705fde8",
+    "footnotes": 12,
+    "tables": 9,
+    "figures": 2
+  },
+  "review_kit": {
+    "rows": 135,
+    "blank_round_trip_equal": true,
+    "offline_chrome": true,
+    "sha256": "0c9c46420ebff12d16d47e5aefe5c5484e1c706a833af47d13d9f4128bb0f708"
+  }
+}

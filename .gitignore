@@ -21,6 +21,8 @@ Thumbs.db
 ~$*.docx
 ~$*.pptx
 /reviewer*.csv
+/review.csv
+/review-draft*.csv
 /adjudication*.csv
 /judge*.csv
 /consensus.jsonl
