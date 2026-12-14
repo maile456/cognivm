@@ -1,6 +1,6 @@
 # CogniVM Architecture Deep-Dive (CMOS v3.0)
 
-This document explains the architectural principles, rejected dead-ends, and formal invariants behind **CogniVM**.
+> **Historical SDK design.** For the current memory desk, see the [launch guide](README.md) and [implementation, storage and recovery contracts](graduation/ENGINEERING.md). The design goals below are not guarantees for the installed desk.
 
 ## 1. The Five Fundamental Pain Points of Existing LLM Memory
 

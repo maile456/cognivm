@@ -7,7 +7,7 @@
     <title>CogniVM · 由你决定，助手何时能用记忆</title>
     <meta
       name="description"
-      content="在自己的电脑上管理智能体记忆。私密对话可用授权原文，公屏只显示获准的摘要，主动提醒可以保持沉默。"
+      content="在自己的电脑上管理智能体记忆。原文默认私密，可单独授权公屏建议，主动提醒另行设置。"
     />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="CogniVM" />
@@ -241,7 +241,8 @@
       .terminal code {
         font-size: 14px;
         letter-spacing: -0.03em;
-        white-space: nowrap;
+        line-height: 1.6;
+        text-wrap: balance;
       }
       .terminal code:before {
         content: "$";
@@ -249,7 +250,8 @@
         margin-right: 10px;
       }
       .copy {
-        padding: 8px;
+        padding: 11px;
+        flex: none;
         border-radius: 6px;
         display: grid;
         place-items: center;
@@ -592,6 +594,18 @@
       }
       .limits p {
         margin-top: 14px;
+        overflow-wrap: anywhere;
+      }
+      .limits code {
+        display: block;
+        margin-top: 4px;
+        padding: 8px 12px;
+        background: var(--light);
+        color: var(--deep);
+        border-radius: 8px;
+        line-height: 1.5;
+        font-size: 14px;
+        user-select: all;
       }
       .resource {
         display: flex;
@@ -922,8 +936,8 @@
               ><span data-en="Personal AI memory · Local by default">个人智能体记忆 · 本机运行</span>
             </div>
             <h1>
-              <span data-en="What your AI can recall">助手记得什么，</span
-              ><em data-en="is up to you.">何时用，由你定。</em>
+              <span data-en="Your AI recalls.">助手记得什么，</span
+              ><em data-en="You decide when.">何时用，由你定。</em>
             </h1>
             <p
               class="lead"
@@ -940,7 +954,7 @@
               >
             </div>
             <div class="terminal">
-              <code id="command">python -m graduation.desk</code
+              <code id="command">python -m cognivm --demo --open</code
               ><button id="copy" class="copy" aria-label="复制启动命令">
                 <svg
                   viewBox="0 0 24 24"
@@ -958,9 +972,9 @@
               class="helper"
               id="copyFeedback"
               role="status"
-              data-en="Run at the repository root, then open 127.0.0.1:8766."
+              data-en="Run from the source folder. The demo opens in your browser. Stop with Ctrl+C to discard its records."
             >
-              在项目根目录运行，再打开 127.0.0.1:8766。
+              在源码根目录运行，浏览器自动打开。按 Ctrl+C 退出并清空临时库。
             </p>
           </div>
           <div id="demo" class="demo">
@@ -1094,9 +1108,9 @@
               <h2 data-en="Inspect a memory from start to finish.">每条记忆都有来历。</h2>
             </div>
             <p
-              data-en="The default workspace stores data locally and uses rules. You can connect a local model for an additional check. The screenshot shows the Chinese interface."
+              data-en="The workspace runs locally with rules by default. A local model is optional. Search records and filter by task or permission in private mode. The screenshot shows the Chinese interface."
             >
-              工作台默认使用本机规则，数据保存在本地，也可以接入本机模型复核。图为中文工作台实拍。
+              工作台默认使用本机规则，可选本机模型复核。在私密模式下，按原文或摘要搜索，再按任务与权限筛选。图为临时库实拍。
             </p>
           </div>
           <div class="workspace">
@@ -1105,18 +1119,18 @@
                 <span class="n">01</span>
                 <h3 data-en="Review before saving">保存前，先看风险</h3>
                 <p
-                  data-en="Check several turns together. Sensitive information needs your approval. The highest risk level is excluded from memory."
+                  data-en="Press Ctrl+Enter (⌘+Enter on Mac) in private mode to preview without saving. Records classified at the highest risk level are blocked."
                 >
-                  结合前几轮对话预览风险等级。高敏内容需要你确认，极高敏内容禁止保存。
+                  在私密模式下按 Ctrl+Enter（Mac 用 ⌘+Enter）检测预览，不自动保存。判定为极高敏的内容禁止保存。
                 </p>
               </article>
               <article>
                 <span class="n">02</span>
-                <h3 data-en="Choose what others can see">共享时，只用获准摘要</h3>
+                <h3 data-en="Choose what others can see">决定公屏能看到什么</h3>
                 <p
-                  data-en="Preview a fixed suggestion and allow its use in a specific task. The original stays private."
+                  data-en="To show just a hint, keep the source private and approve the proposed wording for one task. If you allow the original on screen, it takes priority."
                 >
-                  先预览固定措辞的建议，再为指定任务授权。切到公屏后，原文保持私密。
+                  只想展示建议时，让原文保持私密，核对措辞后再为指定任务授权。若允许公屏使用原文，则优先显示原文。
                 </p>
               </article>
               <article>
@@ -1240,15 +1254,22 @@
         <div>
           <h2 data-en="Run it on your computer.">到你的电脑上试试。</h2>
           <p
-            data-en="Use Python 3.10 or later and the product-polish branch. The default demo runs without an API key. Use fictional examples on shared devices."
+            data-en="Use Python 3.10+ and the product-polish branch. The temporary demo uses an available local port. If no tab opens, use the URL printed in your terminal. No API key is needed."
           >
-            下载 product-polish 分支，使用 Python 3.10 或更高版本。默认演示无需 API
-            密钥。建议在共享设备上使用虚构样本。
+            下载 product-polish 分支，使用 Python 3.10 或更高版本。演示自动选择空闲端口，无需 API 密钥。若未自动打开浏览器，请使用终端显示的地址。
+          </p>
+          <p>
+            <span data-en="Keep records on this device:">日常使用，记忆保存在本机：</span>
+            <code>python -m cognivm --open</code>
+          </p>
+          <p>
+            <span data-en="Audit saved experiment logs offline from the source folder:">在源码根目录离线复核实验记录：</span>
+            <code>python -B -S -m graduation.qa --verify</code>
           </p>
           <p
-            data-en="Shared hints cover a fixed set of tasks. A sensitive inference may still be possible. Deletion covers tracked records and excludes external backups."
+            data-en="Suggestions use fixed phrases. The rules skip multiple matches and some negations or withdrawals, but they can misread intent. Viewers may infer private details. Deletion covers registered records, not external backups."
           >
-            公屏摘要仅覆盖预设任务，仍有被间接推断出敏感信息的可能。删除覆盖系统已记录的关联项，不涉及外部备份。
+            摘要采用预设措辞。匹配多条建议，或规则识别到否定、撤回时，不主动给出新建议。规则可能误读语意，旁观者也可能从建议推断隐私。删除覆盖已登记关联项，不涉及外部备份。
           </p>
         </div>
         <div>

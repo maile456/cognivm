@@ -9,6 +9,8 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / 'docs'
 OUTPUT = ROOT / 'build' / 'site-qa'
+DEMO = 'python -m cognivm --demo --open'
+VERIFY = 'python -B -S -m graduation.qa --verify'
 
 
 def verify_evidence(page):
@@ -42,6 +44,10 @@ def check_size(page):
 
 def check_language(page, en):
     assert page.locator('html').get_attribute('lang') == ('en' if en else 'zh-CN')
+    assert page.locator('#command').text_content() == DEMO
+    assert VERIFY in page.locator('#resources').inner_text()
+    assert 'Ctrl+C' in page.locator('#copyFeedback').inner_text()
+    assert '8766' not in page.locator('#copyFeedback').inner_text()
     if en:
         assert not page.evaluate(r'/[\u4e00-\u9fff]/.test(document.body.innerText.replace("中文", ""))')
     page.locator('[data-mode="0"]').click()
@@ -62,14 +68,18 @@ def check_language(page, en):
     assert page.locator('#quote').inner_text() == ('No reminder sent.' if en else '不会主动提起这条记忆。')
     check_size(page)
     page.locator('#copy').click()
-    page.wait_for_function("window.copied === document.querySelector('#command').textContent")
-    page.wait_for_function("document.querySelector('#copyFeedback').innerText.includes(document.documentElement.lang === 'en' ? 'copied' : '已复制')")
+    assert page.evaluate('window.copied') == DEMO
+    assert ('copied' if en else '已复制') in page.locator('#copyFeedback').inner_text()
+    check_size(page)
     page.evaluate('window.copied = null')
 
 
 def run():
     OUTPUT.mkdir(parents=True, exist_ok=True)
     report = []
+    for name in ('README.md', 'README.zh-CN.md'):
+        readme = (ROOT / name).read_text(encoding='utf-8')
+        assert DEMO in readme and VERIFY in readme, name
     with sync_playwright() as p:
         browser = p.chromium.launch(channel='chrome', headless=True)
         for width in (320, 390, 820, 1024, 1280):
@@ -93,14 +103,18 @@ def run():
                     path = OUTPUT / f"index-{width}-{'en' if en else 'zh'}.png"
                     page.screenshot(path=str(path), full_page=True)
                 check_language(page, en)
-            page.locator('#lang').click()
             page.evaluate("delete navigator.clipboard;document.execCommand=()=>false;Object.defineProperty(navigator,'clipboard',{value:null})")
-            page.locator('#copy').click()
-            assert '手动复制' in page.locator('#copyFeedback').inner_text()
-            assert page.evaluate('getSelection().toString()') == 'python -m graduation.desk'
+            for prompt in ('manually', '手动复制'):
+                page.locator('#copy').click()
+                assert prompt in page.locator('#copyFeedback').inner_text()
+                assert page.evaluate('getSelection().toString()') == DEMO
+                check_size(page)
+                page.locator('#lang').click()
+                assert 'Ctrl+C' in page.locator('#copyFeedback').inner_text()
             assert not errors, errors
             report.append(dict(width=width, languages=['zh-CN', 'en'], links=page.locator('a').count(),
-                               scores=scores, js_or_resource_errors=errors))
+                               scores=scores, js_or_resource_errors=errors, copied=DEMO,
+                               manual_copy=True, overflow=False))
             page.close()
         browser.close()
     (OUTPUT / 'report.json').write_text(json.dumps(report, indent=2)+'\n', encoding='utf-8')

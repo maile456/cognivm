@@ -4,17 +4,17 @@
 
 You want your assistant to suggest a low-sugar drink while you share your screen. Your diagnosis should stay private. CogniVM lets you **save the original, approve a specific suggestion for a shared screen, and withdraw that suggestion independently**. The workspace runs on your computer.
 
-## Run the local workspace
+## Try it without keeping any records
 
-From the repository root on `product-polish`, use Python 3.10 or later. The default workspace needs no API key, model download or third-party Python package.
+Use Python 3.10 or later. No API key, model download or third-party runtime package is required. If you already have the `product-polish` checkout, run just the last line from its root.
 
 ```bash
 git clone --branch product-polish --single-branch https://github.com/maile456/cognivm.git
 cd cognivm
-python -m graduation.desk
+python -m cognivm --demo --open
 ```
 
-Open [the local workspace](http://127.0.0.1:8766/). For a demonstration with an empty, temporary database, run `python -m graduation.desk --db ":memory:" --port 0` and open the address printed by the command. The default database is `build/personal.sqlite3`.
+The demo opens a browser on an available local port. If the tab doesn't open, use the URL printed in your terminal. **Ctrl+C stops the service and discards the demo database.** Closing the tab alone does not stop it.
 
 ![The local workspace showing a fictional private record and a separate low-sugar suggestion](docs/assets/desk-workspace.png)
 
@@ -27,7 +27,16 @@ The workspace uses Chinese controls. The [bilingual website](docs/index.html) of
 3. Switch to **公共屏幕**. Load the sample question and click **查询记忆**. The answer offers low-sugar options. Switch to **主动提醒** and repeat the query. The suggestion disappears.
 4. Return to private mode. **撤销摘要** withdraws the suggestion while retaining the source. **级联删除** removes the source and its registered descendants from active memory.
 
-Use fictional data for demonstrations. Switch modes before sharing a window. The workspace relies on your choice of audience and all tabs share one local session.
+**Search and shortcuts.** In private mode, search source text and suggestions in **我的记忆** or filter by task and permission. This filters the loaded list locally, without sending a query. Switching modes clears the filters. In the text box, **Ctrl+Enter** (⌘+Enter on macOS) previews without saving in private mode and runs a query in the other two modes.
+
+**Check the scope.** A hint is a fixed suggestion, not a free-form summary. When several hints match or the rules recognize a negation or withdrawal, no new hint is proposed. Rules can miss nuances. If you allow the original on a shared screen, it takes precedence over the hint. To share only the hint, keep the original private. Switch modes before sharing a window. Tabs share one local session, but switching modes does not clear content already displayed in other tabs.
+
+### Keep your own records
+
+Run `python -m cognivm --open` for the [persistent workspace](http://127.0.0.1:8766/). Its default SQLite file is `~/.cognivm/desk/personal.sqlite3`. Use `--port 0` if port 8766 is busy.
+
+- **Install once:** run `python -m pip install .` from the checkout in a virtual environment. Within that environment, `cognivm-desk --open` works from any directory. Add `--demo` for an empty temporary session.
+- **Upgrading:** if the current directory contains `build/personal.sqlite3`, the new launcher asks you to choose a database rather than silently switching. To keep using that file, run `python -m cognivm --db build/personal.sqlite3 --open`. The source-only `python -m graduation.desk` still defaults to that path.
 
 ## What the checks found
 
@@ -62,15 +71,15 @@ Two further limits matter. The [correction test](privacy_study/results/feedback.
 
 ## Verify the evidence
 
-These offline commands recompute the reported tables and compare recorded predictions. The last command also checks the slides and decodes the film using FFmpeg and ffprobe.
+From the repository root, run the offline evidence checks using only the Python standard library:
 
 ```bash
-python -B -S -m privacy_study.run --verify
-python -B -S -m graduation.reproduce --verify
-python -B -S -m graduation.check_media
+python -B -S -m graduation.qa --verify
 ```
 
-The second command reports the known `DRIFT` above. Add `--strict` to return exit code 3 for that difference. For fresh model inference on Windows x64, run `python -m graduation.reproduce --run`. The [reproduction guide](graduation/REPRODUCE.md) covers downloads, checksums, existing servers and separate run directories. The [evaluation kit](privacy_study/README.md) explains how to rerun the public datasets.
+This recomputes statistics from saved results, not fresh inference. The printed `build/graduation/qa/` run directory contains individual logs and `summary.json`. The model check reports the known `DRIFT` above. Run `python -B -S -m graduation.reproduce --verify --strict` to return exit code 3 for that difference.
+
+To check the slides and decode the film, run `python -B -S -m graduation.check_media` with FFmpeg and ffprobe installed. For fresh model inference on Windows x64, run `python -m graduation.reproduce --run`. The [reproduction guide](graduation/REPRODUCE.md) covers downloads, checksums, existing servers and separate run directories. The [evaluation kit](privacy_study/README.md) explains how to rerun the public datasets.
 
 ## Project and defense materials
 

@@ -499,3 +499,9 @@ The managed reproduction ran on verified Qwen2.5-3B-Instruct Q4_K_M and llama.cp
 - 修复源码可用、安装后没有工作台的问题。拆出 cognivm.cli / desk / server，随 wheel 分发 desk.html；保留 graduation.desk 的旧库语义。临时演示不读个人库，新入口遇到旧库要求明确选择。损坏库、重放失败、端口冲突和中断均有资源回收回归。
 - “我不要少糖，要全糖”、取消预约、同域多条不同候选不再按词表顺序给出新授权。保留“不加糖”等正向要求。只做有限措辞判断。单次撤销覆盖同来源同域的重复直接授权，编辑中断恢复只查控制元数据；本机模型返回空白时展示真实筛选结果。
 - python -B -m pytest -W error 运行工作台、建议、规模、CLI、反馈五组测试 87 passed。Windows Python 3.10.19、3.13.12 的空虚拟环境分别安装同一个非 editable wheel，python -I scripts/smoke_wheel.py 实启 HTTP、校验内置页面并重开带授权的临时 SQLite，均通过；console --help 均为 0。日志：build/polish/install-20261214173356/smoke.log 和 build/polish/desk-regression.log。
+
+## 2026-12-14 · 工程复核 5：性能证据与使用说明
+
+- 同一脚本分别在 f945a78 的 git archive 和新工作台临时 WAL 库上核对卡片、顺序、授权与公屏返回。每档独立统计 SQL，预热 2 次，再计时 25 次。1,000 来源 + 500 授权：私密列表 3,003 → 5 条 SQL，中位 68.085 → 45.488 ms；公屏饮食召回 2,003 → 4 条，中位 46.763 → 26.470 ms。公屏最大值反而从 53.170 升至 61.037 ms，不能保证每次更快。对照不是端到端或并发压测。
+- graduation/results/desk_scale/BENCHMARK.md 列出三个规模、上下界、复测命令和原始样本链接。新增测试从日志重建表格，在临时库实测读预算。工作台、说明文档、QA 与基准专项合计 23 passed（build/polish/release-preflight.log）。
+- 双语首页、README、工程报告和答辩演示入口一致；旧网关文档标注版本边界。Chrome 320/390/820/1024/1280 px 各两种语言、19 个链接与复制反馈通过（build/site-qa/report.json）。

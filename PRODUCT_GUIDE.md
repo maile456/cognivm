@@ -1,3 +1,5 @@
+> **Legacy Go gateway guide.** For the Python memory desk, start with the [English](README.md) or [中文](README.zh-CN.md) guide. Running the desk does not start the gateway.
+
 <div align="center">
 
 <img src="assets/cognivm_logo.png" alt="CogniVM" width="76" style="border-radius: 18px;" />

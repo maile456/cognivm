@@ -8,19 +8,40 @@ The browser, HTTP and model calls are not timed. No user database is opened.
 from __future__ import annotations
 
 import argparse
-from contextlib import closing
-from hashlib import sha256
 import json
-from pathlib import Path
 import platform
 import sqlite3
+import sys
+from contextlib import closing
+from hashlib import sha256
+from pathlib import Path
 from statistics import median
 from tempfile import TemporaryDirectory
 from time import perf_counter_ns
 
 from cognivm.privacy import EffectiveScopePolicy
 from cognivm.types import EpistemicStatus, ScopeHeader, TrustTier
-from graduation.desk import Desk, PRIVATE, PUBLIC
+from graduation.desk import PRIVATE, PUBLIC, Desk
+
+WARMUPS = 2
+
+
+def sources():
+    """Fingerprint the imported implementation, including split packages."""
+    root = Path(__file__).resolve().parents[1]
+    paths = {Path(__file__).resolve()}
+    for name, module in sys.modules.copy().items():
+        if name.split(".")[0] in {"cognivm", "graduation"} and getattr(
+            module, "__file__", None
+        ):
+            paths.add(Path(module.__file__).resolve())
+    # Ignore checkout line endings when comparing Windows with git archive.
+    return {
+        path.relative_to(root).as_posix(): sha256(
+            path.read_bytes().replace(b"\r\n", b"\n")
+        ).hexdigest()
+        for path in sorted(paths)
+    }
 
 
 def populate(desk, size):
@@ -31,25 +52,51 @@ def populate(desk, size):
             if i % 2 == 0
             else ("travel", "少走路", "few_steps")
         )
-        fields = dict(
-            session_id="desk-benchmark",
-            trust_tier=TrustTier.USER_DIRECT,
-            scope=ScopeHeader(domain=domain),
-            status=EpistemicStatus.CONFIRMED,
-            policy=EffectiveScopePolicy(
-                allow_contexts=[PRIVATE], allowed_domains=[domain], allow_proactive=False
+        fields = {
+            "session_id": "desk-benchmark",
+            "trust_tier": TrustTier.USER_DIRECT,
+            "scope": ScopeHeader(domain=domain),
+            "status": EpistemicStatus.CONFIRMED,
+            "policy": EffectiveScopePolicy(
+                allow_contexts=[PRIVATE],
+                allowed_domains=[domain],
+                allow_proactive=False,
             ),
-        )
+        }
         source = desk.vm.ledger.append(
-            **fields, content=f"模拟记录 {i}：请保密，{preference}", impact_tags=["desk", "grade:S3"]
+            **fields,
+            content=f"模拟记录 {i}：请保密，{preference}",
+            impact_tags=["desk", "grade:S3"],
         )
         children = []
         if i % 4 < 2:
             view = desk.vm.ledger.append(
-                **fields, content=code, impact_tags=["view"], parent_event_ids=[source.event_id]
+                **fields,
+                content=code,
+                impact_tags=["view"],
+                parent_event_ids=[source.event_id],
             )
             children.append(view.event_id)
-        expected.append((source.event_id, source.content, bool(children), children))
+        expected.append(
+            {
+                "id": source.event_id,
+                "text": source.content,
+                "domain": domain,
+                "level": "S3",
+                "expires": 0,
+                "public": False,
+                "proactive": False,
+                "created": source.created_at_ms,
+                "hint": (
+                    "优先提供少糖或无糖选项。"
+                    if domain == "food"
+                    else "优先推荐步行较少、有电梯的路线。"
+                ),
+                "granted": bool(children),
+                "children": children,
+                "source": source.session_id[-8:],
+            }
+        )
     return expected[::-1]
 
 
@@ -66,7 +113,7 @@ def measure(conn, read, validate, repeats):
         validate(read())
     finally:
         conn.set_trace_callback(None)
-    for _ in range(2):
+    for _ in range(WARMUPS):
         validate(read())
     elapsed = []
     for _ in range(repeats):
@@ -83,17 +130,22 @@ def benchmark(size, repeats):
         conn = desk.vm.ledger._conn
 
         def check_cards(cards):
-            actual = [(c["id"], c["text"], c["granted"], c["children"]) for c in cards]
-            if actual != expected:
-                raise AssertionError("unexpected card contents, order, or grant relationships")
+            if cards != expected:
+                raise AssertionError(
+                    "unexpected card contents, order, or grant relationships"
+                )
 
         def check_public(result):
             if result != ["优先提供少糖或无糖选项。"]:
                 raise AssertionError("unexpected public results")
 
+        if conn.execute("PRAGMA journal_mode").fetchone()[0] != "wal":
+            raise RuntimeError("expected a temporary WAL database")
         cards = measure(conn, desk.cards, check_cards, repeats)
         desk.dispatch({"op": "switch", "context": PUBLIC})
-        public = measure(conn, lambda: desk.recall("喝什么", "food"), check_public, repeats)
+        public = measure(
+            conn, lambda: desk.recall("喝什么", "food"), check_public, repeats
+        )
         return {
             "sources": size,
             "events": desk.vm.ledger.count(),
@@ -106,20 +158,34 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sizes", nargs="+", type=int, default=[10, 100, 1000])
     parser.add_argument("--repeats", type=int, default=15)
+    parser.add_argument(
+        "--out", type=Path, help="write to a new file instead of stdout"
+    )
     args = parser.parse_args()
     if min(args.repeats, *args.sizes) <= 0:
         parser.error("sizes and repeats must be positive")
-    root = Path(__file__).resolve().parents[1]
-    print(json.dumps({
+    if args.out and args.out.exists():
+        parser.error("output already exists; choose a new path")
+    hashes = sources()
+    report = {
         "python": platform.python_version(),
-        "platform": platform.platform(),
+        "platform": f"{platform.system()} {platform.release()} {platform.machine()}",
         "sqlite": sqlite3.sqlite_version,
-        "sha256": {
-            p: sha256((root / p).read_bytes()).hexdigest()
-            for p in ("cognivm/ledger.py", "graduation/desk.py", "scripts/bench_desk.py")
-        },
+        "journal_mode": "wal",
+        "warmups": WARMUPS,
+        "repeats": args.repeats,
+        "sha256_lf": hashes,
         "results": [benchmark(n, args.repeats) for n in args.sizes],
-    }, indent=2))
+    }
+    if sources() != hashes:
+        raise RuntimeError("source files changed during the benchmark")
+    data = json.dumps(report, indent=2)
+    if args.out:
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        with args.out.open("x", encoding="utf-8", newline="\n") as output:
+            output.write(data + "\n")
+    else:
+        print(data)
 
 
 if __name__ == "__main__":

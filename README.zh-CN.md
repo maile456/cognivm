@@ -4,17 +4,17 @@
 
 投屏点饮料时，你希望助手记得推荐少糖选项，又不想让同事看到病史。CogniVM 把这两件事分开处理。你可以在本机**保存私密原文，单独授权一条公屏建议，随时撤回建议并保留原文**。
 
-## 启动本机工作台
+## 先用临时库体验
 
 使用 Python 3.10 或更高版本，默认无需 API 密钥、模型或第三方 Python 包。已有 `product-polish` 工作副本时，在仓库根目录执行最后一行即可。
 
 ```bash
 git clone --branch product-polish --single-branch https://github.com/maile456/cognivm.git
 cd cognivm
-python -m graduation.desk
+python -m cognivm --demo --open
 ```
 
-打开[本机工作台](http://127.0.0.1:8766/)。默认数据库位于 `build/personal.sqlite3`。现场演示可用 `python -m graduation.desk --db ":memory:" --port 0` 启动空白临时库，再打开终端打印的地址。关闭进程后，临时库中的内容随之消失。
+程序自动选择空闲端口并打开浏览器。如未弹出页面，打开终端显示的本机地址。**在终端按 Ctrl+C 停止服务，临时库随之清空。** 只关闭网页不会停止服务。
 
 ![本机工作台实拍，虚构的病史原文和已授权的少糖建议分开显示](docs/assets/desk-workspace.png)
 
@@ -25,7 +25,16 @@ python -m graduation.desk
 3. 切到**公共屏幕**，填入查询示例，点击**查询记忆**。应看到少糖建议。切到**主动提醒**再问一次，这条建议会消失。
 4. 回到私密模式，点击**撤销摘要**可保留原文。点击**级联删除**则会从活动记忆中移除原文及其已登记的派生项。
 
-工作台由用户手动选择展示场景，同一进程的多个标签页共享会话。建议用虚构样本演示，切到公屏模式后再共享窗口。只想快速体验时，也可以打开[双语交互示例](docs/index.html)，它使用预设数据。
+**搜索和快捷键。** 在私密模式的「我的记忆」中，可以按原文或摘要搜索，按任务和权限组合筛选。筛选只处理本页已加载的数据，不发送查询请求，切换场景后清空。在对话框按 **Ctrl+Enter**（macOS 用 ⌘+Enter），私密模式下只检测预览，不自动保存；另外两种模式下直接查询。
+
+**核对可见范围。** 公屏摘要采用预设建议。匹配多条建议，或规则识别到否定、撤回措辞时，不主动推荐新摘要。规则可能误读语意，请逐字核对。若允许公屏使用原文，原文会优先于摘要；只想分享建议时，请保持原文私密。先切到公屏模式，再共享窗口。多个标签页共享会话，但其他窗口已显示的内容不会自动消失。
+
+### 日常使用与旧库兼容
+
+运行 `python -m cognivm --open` 启动[持久化工作台](http://127.0.0.1:8766/)，默认数据库为 `~/.cognivm/desk/personal.sqlite3`。端口 8766 被占用时可加 `--port 0`。
+
+- **安装到虚拟环境**：在源码根目录运行 `python -m pip install .`。之后在该环境的任意目录使用 `cognivm-desk --open`，需要空白临时库时加 `--demo`。
+- **已有旧库**：如果当前目录存在 `build/personal.sqlite3`，新入口会提示明确选择数据库。要继续使用原库，请运行 `python -m cognivm --db build/personal.sqlite3 --open`。源码中的旧入口 `python -m graduation.desk` 仍默认使用这个路径。
 
 ## 实测结果
 
@@ -60,15 +69,15 @@ python -m graduation.desk
 
 ## 复核与重跑
 
-下列命令离线重算留存日志中的统计结果、比较不同批次的预测，并检查答辩文稿和视频。最后一条需要 FFmpeg 与 ffprobe。
+在源码根目录用 Python 标准库离线复核实验记录：
 
 ```bash
-python -B -S -m privacy_study.run --verify
-python -B -S -m graduation.reproduce --verify
-python -B -S -m graduation.check_media
+python -B -S -m graduation.qa --verify
 ```
 
-第二条会报告上文提到的 `DRIFT`。加上 `--strict` 后，存在差异时会返回退出码 3。若要在 Windows x64 上重新加载模型推理，运行 `python -m graduation.reproduce --run`。[复现手册](graduation/REPRODUCE.md)说明模型下载、校验、复用本地服务和输出目录。[评测包](privacy_study/README.zh-CN.md)列出了公开数据的重跑步骤。
+这条命令从留存记录重算统计结果，不重新加载模型。逐项日志和 `summary.json` 位于终端显示的 `build/graduation/qa/` 子目录。模型对照会报告上文提到的 `DRIFT`。若希望把这项差异视为失败，运行 `python -B -S -m graduation.reproduce --verify --strict`，退出码为 3。
+
+检查答辩文稿并完整解码视频，请安装 FFmpeg 和 ffprobe 后运行 `python -B -S -m graduation.check_media`。要在 Windows x64 上重新加载模型推理，运行 `python -m graduation.reproduce --run`。[复现手册](graduation/REPRODUCE.md)说明模型下载、校验、复用本地服务和输出目录。[评测包](privacy_study/README.zh-CN.md)列出了公开数据的重跑步骤。
 
 ## 论文与答辩材料
 
