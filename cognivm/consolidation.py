@@ -10,7 +10,8 @@ explicit confirmation).
 from __future__ import annotations
 
 import time
-from typing import Dict, List, Optional
+from dataclasses import replace
+from typing import Callable, Dict, List, Optional
 
 from .types import CognitiveEntry, EpistemicStatus, MemoryTier, ScopeHeader, new_id
 
@@ -35,7 +36,12 @@ class GroundedConsolidator:
         # Deduplicate against existing tentative hypotheses in the same scope
         norm = content.strip().lower()
         for existing in self._hypotheses.values():
-            if existing.scope.entity_id == scope.entity_id and existing.content.strip().lower() == norm:
+            if (
+                existing.scope.entity_id == scope.entity_id
+                and existing.scope.modality == scope.modality
+                and existing.scope.domain == scope.domain
+                and existing.content.strip().lower() == norm
+            ):
                 existing.reinforcement_count += 1
                 existing.source_event_ids.append(source_event_id)
                 existing.last_accessed_ms = int(time.time() * 1000)
@@ -60,6 +66,7 @@ class GroundedConsolidator:
         *,
         positive: bool = True,
         explicit_confirm: bool = False,
+        before_promote: Callable[[CognitiveEntry], bool] | None = None,
     ) -> Optional[CognitiveEntry]:
         """Apply external grounded feedback. Returns promoted entry if Confirmed."""
         entry = self._hypotheses.get(entry_id)
@@ -71,10 +78,19 @@ class GroundedConsolidator:
             self._hypotheses.pop(entry_id, None)
             return None
 
-        entry.reinforcement_count += 1
+        count = entry.reinforcement_count + 1
+        promoted = explicit_confirm or count >= self.confirmation_threshold
+        if promoted and before_promote is not None:
+            # Persist first. A write exception leaves both the hypothesis and
+            # its vote count untouched. A lost source invalidates the proposal.
+            candidate = replace(entry, reinforcement_count=count)
+            if not before_promote(candidate):
+                entry.status = EpistemicStatus.RETRACTED
+                self._hypotheses.pop(entry_id, None)
+                return None
+        entry.reinforcement_count = count
         entry.last_accessed_ms = int(time.time() * 1000)
-
-        if explicit_confirm or entry.reinforcement_count >= self.confirmation_threshold:
+        if promoted:
             entry.status = EpistemicStatus.CONFIRMED
             self._hypotheses.pop(entry_id, None)
             return entry

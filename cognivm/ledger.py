@@ -18,7 +18,7 @@ from dataclasses import asdict, dataclass
 from typing import Dict, List, Mapping, Optional, Sequence
 
 from .privacy import EffectiveScopePolicy, OnDevicePrivacyDetector, PrivacyLevel
-from .types import EpistemicStatus, MemoryEvent, Modality, ScopeHeader, TrustTier, new_id
+from .types import CognitiveEntry, EpistemicStatus, MemoryEvent, Modality, ScopeHeader, TrustTier, new_id
 
 
 @dataclass(frozen=True)
@@ -302,16 +302,75 @@ class ImmutableColdLedger:
                 for key, entity, mode, start, end, created, tags, raw in rows
             }
 
+    def confirm_entry(self, entry: CognitiveEntry, *, hard: bool) -> bool:
+        """Confirm one hypothesis without extending or replacing any source policy.
+
+        A repeated observation has several sources but just one projection.
+        Return False for stale feedback. SQLite failures propagate and roll back.
+        """
+        ids = list(dict.fromkeys(entry.source_event_ids))
+        if not ids:
+            return False
+        with self._lock, self._conn:
+            self._conn.execute("BEGIN IMMEDIATE")
+            sources = self.list_events(event_ids=ids)
+            policies = self.policies(ids)
+            now = int(time.time() * 1000)
+            if len(sources) != len(ids) or any(
+                event.shredded
+                or event.status != EpistemicStatus.TENTATIVE
+                or event.event_id not in policies
+                or policies[event.event_id].is_expired(now)
+                or event.scope.entity_id != entry.scope.entity_id
+                or event.scope.modality != entry.scope.modality
+                or event.scope.domain != entry.scope.domain
+                or event.content.strip().lower() != entry.content.strip().lower()
+                for event in sources
+            ):
+                return False
+            projection = {
+                "kind": "entry", "entry_id": entry.entry_id,
+                "hard": hard, "priority": entry.priority,
+                "source_event_ids": ids, "reinforcement_count": entry.reinforcement_count,
+                "created_at_ms": entry.created_at_ms,
+            }
+            self._conn.execute("""
+                UPDATE events SET status=?
+                WHERE event_id IN (SELECT value FROM json_each(?))
+            """, (EpistemicStatus.CONFIRMED.value, json.dumps(ids)))
+            self._conn.execute("""
+                UPDATE event_policies SET projection='{}'
+                WHERE event_id IN (SELECT value FROM json_each(?))
+            """, (json.dumps(ids[1:]),))
+            # Append the projection at confirmation time, not observation time:
+            # a delayed correction must replay after intervening confirmations.
+            # Only the projection moves; original event order and leases stay intact.
+            self._conn.execute("""
+                INSERT OR REPLACE INTO event_policies(event_id, policy, expires_at_ms, projection)
+                SELECT event_id, policy, expires_at_ms, ? FROM event_policies WHERE event_id=?
+            """, (json.dumps(projection), ids[0]))
+            return True
+
     def replay_entries(self):
-        """Yield only confirmed entries written with replay metadata."""
+        """Replay confirmed projections in mounting order, never orphaned evidence."""
         with self._lock:
+            now = int(time.time() * 1000)
             rows = self._conn.execute("""
                 SELECT e.*, k.key_material, p.projection FROM events e
                 JOIN event_policies p USING(event_id)
-                LEFT JOIN key_vault k ON k.key_id=e.encryption_key_id
+                JOIN key_vault k ON k.key_id=e.encryption_key_id
                 WHERE e.shredded=0 AND e.status=? AND p.projection!='{}'
-                ORDER BY e.rowid
-            """, (EpistemicStatus.CONFIRMED.value,)).fetchall()
+                  AND (p.expires_at_ms=0 OR p.expires_at_ms>?)
+                  AND NOT EXISTS (
+                      SELECT 1 FROM json_each(p.projection, '$.source_event_ids') s
+                      LEFT JOIN events src ON src.event_id=s.value
+                      LEFT JOIN event_policies a ON a.event_id=s.value
+                      LEFT JOIN key_vault v ON v.key_id=src.encryption_key_id
+                      WHERE a.event_id IS NULL OR v.key_id IS NULL OR src.shredded=1
+                         OR src.status!=e.status OR (a.expires_at_ms>0 AND a.expires_at_ms<=?)
+                  )
+                ORDER BY p.rowid
+            """, (EpistemicStatus.CONFIRMED.value, now, now)).fetchall()
             return [(self._row_to_event(row[:-1]), json.loads(row[-1])) for row in rows]
 
     def _save_policy(self, event_id, policy, projection):

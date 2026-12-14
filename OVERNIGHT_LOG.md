@@ -487,3 +487,9 @@ The managed reproduction ran on verified Qwen2.5-3B-Instruct Q4_K_M and llama.cp
 - 私密库新增本地搜索、任务/范围筛选、每批 12 条的渲染和键盘预览。切场景清空筛选、草稿及列表。区分临时库与持久库，明确授权原文和建议的区别。
 - python -B -m graduation.check_browser：1280、390 两档实测均无脚本错误和横向溢出，旧页冲突、迟到响应、组合筛选、13 卡分页、删除探针均通过。python -B -m privacy_study.check_site：双语官网 320/390/820/1024/1280 通过。保留论文原截图，另存 docs/assets/desk-workspace.png。
 - python -B promo/build_privacy_video.py --output-dir build/polish/promo 录制真实临时库，复用原配音和字幕。python -B -S -m graduation.check_media 验证替换后的 50 秒视频：1200 帧、10 段字幕及声音信号、完整解码通过。旧成片由 Git 保留。
+
+## 2026-12-14 · 工程复核 3：确认记忆跨重启
+
+- 复现：SDK 正反馈只更新内存；下次启动没有恢复确认过的条目。改为先在写事务核对所有来源、状态与期限，再更新确认投影；失败不会提前增加票数。保留待确认与负反馈的会话范围。多来源条目不降格为单来源精确事实重建。
+- 同样的字面内容在不同实体、任务域、现实或虚构语境下不合并、不互相替换。延迟确认按投影写入顺序重放。
+- tests/test_feedback_replay.py 新增 10 个回归检查；与 SDK、工作台、程序记忆、MCP 等八个文件合计 92 passed（build/polish/feedback-test.log）。

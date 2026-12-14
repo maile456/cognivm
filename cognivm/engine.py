@@ -89,20 +89,24 @@ class CogniVM:
                     source_event_id=event.event_id,
                 )
             else:
-                self.symbolic.auto_extract(event.content, event.scope.entity_id, event.event_id)
+                # Exact facts carry only one source ID. A multi-source promotion
+                # cannot safely be reduced to one policy during replay.
+                if len(metadata.get("source_event_ids", ())) <= 1:
+                    self.symbolic.auto_extract(event.content, event.scope.entity_id, event.event_id)
                 self._mount_event(event, metadata)
 
     def _mount_event(self, event: MemoryEvent, metadata: dict) -> tuple[CognitiveEntry, MemoryTier]:
-        self._supersede_conflicting(event.content, event.scope.entity_id)
+        self._supersede_conflicting(event.content, event.scope)
         entry = CognitiveEntry(
             entry_id=metadata["entry_id"],
             content=event.content.strip(),
             scope=event.scope,
             impact_tags=event.impact_tags,
             status=EpistemicStatus.CONFIRMED,
-            source_event_ids=[event.event_id],
+            source_event_ids=metadata.get("source_event_ids", [event.event_id]),
+            reinforcement_count=metadata.get("reinforcement_count", 1),
             priority=metadata["priority"],
-            created_at_ms=event.created_at_ms,
+            created_at_ms=metadata.get("created_at_ms", event.created_at_ms),
         )
         tier = MemoryTier.L1_CORE if metadata["hard"] else MemoryTier.L2_PAGED
         return entry, self.pager.upsert_entry(entry, target_tier=tier)
@@ -332,11 +336,13 @@ class CogniVM:
         explicit_confirm: bool = False,
         promote_to_l1: bool = False,
     ) -> Optional[CognitiveEntry]:
-        """Provide grounded external feedback to promote or reject a tentative hypothesis."""
+        """Persist promotion before mounting. Pending and negative votes are session-local."""
         promoted = self.consolidator.record_feedback(
-            entry_id, positive=positive, explicit_confirm=explicit_confirm
+            entry_id, positive=positive, explicit_confirm=explicit_confirm,
+            before_promote=lambda candidate: self.ledger.confirm_entry(candidate, hard=promote_to_l1),
         )
         if promoted:
+            self._supersede_conflicting(promoted.content, promoted.scope)
             tier = MemoryTier.L1_CORE if promote_to_l1 else MemoryTier.L2_PAGED
             self.pager.upsert_entry(promoted, target_tier=tier)
         return promoted
@@ -345,7 +351,7 @@ class CogniVM:
     # Read Path (Hot Path: Scope Isolation + Action-Constraint Paging + Exact Store)
     # ------------------------------------------------------------------
 
-    def _supersede_conflicting(self, new_content: str, entity_id: str) -> int:
+    def _supersede_conflicting(self, new_content: str, scope: ScopeHeader) -> int:
         """Retire stale beliefs on the Hot Path when a clear state update arrives."""
         low = new_content.lower()
         update_markers = (
@@ -367,7 +373,11 @@ class CogniVM:
 
         to_remove: List[str] = []
         for entry in list(self.pager.all_entries()):
-            if entry.scope.entity_id != entity_id:
+            if (
+                entry.scope.entity_id != scope.entity_id
+                or entry.scope.modality != scope.modality
+                or entry.scope.domain != scope.domain
+            ):
                 continue
             e_low = entry.content.lower()
             for grp in active_slots:
