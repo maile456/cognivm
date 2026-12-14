@@ -187,10 +187,17 @@ footer {border-top:1px solid var(--line); padding:20px 0; margin:28px 0}
         <span id="grade" class="tag"></span>
         <p id="reason"></p>
         <div id="approve">
+          <button id="combine" hidden>合并上文并重新检测</button>
+          <div class="actions">
+            <label><input id="temporary" type="checkbox">临时选择（最多 24 小时）</label>
+            <label><input id="other" type="checkbox">替他人记录，不用于我的回答</label>
+          </div>
           <div class="actions" id="scopes">
             <label><input type="checkbox" id="public">公屏可用原文</label>
             <label><input type="checkbox" id="proactive">允许提醒</label>
           </div>
+          <label id="learn"><input id="remember" type="checkbox">仅纠正分级时，记住同任务的相似表达为 S3</label>
+          <small>默认只在本次会话生效。勾选后保存特征而非原句，仍可能透露偏好，可在私密模式撤销。</small>
           <div class="actions" id="confirmActions">
             <button id="consent" class="primary">确认保存</button>
             <button id="cancel">不保存</button>
@@ -211,6 +218,7 @@ footer {border-top:1px solid var(--line); padding:20px 0; margin:28px 0}
         <h2 id="library">我的记忆</h2>
         <span class="count" id="count" role="status"></span>
       </div>
+      <div id="boundaries"></div>
       <div class="filters" role="search" aria-label="筛选已保存的记忆">
         <div class="search">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg>
@@ -279,6 +287,10 @@ function countDraft() {
 }
 function clearPreview() {
   nonce = '';
+  $('combine').hidden = true;
+  $('combine').onclick = null;
+  $('learn').hidden = $('correction').value !== 'S3';
+  for (const key of ['temporary','other','remember']) $(key).checked = false;
   $('review').hidden = $('answer').hidden = true;
   $('stopEdit').hidden = !editing;
   $('public').checked = $('proactive').checked = false;
@@ -303,6 +315,7 @@ function cover() {
   cards = [];
   filtered = [];
   $('cards').replaceChildren();
+  $('boundaries').replaceChildren();
   $('more').hidden = true;
   for (const key of ['count', 'turns', 'help']) put(key, '');
   document.body.classList.add('shared');
@@ -323,6 +336,7 @@ function edit(c) {
   $('text').value = c.text;
   $('domain').value = c.domain;
   $('stopEdit').hidden = false;
+  $('other').checked = c.subject === 'other';
   $('public').checked = c.public;
   $('proactive').checked = c.proactive;
   countDraft();
@@ -335,6 +349,9 @@ function makeCard(c) {
   top.append(node('span', c.level + ' · ' + domains.get(c.domain), 'tag'),
     node('small', new Date(c.created).toLocaleDateString('zh-CN')));
   const policy = [c.public ? '公屏允许原文' : '仅私密原文', c.proactive ? '可主动提醒' : '禁止主动提醒'];
+  if (c.inactive) policy.unshift('历史或暂时被覆盖 · 不参与回答');
+  if (c.temporary) policy.unshift('临时选择');
+  if (c.subject) policy.unshift('他人 · 不参与回答');
   if (c.expires) policy.push('到期 ' + new Date(c.expires).toLocaleDateString('zh-CN'));
   card.append(top, node('p', c.text), node('small', policy.join('　')));
 
@@ -357,10 +374,19 @@ function makeCard(c) {
   const actions = node('div', '', 'actions');
   if (c.granted) {
     control(actions, '撤销摘要', () => send('revoke', {id:c.id}), 'primary');
-  } else if (c.hint && !c.public) {
+  } else if (c.hint && !c.public && !c.inactive && !c.subject) {
     control(actions, '授权公屏摘要', () => send('grant', {id:c.id, preview:c.hint}), 'primary');
   }
-  control(actions, '编辑与范围', () => edit(c));
+  if (c.inactive) {
+    control(actions, '重新核对为新版本', () => {
+      reset();
+      $('text').value = c.text;
+      $('domain').value = c.domain;
+      $('other').checked = Boolean(c.subject);
+      countDraft();
+      send('restore', {id:c.id});
+    });
+  } else control(actions, '编辑与范围', () => edit(c));
   control(actions, '级联删除', () => {
     if (confirm('同时删除这条记忆及 ' + c.children.length + ' 条派生记录？此操作不可撤回。')) {
       send('delete', {id:c.id});
@@ -424,6 +450,15 @@ function render(r) {
   $('text').placeholder = priv ? '写下一条偏好，或提出一个问题' : '例如：下午喝什么？';
   $('query').classList.toggle('primary', !priv);
   if (priv) {
+    const rules = $('boundaries');
+    rules.replaceChildren();
+    for (const rule of r.boundaries || []) {
+      const row = node('div', '', 'actions');
+      row.append(node('small', domains.get(rule.domain) + ' · S3 · ' + rule.id.slice(0,8) +
+        ' · ' + new Date(rule.created).toLocaleString('zh-CN')));
+      control(row, '撤销纠偏', () => send('revoke_boundary', {id:rule.id}));
+      rules.append(row);
+    }
     cards = r.cards;
     filterCards();
   }
@@ -439,6 +474,14 @@ function showDecision(r) {
   put('reason', d.reason);
   $('review').hidden = false;
   $('approve').hidden = !nonce;
+  $('combine').hidden = !r.combined;
+  $('combine').onclick = r.combined ? () => {
+    $('text').value = r.combined;
+    freshInput = true;
+    clearPreview();
+    send('inspect');
+  } : null;
+  $('temporary').parentElement.hidden = Boolean(editing);
   $('scopes').hidden = d.level >= 'S2';
   if ($('scopes').hidden) $('public').checked = $('proactive').checked = false;
 }
@@ -489,7 +532,7 @@ async function send(op, extra = {}) {
     if (!response.ok) throw Error(r.error || '请求失败，请刷新页面。');
     sessionStorage.setItem('desk-context', target);
     if (input) freshInput = false;
-    if (!['inspect', 'state'].includes(op) || r.decision?.level === 'S4') reset();
+    if (!['inspect', 'state','restore'].includes(op) || r.decision?.level === 'S4') reset();
     if (op === 'consent') clearFilters();
     render(r);
     if (r.decision) showDecision(r);
@@ -517,9 +560,17 @@ async function send(op, extra = {}) {
 for (const op of ['inspect', 'query', 'observe', 'clear', 'cancel']) $(op).onclick = () => send(op);
 $('consent').onclick = () => send('consent', {
   draft:$('text').value.trim(), draft_domain:$('domain').value,
+  temporary:$('temporary').checked, subject:$('other').checked ? 'other' : 'self',
   public:$('public').checked, proactive:$('proactive').checked
 });
-$('correct').onclick = () => send('correct', {level:$('correction').value});
+$('correction').onchange = () => {
+  $('remember').checked = false;
+  $('learn').hidden = $('correction').value !== 'S3';
+};
+$('correct').onclick = () => send('correct', {
+  draft:$('text').value.trim(), draft_domain:$('domain').value,
+  level:$('correction').value, remember:$('remember').checked
+});
 $('example').onclick = () => {
   reset();
   freshInput = true;

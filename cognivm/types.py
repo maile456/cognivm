@@ -182,6 +182,8 @@ class RecallBundle:
     hot_path_latency_ms: float
     procedure_records: List[object] = field(default_factory=list)
 
+    desk_memories: List[str] = field(default_factory=list)
+
     def render_system_prefix(self) -> str:
         """Render the complete model-agnostic structured prefix (deduplicated)."""
         sections: List[str] = []
@@ -208,6 +210,8 @@ class RecallBundle:
             for f in self.exact_facts:
                 lines.append(f"- ({f.entity_id} | {f.category}) {f.key}: {f.value}")
             sections.append("\n".join(lines))
+        if self.desk_memories:
+            sections.append("[APPROVED DESK MEMORY]\n- " + "\n- ".join(self.desk_memories))
         if self.procedure_records:
             lines = ["[ACTIVE PROCEDURAL MEMORY]"]
             for record in self.procedure_records:

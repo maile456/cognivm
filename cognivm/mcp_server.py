@@ -172,7 +172,7 @@ class CogniVMMCPServer:
         try:
             if name == "memory_recall":
                 b = self.vm.recall(
-                    str(args["query"]),
+                    str(args["query"]), include_desk=False,
                     entity_override=args.get("entity_override"),
                     domain_override=args.get("domain_override"),
                     exposure_context=args.get("exposure_context", "private_solo"),

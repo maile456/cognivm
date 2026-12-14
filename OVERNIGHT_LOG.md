@@ -525,3 +525,8 @@ The managed reproduction ran on verified Qwen2.5-3B-Instruct Q4_K_M and llama.cp
 
 修改实现前在 86b13cc 运行第一批 55 条行为合同：53 失败、2 通过（本机 build/refactor/contracts-red.log）。其中投影 17 失败、2 通过。自动规则只在单证据确认事务内落库；精确提取与分页按主体、任务域、模态隔离，并保留明确的独立程序记录。拒绝与未确认不触发正式投影，旧版不合格投影不重放。测试注入 SQL 失败覆盖直接写入和延后确认。
 python -B -X utf8 -m pytest -q tests/test_projection_contract.py tests/test_feedback_replay.py tests/test_cognivm.py tests/test_correction_memory.py tests/test_governed_memory.py：63 passed（本机 build/refactor/s1.log）。尚未执行发布验收。
+
+### 2/5 现行版本与纠偏
+
+即时和延迟确认事务登记单一槽位，永久改口退休旧值；临时选择不删除基底，过期可恢复。历史记录需重新核对并作为新版本确认，不继承旧许可。旧工作台库没有版本证据的卡片先留作管理。Desk 与受信 SDK 读取共享决策，普通 MCP 排除 Desk 数据。合并上文须重新预览，个人 S3 特征仅显式同意后跨会话保留，按域匹配及撤销。
+先复现旧库迁移、主动恢复与临时编辑 3 个新增失败（more-red.log）。本机 build/refactor/s2b.log：版本、纠偏、原工作台、反馈、规模、建议、基准、投影八组 122 passed。规则限显式单槽改口，不代表通用自然语言冲突消解。

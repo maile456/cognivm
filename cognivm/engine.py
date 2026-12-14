@@ -25,6 +25,8 @@ from .privacy import (
     _policy_from_level,
 )
 from .correction_memory import CorrectionRegister, procedure_slot
+from .selection import select_memories
+from .versions import is_change
 from .sandbox import WorkspaceScratchpad
 from .symbolic import ExactSymbolicStore
 from .types import (
@@ -73,6 +75,7 @@ class CogniVM:
         self.corrections = CorrectionRegister(support_threshold=2)
         self.ledger = ImmutableColdLedger(db_path=db_path)
         try:
+            self._version = self.ledger.data_version()
             self._restore()
         except BaseException:
             self.ledger.close()
@@ -100,10 +103,11 @@ class CogniVM:
                 # cannot safely be reduced to one policy during replay.
                 if len(metadata.get("source_event_ids", ())) <= 1:
                     self._project_source(event)
-                self._mount_event(event, metadata)
+                self._mount_event(event, metadata, replay=True)
 
-    def _mount_event(self, event: MemoryEvent, metadata: dict) -> tuple[CognitiveEntry, MemoryTier]:
-        self._supersede_conflicting(event.content, event.scope)
+    def _mount_event(self, event: MemoryEvent, metadata: dict, *, replay=False) -> tuple[CognitiveEntry, MemoryTier]:
+        if not replay and is_change(event.content):
+            self._prune_versions()
         entry = CognitiveEntry(
             entry_id=metadata["entry_id"],
             content=event.content.strip(),
@@ -247,6 +251,9 @@ class CogniVM:
         exact_facts: List[ExactFact] = []
 
         if initial_status == EpistemicStatus.CONFIRMED:
+            if session_id.startswith("desk-"):
+                return {"routed_to": "desk", "event": event, "stored": True,
+                        "privacy_level": a.level.value, "cognitive_entry": None, "exact_facts": []}
             exact_facts = self._project_source(event, slot)
             cognitive_entry, mounted_tier = self._mount_event(event, metadata)
         else:
@@ -347,7 +354,8 @@ class CogniVM:
                 source = self.ledger.get(promoted.source_event_ids[0])
                 if source and not source.shredded:
                     self._project_source(source, procedure_slot(source.content))
-            self._supersede_conflicting(promoted.content, promoted.scope)
+            if is_change(promoted.content):
+                self._prune_versions()
             tier = MemoryTier.L1_CORE if promote_to_l1 else MemoryTier.L2_PAGED
             self.pager.upsert_entry(promoted, target_tier=tier)
         return promoted
@@ -356,43 +364,24 @@ class CogniVM:
     # Read Path (Hot Path: Scope Isolation + Action-Constraint Paging + Exact Store)
     # ------------------------------------------------------------------
 
-    def _supersede_conflicting(self, new_content: str, scope: ScopeHeader) -> int:
-        """Retire stale beliefs on the Hot Path when a clear state update arrives."""
-        low = new_content.lower()
-        update_markers = (
-            "不再", "改口", "搬到", "定居", "刚换了", "全面转向", "改喝", "现在开始",
-            "moved to", "switched to", "no longer", "now use",
-        )
-        if not any(m in low for m in update_markers):
-            return 0
+    def _prune_versions(self) -> None:
+        entries = self.pager.all_entries()
+        sources = {key for entry in entries for key in entry.source_event_ids}
+        live = self.ledger.policies(list(sources), current_only=True)
+        for entry in entries:
+            if any(key not in live for key in entry.source_event_ids):
+                self.pager.remove_entry(entry.entry_id)
 
-        slot_groups = (
-            ("纯素", "吃素", "不吃肉", "牛肉", "鸡肉", "vegan", "vegetarian"),
-            ("住在", "北京", "上海", "杭州", "深圳", "广州", "搬到", "定居", "live in", "moved to"),
-            ("windows", "powershell", "macos", "macbook", "linux", "zsh", "主力开发机"),
-            ("咖啡", "美式", "拿铁", "coffee", "espresso"),
-        )
-        active_slots = [grp for grp in slot_groups if any(k in low for k in grp)]
-        if not active_slots:
-            return 0
-
-        to_remove: List[str] = []
-        for entry in list(self.pager.all_entries()):
-            if (
-                entry.scope.entity_id != scope.entity_id
-                or entry.scope.modality != scope.modality
-                or entry.scope.domain != scope.domain
-            ):
-                continue
-            e_low = entry.content.lower()
-            for grp in active_slots:
-                if any(k in e_low for k in grp):
-                    to_remove.append(entry.entry_id)
-                    break
-
-        for eid in to_remove:
-            self.pager.remove_entry(eid)
-        return len(to_remove)
+    def _refresh_projections(self) -> None:
+        """Detect commits on other connections without discarding local pending votes."""
+        version = self.ledger.data_version()
+        if version != self._version:
+            for entry in self.pager.all_entries():
+                self.pager.remove_entry(entry.entry_id)
+            self.symbolic = ExactSymbolicStore()
+            self.corrections = CorrectionRegister(support_threshold=2)
+            self._restore()
+            self._version = version
 
     def recall(
         self,
@@ -403,11 +392,13 @@ class CogniVM:
         domain_override: Optional[str] = None,
         now_ms: Optional[int] = None,
         exposure_context: ExposureContext | str = ExposureContext.PRIVATE_SOLO,
+        include_desk: bool = True,
     ) -> RecallBundle:
         """Execute Hot-Path Virtual Memory recall."""
         t0 = time.perf_counter()
         context = ExposureContext(exposure_context)
         now = int(time.time() * 1000) if now_ms is None else now_ms
+        self._refresh_projections()
         self.purge_expired(now)
 
         detected_entity, detected_modality = self.analyzer.analyze_query_scope(query)
@@ -439,7 +430,7 @@ class CogniVM:
         sources = set(self.pager.source_ids([l1_page, *l2_pages]))
         sources.update(f.source_event_id for f in exact_facts)
         sources.update(eid for r in procedure_records for eid in r.source_event_ids)
-        policies = self.ledger.policies(list(sources))
+        policies = self.ledger.policies(list(sources), current_only=True)
         visible = {
             eid for eid, policy in policies.items()
             if policy.allows_exposure(context, domain, now_ms=now)
@@ -452,6 +443,9 @@ class CogniVM:
             exact_facts = [f for f in exact_facts if allowed(f.source_event_id)]
             procedure_records = [r for r in procedure_records if all(map(allowed, r.source_event_ids))]
 
+        desk = []
+        if include_desk and entity == "user:self" and modality == Modality.REAL:
+            desk = select_memories(self.ledger, query, domain, context, clock=now)
         latency_ms = (time.perf_counter() - t0) * 1000.0
         return RecallBundle(
             query=query,
@@ -465,6 +459,7 @@ class CogniVM:
             kv_cache_misses=kv_misses,
             hot_path_latency_ms=latency_ms,
             procedure_records=procedure_records,
+            desk_memories=desk,
         )
 
     def record_procedure(

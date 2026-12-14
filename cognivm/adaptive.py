@@ -11,6 +11,7 @@ import time
 from dataclasses import dataclass
 from urllib.parse import urlsplit
 
+from .boundaries import BoundaryStore
 from .privacy import OnDevicePrivacyDetector, PrivacyLevel, _policy_from_level
 
 LEVELS = ("S0", "S1", "S2", "S3", "S4")
@@ -99,20 +100,43 @@ class Decision:
 class AdaptiveDetector:
     """Explicit per-user, bounded correction memory. No raw dialogue retention."""
 
-    def __init__(self, model=None, *, max_turns=4):
+    def __init__(
+        self, model=None, *, max_turns=4, boundaries: BoundaryStore | None = None
+    ):
         if not 1 <= max_turns <= 12:
             raise ValueError("window outside 1..12")
         self.model, self.max_turns = model, max_turns
+        self.boundaries = boundaries
         self.rules = OnDevicePrivacyDetector()
         self.prototypes = {}
 
-    def correct(self, text: str, level: str, *, user="local"):
-        if level not in LEVELS or not text.strip() or not user:
+    def correct(
+        self, text: str, level: str, *, user="local", domain="general", remember=False
+    ):
+        if (
+            level not in LEVELS
+            or not isinstance(text, str)
+            or not text.strip()
+            or len(text) > 2048
+            or not isinstance(user, str)
+            or not user.strip()
+            or not isinstance(domain, str)
+            or not domain.strip()
+        ):
             raise ValueError("Invalid correction")
         if self._fast(text) == "S4" or level == "S4":
-            self.prototypes.pop(user, None)
+            self.reset(user)
             return False
-        key = _features(text)
+        key = (domain, _features(text))
+        if remember is True:
+            if level != "S3" or self.boundaries is None:
+                raise ValueError(
+                    "Only S3 corrections on a configured store can persist"
+                )
+            self.boundaries._remember(text, user=user, domain=domain)
+            # Never cache a durable rule here: a different desk may revoke it.
+            self.prototypes.get(user, {}).pop(key, None)
+            return True
         bank = self.prototypes.setdefault(user, {})
         bank.pop(key, None)
         bank[key] = level
@@ -143,12 +167,19 @@ class AdaptiveDetector:
                 r"我(?:爱吃|不吃|想吃|常用|一般|习惯|更爱|通常)|口味|以后请|尽量用|我不爱",
             ),
         ):
-            if re.search(pattern, text, re.I):
+            if re.search(pattern, text, re.IGNORECASE):
                 level = max(level, risk)
         return level
 
     def assess(
-        self, turns: list[str], *, user="local", use_l0=True, window=True, adapt=True
+        self,
+        turns: list[str],
+        *,
+        user="local",
+        domain="general",
+        use_l0=True,
+        window=True,
+        adapt=True,
     ):
         t0 = time.perf_counter()
         if (
@@ -212,10 +243,12 @@ class AdaptiveDetector:
         best = 0.0
         if adapt and grade != "S4" and self.prototypes.get(user):
             q = _features(last)
-            best, proposed = max(
+            scores = (
                 (len(q & p) / math.sqrt(len(q) * len(p)), v)
-                for p, v in self.prototypes[user].items()
+                for (scope, p), v in self.prototypes[user].items()
+                if scope == domain
             )
+            best, proposed = max(scores, default=(0.0, grade))
             if best >= 0.55:
                 if proposed > grade:
                     grade = proposed
@@ -223,6 +256,13 @@ class AdaptiveDetector:
                     uncertain = True
                 stage += "+prototype"
                 reason += "，匹配你的纠偏记录"
+        if adapt and grade != "S4" and self.boundaries is not None:
+            score, rule = self.boundaries.match(last, user=user, domain=domain)
+            if rule:
+                grade = max(grade, "S3")
+                best = score
+                stage += "+boundary"
+                reason += f"，匹配长期纠偏 {rule[:8]}"
         ask = grade != "S4" and (grade == "S3" or uncertain)
         action = _policy_from_level(PrivacyLevel(grade))[0].value
         if ask:

@@ -17,6 +17,7 @@ import time
 from dataclasses import asdict, dataclass
 from typing import Dict, List, Mapping, Optional, Sequence
 
+from . import versions
 from .privacy import EffectiveScopePolicy, OnDevicePrivacyDetector, PrivacyLevel
 from .types import CognitiveEntry, EpistemicStatus, MemoryEvent, Modality, ScopeHeader, TrustTier, new_id
 
@@ -190,6 +191,39 @@ class ImmutableColdLedger:
                     CHECK(parent_id != child_id)
                 );
                 CREATE INDEX IF NOT EXISTS idx_child ON event_lineage(child_id);
+                BEGIN IMMEDIATE;
+                CREATE TEMP TABLE version_migration AS
+                    SELECT 1 WHERE NOT EXISTS (
+                        SELECT 1 FROM sqlite_master WHERE type='table' AND name='memory_versions'
+                    );
+                CREATE TABLE IF NOT EXISTS memory_versions(
+                    seq INTEGER PRIMARY KEY, event_id TEXT UNIQUE NOT NULL,
+                    entity TEXT NOT NULL, mode TEXT NOT NULL, domain TEXT NOT NULL,
+                    slot TEXT NOT NULL, temporary INTEGER NOT NULL, retired INTEGER NOT NULL DEFAULT 0
+                );
+                -- Pre-version Desk records remain manageable, not automatically
+                -- injected into the SDK. Reconfirmation creates a separate event.
+                INSERT INTO memory_versions(event_id,entity,mode,domain,slot,temporary,retired)
+                SELECT event_id,entity_id,modality,domain,'legacy',0,1 FROM events
+                WHERE EXISTS (SELECT 1 FROM version_migration)
+                  AND substr(session_id,1,5)='desk-' AND shredded=0;
+                DROP TABLE version_migration;
+                CREATE INDEX IF NOT EXISTS idx_version_scope ON memory_versions(
+                    entity, mode, domain, slot, retired, temporary, seq
+                );
+                CREATE VIEW IF NOT EXISTS inactive_versions AS
+                    WITH RECURSIVE hidden(event_id) AS (
+                        SELECT m.event_id FROM memory_versions m
+                        WHERE m.retired=1 OR EXISTS (
+                            SELECT 1 FROM memory_versions t JOIN event_policies p USING(event_id)
+                            WHERE t.entity=m.entity AND t.mode=m.mode AND t.domain=m.domain
+                            AND t.slot=m.slot AND t.retired=0 AND t.temporary=1 AND t.seq>m.seq
+                            AND (p.expires_at_ms=0 OR p.expires_at_ms >
+                                CAST((julianday('now')-2440587.5)*86400000 AS INTEGER))
+                        )
+                        UNION
+                        SELECT l.child_id FROM hidden h JOIN event_lineage l ON l.parent_id=h.event_id
+                    ) SELECT event_id FROM hidden;
             """)
             # Migrate legacy tombstones that still contained the original value.
             self._conn.execute("UPDATE procedural_events SET value='' WHERE revoked=1 AND value!=''")
@@ -306,16 +340,29 @@ class ImmutableColdLedger:
                 (now_ms,),
             )]
 
-    def policies(self, event_ids: Sequence[str]) -> Dict[str, EffectiveScopePolicy]:
+    def data_version(self) -> int:
+        with self._lock:
+            return self._conn.execute("PRAGMA data_version").fetchone()[0]
+
+    def policies(self, event_ids: Sequence[str], *, current_only=False, inactive=None) -> Dict[str, EffectiveScopePolicy]:
         """Fetch current persisted policies in one query, including external revocations."""
         if not event_ids:
             return {}
         with self._lock:
+            check = "event_id IN (SELECT event_id FROM inactive_versions)" if (
+                current_only or inactive is not None
+            ) else "0"
             rows = self._conn.execute(
-                "SELECT event_id, policy FROM event_policies WHERE event_id IN "
+                f"SELECT event_id, policy, {check} FROM event_policies WHERE event_id IN "
                 "(SELECT value FROM json_each(?))", (json.dumps(list(event_ids)),),
             )
-            return {eid: EffectiveScopePolicy(**json.loads(raw)) for eid, raw in rows}
+            result = {}
+            for eid, raw, hidden in rows:
+                if hidden and inactive is not None:
+                    inactive.add(eid)
+                if not hidden or not current_only:
+                    result[eid] = EffectiveScopePolicy(**json.loads(raw))
+            return result
 
     def recall_index(self, *, session_prefix: str, domain: str) -> Dict[str, EventHeader]:
         """Build a request-local index. Only a subsequent selected read decodes text."""
@@ -324,7 +371,9 @@ class ImmutableColdLedger:
                 SELECT e.event_id, e.entity_id, e.modality, e.valid_from_ms, e.valid_until_ms,
                        e.created_at_ms, e.impact_tags, p.policy
                 FROM events e JOIN event_policies p USING(event_id)
-                WHERE e.shredded=0 AND e.domain=?
+                WHERE e.shredded=0 AND e.domain=? AND e.status='confirmed'
+                  AND e.entity_id='user:self' AND e.modality='real'
+                  AND e.event_id NOT IN (SELECT event_id FROM inactive_versions)
                   AND substr(e.session_id, 1, length(?))=?
                 ORDER BY e.lamport_ts, e.rowid
             """, (domain, session_prefix, session_prefix))
@@ -385,6 +434,8 @@ class ImmutableColdLedger:
                 INSERT OR REPLACE INTO event_policies(event_id, policy, expires_at_ms, projection)
                 SELECT event_id, policy, expires_at_ms, ? FROM event_policies WHERE event_id=?
             """, (json.dumps(projection), ids[0]))
+            if not self.parents(ids[0]):
+                versions.register(self._conn, ids[0], entry.scope, entry.content, entry.impact_tags)
             if len(ids) == 1 and procedure_slot and not sources[0].session_id.startswith("desk-"):
                 self._insert_procedure_projection(ids[0], procedure_slot)
             return True
@@ -398,6 +449,8 @@ class ImmutableColdLedger:
                 JOIN event_policies p USING(event_id)
                 JOIN key_vault k ON k.key_id=e.encryption_key_id
                 WHERE e.shredded=0 AND e.status=? AND p.projection!='{}'
+                  AND substr(e.session_id,1,5)!='desk-'
+                  AND e.event_id NOT IN (SELECT event_id FROM memory_versions WHERE retired=1)
                   AND (p.expires_at_ms=0 OR p.expires_at_ms>?)
                   AND NOT EXISTS (
                       SELECT 1 FROM json_each(p.projection, '$.source_event_ids') s
@@ -600,6 +653,8 @@ class ImmutableColdLedger:
                     created_at,
                 ),
             )
+            if status == EpistemicStatus.CONFIRMED and not parent_event_ids and (projection or {}).get("kind") != "fact":
+                versions.register(self._conn, event_id, scope, content, tags)
             if status == EpistemicStatus.CONFIRMED and procedure_slot and not session_id.startswith("desk-"):
                 self._insert_procedure_projection(event_id, procedure_slot)
 
@@ -683,10 +738,13 @@ class ImmutableColdLedger:
     def list_events(
         self, include_shredded: bool = False, *,
         session_prefix: str = "", event_ids: Optional[Sequence[str]] = None,
+        current_only: bool = False,
     ) -> List[MemoryEvent]:
         """Read only matching events and their keys from one SQLite snapshot."""
         filters = []
         params = []
+        if current_only:
+            filters.append("e.status='confirmed' AND e.event_id NOT IN (SELECT event_id FROM inactive_versions)")
         if not include_shredded:
             filters.append("e.shredded = 0")
         if session_prefix:
@@ -735,6 +793,7 @@ class ImmutableColdLedger:
             )
             self._conn.execute(f"UPDATE procedural_events SET revoked=1, value='' WHERE {affected}", params)
             self._conn.execute(f"DELETE FROM event_policies WHERE {affected}", params)
+            self._conn.execute(f"DELETE FROM memory_versions WHERE {affected}", params)
             return events, procedures
 
     def count(self, include_shredded: bool = False) -> int:
