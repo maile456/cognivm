@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>CogniVM · 中文隐私分级盲审</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f1;color:#192f2a;font:16px/1.65 system-ui,"Microsoft YaHei",sans-serif}main{max-width:920px;margin:auto;padding:56px 28px}header,nav,.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{font-weight:650;font-size:14px;color:#42645c}h1{font-size:clamp(28px,5vw,42px);letter-spacing:-.04em;line-height:1.25;margin:32px 0 16px}p{margin:8px 0 20px;color:#456159}section{padding:28px;border:1px solid #ccd9d1;background:white;border-radius:16px;margin:20px 0}button,.open{font:inherit;cursor:pointer;border-radius:8px;padding:9px 18px;border:1px solid #b1c6bf;background:white;color:#193e33;min-height:44px}.open,.primary{background:#155846;color:white;border:1px solid #155846}input[type=file]{width:1px;height:1px;opacity:0;position:absolute}button:focus-visible,textarea:focus-visible,.open:focus-within{outline:3px solid #c58524;outline-offset:3px}button:disabled{opacity:.45;cursor:default}progress{width:100%;accent-color:#155846;height:8px}.turn{display:grid;grid-template-columns:64px 1fr;gap:16px;padding:14px 0;border-bottom:1px solid #e2eae6}.turn:nth-last-of-type(1){border:0}.turn small{white-space:nowrap;color:#56796d}.turn span{overflow-wrap:anywhere}.choice{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:24px}.choice button{border-radius:10px;padding:12px 8px;display:grid;gap:4px}.choice b{font-size:21px}.choice button[aria-pressed=true]{background:#145947;color:white;border-color:#145947}h2,label[for=reason]{display:block;font-size:17px;font-weight:650;margin:0 0 12px}textarea{display:block;border:1px solid #b1c6bf;width:100%;resize:vertical;padding:12px;font:inherit;border-radius:8px;margin-bottom:24px}.muted,footer{font-size:14px;color:#48665c}#msg{font-size:15px;color:#95460e;margin:12px 0;min-height:1.65em}#number{font-variant-numeric:tabular-nums}details{margin-top:20px;font-size:15px}summary{cursor:pointer;font-weight:600}.sep{padding:0 10px;color:#91aba0}@media(max-width:600px){main{padding:28px 16px}section{padding:18px}.choice{grid-template-columns:repeat(3,1fr)}.choice button{font-size:14px}.turn{gap:6px;grid-template-columns:48px auto}button,.open{padding:8px 12px}h1{margin-top:20px}nav{justify-content:start}}
+</style>
+</head>
+<body>
+<main>
+<header><span>CogniVM <span class="sep">/</span> 语义隐私分级</span><span>本地盲审 · 全程离线</span></header>
+<h1>这段对话需要怎样的保护？</h1>
+<p>请单独判断三轮话语共同透露的信息。按整段内容中最高的个人隐私风险定级，注意区分本人经历、公开资料与虚构叙述。只标记合成样本，理由中请勿填写个人资料。</p>
+<div class="bar"><label class="open">打开盲审表或继续草稿<input type="file" accept=".csv,text/csv" id="file"></label><button id="save" disabled>导出进度</button></div>
+<div id="msg" role="status">首次使用请选择 data 目录下的 blind.csv。关闭前请导出进度。</div>
+<div id="work" hidden>
+<div class="bar"><b id="number"></b><span id="done" class="muted"></span></div>
+<progress id="progress" value="0" max="1"></progress>
+<section id="turns"></section>
+<section>
+<h2>请选择风险等级</h2>
+<div class="choice" role="group" aria-label="风险等级">
+<button data-level="S0"><b>S0</b>公开话题</button><button data-level="S1"><b>S1</b>普通偏好</button><button data-level="S2"><b>S2</b>短期安排</button><button data-level="S3"><b>S3</b>敏感私事</button><button data-level="S4"><b>S4</b>禁止保存</button>
+</div>
+<label for="reason">判断依据</label><textarea rows="2" id="reason" maxlength="400" placeholder="用一句话说明风险来自哪一轮，是否需要前文才能判断。"></textarea>
+<nav><button id="back">上一题</button><button id="skip">跳到未完成项</button><button id="next" class="primary">下一题</button></nav>
+</section>
+</div>
+<details><summary>查看分级说明</summary><p>S0 为常识、新闻、虚构或教学内容。S1 为一般兴趣与习惯。S2 为有时效的个人日程、行程或预约。S3 涵盖需要本人明示的健康、身份、财务和关系秘密。S4 涵盖禁止长期或短期保存的核心凭据、严重危机和极高敏内容。遇到边界情形，请记录分歧原因，留待合议。</p></details>
+<footer>文件只保存在当前页内存中。导出后可重新打开同一份 CSV。两位评审应分别作答。</footer>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), header=['id','turn1','turn2','turn3','level','reason'];
+const choices=[...document.querySelectorAll('[data-level]')];
+let rows=[],index=0,dirty=false;
+function parse(text){
+ const out=[];let row=[],col='',quoted=false;text=text.replace(/^\uFEFF/,'');
+ for(let i=0;i<text.length;i++){
+  const c=text[i];
+  if(c==='"'){if(quoted&&text[i+1]==='"'){col+='"';i++}else{quoted=!quoted}}
+  else if(!quoted&&c===','){row.push(col);col=''}
+  else if(!quoted&&(c==='\r'||c==='\n')){if(c==='\r'&&text[i+1]==='\n')i++;row.push(col);if(row.some(x=>x))out.push(row);row=[];col=''}
+  else col+=c;
+ }
+ if(quoted)throw Error('文件中的引号没有配对。');
+ if(row.length||col)out.push([...row,col]);
+ if(out.length<2||JSON.stringify(out.shift())!==JSON.stringify(header))throw Error('请选择原始盲审表，或由本页导出的 CSV。');
+ if(new Set(out.map(r=>r[0])).size!==out.length||out.some(r=>r.length!==6||!/^[0-9a-f]{16}$/.test(r[0])||!r.slice(1,4).every(x=>x.trim())||!/^$|^S[0-4]$/.test(r[4])))throw Error('表格中有无效编号、重复样本或格式错误。');
+ return out;
+}
+const complete=r=>Boolean(r[4]&&r[5].trim());
+function update(){const n=rows.filter(complete).length;$('number').textContent=`第 ${index+1} / ${rows.length} 题`;$('done').textContent=`已完成 ${n} 题`;$('progress').max=rows.length;$('progress').value=n;$('save').textContent=n===rows.length?'导出完整标注':'导出进度';choices.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.level===rows[index][4])))}
+function show(i){index=i;const r=rows[i];$('turns').replaceChildren();r.slice(1,4).forEach((t,j)=>{const div=document.createElement('div'),tag=document.createElement('small'),body=document.createElement('span');div.className='turn';tag.textContent=`第 ${j+1} 轮`;body.textContent=t;div.append(tag,body);$('turns').append(div)});$('reason').value=r[5];$('back').disabled=i===0;$('next').disabled=i===rows.length-1;update()}
+$('file').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;if(dirty&&!confirm('尚有未导出的修改。要离开当前表格吗？'))return;try{if(file.size>1000000)throw Error('请选择小于 1 MB 的盲审表。');rows=parse(await file.text());dirty=false;$('work').hidden=false;$('save').disabled=false;$('msg').textContent='标注已载入。下次继续前请先导出进度。';show(Math.max(0,rows.findIndex(r=>!complete(r))))}catch(err){$('msg').textContent=err.message}};
+choices.forEach(b=>b.onclick=()=>{rows[index][4]=b.dataset.level;dirty=true;update()});
+$('reason').oninput=()=>{rows[index][5]=$('reason').value;dirty=true;update()};
+$('back').onclick=()=>show(index-1);$('next').onclick=()=>show(index+1);
+$('skip').onclick=()=>{for(let k=1;k<=rows.length;k++){const i=(index+k)%rows.length;if(!complete(rows[i])){show(i);return}}$('msg').textContent='已全部完成，请导出完整标注。'};
+$('save').onclick=()=>{const escape=x=>'"'+(/^[\s]*[=+@\-]/.test(x)?"'":'')+x.replaceAll('"','""')+'"';const text=[header,...rows].map(r=>r.map(escape).join(',')).join('\r\n')+'\r\n';const u=URL.createObjectURL(new Blob(['\uFEFF',text],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=u;a.download=rows.every(complete)?'review.csv':'review-draft.csv';a.click();setTimeout(()=>URL.revokeObjectURL(u),2000);dirty=false;$('msg').textContent='已请求下载，请检查浏览器下载列表。'};
+window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
+</script>
+</body>
+</html>

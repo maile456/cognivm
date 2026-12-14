@@ -13,3 +13,12 @@ venv/
 .DS_Store
 Thumbs.db
 /.tmp/
+*.sqlite3-wal
+*.sqlite3-shm
+*.db-wal
+*.db-shm
+*.gguf
+~$*.docx
+~$*.pptx
+/reviewer*.csv
+/adjudication*.csv

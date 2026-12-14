@@ -2,3 +2,8 @@ docs/* linguist-documentation
 research/**/*.jsonl text eol=lf
 memeval/**/*.jsonl text eol=lf
 memeval/results/*.md text eol=lf
+privacy_study/data/* text eol=lf
+privacy_study/results/* text eol=lf
+graduation/results/**/*.jsonl text eol=lf
+graduation/results/*.jsonl text eol=lf
+promo/privacy_demo.srt text eol=lf

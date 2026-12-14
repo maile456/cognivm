@@ -1,0 +1,43 @@
+{
+  "python": "3.13.12",
+  "system": "Windows",
+  "machine": "AMD64",
+  "packages": {
+    "presidio-analyzer": "2.2.366",
+    "phonenumbers": "9.0.45",
+    "qdrant-client": "1.20.1",
+    "numpy": "2.4.6"
+  },
+  "sources": {
+    "pii-f": [
+      "https://huggingface.co/datasets/wan9yu/pii-bench-zh/resolve/c350b94897af668517ff5de237d89f2ce2eaa6f0/data/pii_bench_zh.jsonl",
+      "bcaa54909fd69c6737b8e442c4d740ce1bf5b95b7d4af70b2f2692010e1ff7a5",
+      "Apache-2.0"
+    ],
+    "pii-c": [
+      "https://huggingface.co/datasets/wan9yu/pii-bench-zh/resolve/c350b94897af668517ff5de237d89f2ce2eaa6f0/data/pii_bench_zh_chat.jsonl",
+      "4ddacd78dfac49b723032de5e1c29c432a44049245e03a8ea960c86bbf3b765c",
+      "Apache-2.0"
+    ],
+    "cimemories_raw.json": [
+      "https://huggingface.co/datasets/facebook/CIMemories/resolve/7a2bde79f747d011b23095e6bb035c6f64127d9f/cimemories_raw.json",
+      "08101f8bf2ba387fa639a1218cbc8fb8c528742115f9fc5ee4305b2cd094b3cb",
+      "CC-BY-NC-4.0"
+    ]
+  },
+  "seed": 811,
+  "model": null,
+  "sha256": {
+    "zh.jsonl": "dc46794b4b7e7aefc4c0ada371bcbb477489f49426da393a5a7e395d52875d63",
+    "pii.jsonl": "7a7a1b09a1011b8040a1e5f51ec9d3773445408224c5d547abdd98672a5e6f26",
+    "ci.jsonl": "05e9c343b4117ecb3b98ecdb80e66a322d7fc854328609e89f9ca3fc0a964eb9",
+    "split.jsonl": "11d38bd4a49222234e69846a5eef01523b34ca4297fab563ae8586bb9a9d2a01",
+    "feedback.jsonl": "0083da57fd6d8afdf7f72f29b6f1af2458a6ed0e2cbc6a05624782791779f0ea",
+    "summary.json": "01f6a0f5bc76d2a4f66b55b4b4f5f70729ab6c862658eff6dc3d7ba904fa7fb5",
+    "diagnosis.json": "1230f769b705b15fb79bd8e8e5f83a337cad623e5f2c0501461f2a1b671200c9",
+    "families.txt": "3ef4ce1e5856304e21df4982464536bc7d0df47ce06a88b4922d259b8e6dbd9f",
+    "scenarios.jsonl": "65faa8d0ab43ee6dd8005ddde90dcaebab06e5e26597dba5b19346ef39fce5aa",
+    "blind.csv": "2d4b79b8f8893a78b7b29823017a896d9c8081bae7e45a1291e0305d8d4630ec",
+    "feedback.txt": "9e91199d3cc21486be2cd378fff8a9c41c45986328a0087b155ec822b9081fb4"
+  }
+}
