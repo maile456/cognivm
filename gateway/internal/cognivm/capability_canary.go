@@ -15,8 +15,8 @@ import (
 
 type CapabilityToken struct {
 	Token           string   `json:"token"`
-	Name            string   `json:"name"`              // e.g. "Cursor IDE", "Web Agent", "One-Time Tax Task"
-	AllowedDomains  []string `json:"allowed_domains"`   // ["coding_style"] or ["*"]
+	Name            string   `json:"name"`            // e.g. "Cursor IDE", "Web Agent", "One-Time Tax Task"
+	AllowedDomains  []string `json:"allowed_domains"` // ["coding_style"] or ["*"]
 	ReadOnly        bool     `json:"read_only"`
 	MaxPrivacyLevel string   `json:"max_privacy_level"` // "S0" | "S1" | "S2"
 	RemainingUses   int      `json:"remaining_uses"`    // -1 = unlimited, >0 = ephemeral lease countdown
@@ -202,6 +202,10 @@ func (vm *TenantVM) RecallWithCapability(token string, req RecallRequest) (Recal
 	} else {
 		bundle.RenderedPrefix = strings.TrimSpace(sb.String())
 	}
+	// Capabilities authorize only the projected text. Do not expose the unprojected pages or facts.
+	bundle.L1CorePage = nil
+	bundle.L2PagedBlocks = nil
+	bundle.ExactFacts = nil
 	bundle.SuppressedByPrivacyCount = suppressed
 	return bundle, true, ""
 }

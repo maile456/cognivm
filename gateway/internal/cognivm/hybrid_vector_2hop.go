@@ -17,13 +17,13 @@ import (
 // user:self's seafood allergy AND person:girlfriend's love of seafood!).
 
 type HybridSearchResult struct {
-	EntryID     string   `json:"entry_id"`
-	Tier        string   `json:"tier"`
-	EntityID    string   `json:"entity_id"`
-	Content     string   `json:"content"`
-	ImpactTags  []string `json:"impact_tags"`
-	RRFScore    float64  `json:"rrf_score"`
-	Sources     []string `json:"sources"` // "bm25", "vector", "2hop_graph"
+	EntryID    string   `json:"entry_id"`
+	Tier       string   `json:"tier"`
+	EntityID   string   `json:"entity_id"`
+	Content    string   `json:"content"`
+	ImpactTags []string `json:"impact_tags"`
+	RRFScore   float64  `json:"rrf_score"`
+	Sources    []string `json:"sources"` // "bm25", "vector", "2hop_graph"
 }
 
 type HybridSearchResponse struct {
@@ -161,20 +161,8 @@ func (vm *TenantVM) HybridRRFSearch(query, exposureCtx, localEmbedURL, embedMode
 		vhits := make([]vecHit, 0, len(snap.L1Entries)+len(snap.L2Entries))
 		scorePool := func(list []CognitiveEntry, tier string) {
 			for _, e := range list {
-				if e.PrivacyLevel == PrivacyS4 {
+				if !entryAllowed(&e, exposureCtx, "", time.Now().UnixMilli()) {
 					continue
-				}
-				if exposureCtx == ExposurePublicScreen && len(e.EffectiveScope.AllowContexts) > 0 {
-					allow := false
-					for _, c := range e.EffectiveScope.AllowContexts {
-						if c == ExposurePublicScreen {
-							allow = true
-							break
-						}
-					}
-					if !allow {
-						continue
-					}
 				}
 				vm.mu.RLock()
 				vec := vm.embeddings[e.EntryID]
@@ -226,7 +214,7 @@ func (vm *TenantVM) HybridRRFSearch(query, exposureCtx, localEmbedURL, embedMode
 		var jointLines []string
 		checkHop := func(list []CognitiveEntry, tier string) {
 			for _, e := range list {
-				if e.PrivacyLevel == PrivacyS4 {
+				if !entryAllowed(&e, exposureCtx, "", time.Now().UnixMilli()) {
 					continue
 				}
 				matchedTag := false

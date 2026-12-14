@@ -81,6 +81,7 @@ type ScopeHeader struct {
 }
 
 type ExactFact struct {
+	OwnerEntryID  string `json:"owner_entry_id,omitempty"`
 	FactID        string `json:"fact_id"`
 	Key           string `json:"key"`
 	Value         string `json:"value"`
@@ -103,21 +104,21 @@ type ScratchpadEntry struct {
 }
 
 type EntryRevision struct {
-	Content   string `json:"content"`
-	EditedAt  int64  `json:"edited_at_ms"`
-	Reason    string `json:"reason"`
+	Content  string `json:"content"`
+	EditedAt int64  `json:"edited_at_ms"`
+	Reason   string `json:"reason"`
 }
 
 type SupersedeRecord struct {
-	RecordID       string         `json:"record_id"`
-	TimestampMs    int64          `json:"timestamp_ms"`
-	EntityID       string         `json:"entity_id"`
-	OldEntry       CognitiveEntry `json:"old_entry"`
-	OldTier        MemoryTier     `json:"old_tier"`
-	NewEntryID     string         `json:"new_entry_id"`
-	NewContent     string         `json:"new_content"`
-	Reason         string         `json:"reason"`
-	RolledBack     bool           `json:"rolled_back"`
+	RecordID    string         `json:"record_id"`
+	TimestampMs int64          `json:"timestamp_ms"`
+	EntityID    string         `json:"entity_id"`
+	OldEntry    CognitiveEntry `json:"old_entry"`
+	OldTier     MemoryTier     `json:"old_tier"`
+	NewEntryID  string         `json:"new_entry_id"`
+	NewContent  string         `json:"new_content"`
+	Reason      string         `json:"reason"`
+	RolledBack  bool           `json:"rolled_back"`
 }
 
 type CognitiveEntry struct {
@@ -157,16 +158,17 @@ type CompiledKVPage struct {
 }
 
 type IngestRequest struct {
-	Content          string    `json:"content"`
-	SessionID        string    `json:"session_id"`
-	TrustTier        TrustTier `json:"trust_tier"`
-	EntityID         string    `json:"entity_id"`
-	Modality         Modality  `json:"modality"`
-	Domain           string    `json:"domain"`
-	HardConstraint   bool      `json:"hard_constraint"`
-	ImmediateConfirm bool      `json:"immediate_confirm"`
-	Priority         float64   `json:"priority"`
-	Source           string    `json:"source"`
+	EffectiveScope   *EffectiveScopePolicy `json:"effective_scope,omitempty"`
+	Content          string                `json:"content"`
+	SessionID        string                `json:"session_id"`
+	TrustTier        TrustTier             `json:"trust_tier"`
+	EntityID         string                `json:"entity_id"`
+	Modality         Modality              `json:"modality"`
+	Domain           string                `json:"domain"`
+	HardConstraint   bool                  `json:"hard_constraint"`
+	ImmediateConfirm bool                  `json:"immediate_confirm"`
+	Priority         float64               `json:"priority"`
+	Source           string                `json:"source"`
 }
 
 type IngestResponse struct {
@@ -179,6 +181,7 @@ type IngestResponse struct {
 }
 
 type RecallRequest struct {
+	Domain           string   `json:"domain,omitempty"`
 	Query            string   `json:"query"`
 	EntityOverride   string   `json:"entity_override,omitempty"`
 	ModalityOverride Modality `json:"modality_override,omitempty"`
@@ -186,6 +189,7 @@ type RecallRequest struct {
 }
 
 type RecallBundle struct {
+	privateOnly              bool
 	Query                    string           `json:"query"`
 	DetectedEntity           string           `json:"detected_entity"`
 	DetectedModality         Modality         `json:"detected_modality"`

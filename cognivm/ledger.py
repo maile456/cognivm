@@ -1,9 +1,7 @@
-"""L3 Immutable Cold Ledger with per-event Crypto-Shredding.
+"""SQLite ledger with per-event keys, scope policies and derivation links.
 
-The Cold Ledger is the sole immutable Source of Truth in CogniVM.
-Every event is encrypted with an independent per-event data key; when a user
-requests permanent erasure, destroying the data key renders the historical
-ciphertext mathematically unrecoverable (GDPR-compliant Crypto-Shredding).
+Erasure removes keys and projection values in the live database. Backups,
+filesystem remnants and caller-owned copies are outside this contract.
 """
 
 from __future__ import annotations
@@ -16,8 +14,10 @@ import secrets
 import sqlite3
 import threading
 import time
-from typing import Dict, List, Mapping, Optional
+from dataclasses import asdict
+from typing import Dict, List, Mapping, Optional, Sequence
 
+from .privacy import EffectiveScopePolicy, OnDevicePrivacyDetector, PrivacyLevel
 from .types import EpistemicStatus, MemoryEvent, Modality, ScopeHeader, TrustTier, new_id
 
 
@@ -55,7 +55,7 @@ class KeyVault:
             )
             self._conn.commit()
 
-    def create_key(self) -> tuple[str, bytes]:
+    def create_key(self, *, commit: bool = True) -> tuple[str, bytes]:
         key_id = new_id("key")
         material = secrets.token_bytes(32)
         with self._lock:
@@ -63,7 +63,8 @@ class KeyVault:
                 "INSERT INTO key_vault (key_id, key_material, created_at_ms) VALUES (?, ?, ?)",
                 (key_id, material, int(time.time() * 1000)),
             )
-            self._conn.commit()
+            if commit:
+                self._conn.commit()
         return key_id, material
 
     def get_key(self, key_id: str) -> Optional[bytes]:
@@ -154,9 +155,106 @@ class ImmutableColdLedger:
                 "CREATE INDEX IF NOT EXISTS idx_procedural_scope "
                 "ON procedural_events(entity_id, modality, domain, slot)"
             )
+            legacy = self._conn.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='event_policies'"
+            ).fetchone() is None
+            self._conn.executescript("""
+                CREATE TABLE IF NOT EXISTS event_policies (
+                    event_id TEXT PRIMARY KEY,
+                    policy TEXT NOT NULL,
+                    expires_at_ms INTEGER NOT NULL,
+                    projection TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS idx_policy_expiry ON event_policies(expires_at_ms);
+                CREATE TABLE IF NOT EXISTS event_lineage (
+                    parent_id TEXT NOT NULL,
+                    child_id TEXT NOT NULL,
+                    PRIMARY KEY(parent_id, child_id),
+                    CHECK(parent_id != child_id)
+                );
+                CREATE INDEX IF NOT EXISTS idx_child ON event_lineage(child_id);
+            """)
+            # Migrate legacy tombstones that still contained the original value.
+            self._conn.execute("UPDATE procedural_events SET value='' WHERE revoked=1 AND value!=''")
+            if legacy:
+                self._migrate_procedure_policies()
             row = self._conn.execute("SELECT MAX(lamport_ts) FROM events").fetchone()
             self._lamport_ts = int(row[0]) if row and row[0] is not None else 0
             self._conn.commit()
+
+    def _migrate_procedure_policies(self) -> None:
+        """Recover old preferences once. Never infer consent or reset the original lease."""
+        detector = OnDevicePrivacyDetector()
+        rows = self._conn.execute("""
+            SELECT p.event_id, p.slot, p.value, p.created_at_ms
+            FROM procedural_events p LEFT JOIN events e USING(event_id)
+            LEFT JOIN event_policies a USING(event_id)
+            WHERE p.revoked=0 AND p.value!='' AND a.event_id IS NULL
+              AND COALESCE(e.shredded,0)=0
+        """).fetchall()
+        for eid, slot, text, created in rows:
+            assessment = detector.detect(f"{slot}: {text}", use_local_7b=False)
+            if assessment.level in (PrivacyLevel.S3_HIGH, PrivacyLevel.S4_CRITICAL_FORBIDDEN):
+                continue
+            policy = assessment.recommended_policy
+            if policy.ttl_hours:
+                policy.expires_at_ms = created + policy.ttl_hours * 3_600_000
+            self._save_policy(eid, policy, {})
+
+    def parents(self, event_id: str) -> List[str]:
+        with self._lock:
+            return [r[0] for r in self._conn.execute(
+                "SELECT parent_id FROM event_lineage WHERE child_id=? ORDER BY parent_id", (event_id,)
+            )]
+
+    def descendants(self, event_ids: Sequence[str]) -> List[str]:
+        """Return registered descendants, excluding the supplied roots."""
+        if not event_ids:
+            return []
+        roots = set(event_ids)
+        with self._lock:
+            rows = self._conn.execute("""
+                WITH RECURSIVE closure(id) AS (
+                    SELECT value FROM json_each(?)
+                    UNION
+                    SELECT child_id FROM event_lineage JOIN closure ON parent_id=closure.id
+                ) SELECT id FROM closure ORDER BY id
+            """, (json.dumps(sorted(roots)),))
+            return [r[0] for r in rows if r[0] not in roots]
+
+    def expired_ids(self, now_ms: int) -> List[str]:
+        with self._lock:
+            return [r[0] for r in self._conn.execute(
+                "SELECT event_id FROM event_policies WHERE expires_at_ms>0 AND expires_at_ms<=?",
+                (now_ms,),
+            )]
+
+    def policies(self, event_ids: Sequence[str]) -> Dict[str, EffectiveScopePolicy]:
+        """Fetch current persisted policies in one query, including external revocations."""
+        if not event_ids:
+            return {}
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT event_id, policy FROM event_policies WHERE event_id IN "
+                "(SELECT value FROM json_each(?))", (json.dumps(list(event_ids)),),
+            )
+            return {eid: EffectiveScopePolicy(**json.loads(raw)) for eid, raw in rows}
+
+    def replay_entries(self):
+        """Yield only confirmed entries written with replay metadata."""
+        with self._lock:
+            rows = self._conn.execute("""
+                SELECT e.*, p.projection FROM events e JOIN event_policies p USING(event_id)
+                WHERE e.shredded=0 AND e.status=? AND p.projection!='{}'
+                ORDER BY e.rowid
+            """, (EpistemicStatus.CONFIRMED.value,)).fetchall()
+            return [(self._row_to_event(row[:-1]), json.loads(row[-1])) for row in rows]
+
+    def _save_policy(self, event_id, policy, projection):
+        self._conn.execute(
+            "INSERT INTO event_policies VALUES(?,?,?,?)",
+            (event_id, json.dumps(asdict(policy)), policy.expires_at_ms, json.dumps(projection)),
+        )
 
     def list_procedural_events(self, *, include_revoked: bool = False) -> List[dict]:
         """Read the structured procedure stream from the main SQLite database."""
@@ -167,7 +265,7 @@ class ImmutableColdLedger:
                 "domain, kind, temporary, expires_at_ms, created_at_ms, revoked "
                 f"FROM procedural_events{clause} ORDER BY rowid ASC"
             ).fetchall()
-        return [
+        result = [
             {
                 "event_id": row[0],
                 "session_id": row[1],
@@ -184,10 +282,24 @@ class ImmutableColdLedger:
             }
             for row in rows
         ]
+        for item in result:
+            if not item["value"] and not item["revoked"]:
+                source = self.get(item["event_id"])
+                if source and not source.shredded:
+                    item["value"] = source.content.strip()
+        return [item for item in result if item["revoked"] or item["value"]]
 
-    def save_procedural_event(self, event: Mapping[str, object]) -> None:
+    def save_procedural_event(
+        self, event: Mapping[str, object], *, policy: Optional[EffectiveScopePolicy] = None,
+    ) -> None:
         """Commit one procedure event in the shared WAL-backed SQLite file."""
-        with self._lock:
+        with self._lock, self._conn:
+            if policy is not None:
+                self._save_policy(str(event["event_id"]), policy, {})
+            elif not self._conn.execute(
+                "SELECT 1 FROM events WHERE event_id=? AND shredded=0", (event["event_id"],)
+            ).fetchone():
+                raise ValueError("Missing or erased procedure source")
             self._conn.execute(
                 """
                 INSERT INTO procedural_events (
@@ -200,7 +312,7 @@ class ImmutableColdLedger:
                     str(event["session_id"]),
                     str(event["entity_id"]),
                     str(event["slot"]),
-                    str(event["value"]),
+                    str(event["value"]) if policy is not None else "",
                     str(event["modality"]),
                     str(event["domain"]),
                     "correct" if bool(event.get("correction", False)) else "assert",
@@ -214,17 +326,19 @@ class ImmutableColdLedger:
                     int(event["created_at_ms"]),
                 ),
             )
-            self._conn.commit()
 
     def revoke_procedural_event(self, event_id: str) -> bool:
-        """Mark a procedure source revoked without rewriting the event stream."""
-        with self._lock:
+        """Withdraw the procedure and remove its value, preserving the event ID."""
+        with self._lock, self._conn:
             cur = self._conn.execute(
-                "UPDATE procedural_events SET revoked = 1 "
+                "UPDATE procedural_events SET revoked=1, value='' "
                 "WHERE event_id = ? AND revoked = 0",
                 (event_id,),
             )
-            self._conn.commit()
+            self._conn.execute(
+                "DELETE FROM event_policies WHERE event_id=? AND NOT EXISTS "
+                "(SELECT 1 FROM events WHERE event_id=?)", (event_id, event_id)
+            )
             return cur.rowcount > 0
 
     def append(
@@ -236,16 +350,34 @@ class ImmutableColdLedger:
         status: EpistemicStatus,
         content: str,
         impact_tags: Optional[List[str]] = None,
+        policy: Optional[EffectiveScopePolicy] = None,
+        parent_event_ids: Sequence[str] = (),
+        projection: Optional[dict] = None,
     ) -> MemoryEvent:
         """Encrypt and append a new immutable event to the Cold Ledger."""
         tags = list(impact_tags or [])
-        with self._lock:
+        with self._lock, self._conn:
+            self._conn.execute("BEGIN IMMEDIATE")
             self._lamport_ts += 1
             lamport = self._lamport_ts
             event_id = new_id("evt")
             created_at = int(time.time() * 1000)
 
-            key_id, key_material = self._vault.create_key()
+            effective = policy or EffectiveScopePolicy()
+            for parent in sorted(set(parent_event_ids)):
+                row = self._conn.execute(
+                    "SELECT p.policy FROM event_policies p JOIN events e USING(event_id) "
+                    "WHERE event_id=? AND e.entity_id=? AND e.shredded=0",
+                    (parent, scope.entity_id),
+                ).fetchone()
+                if row is None:
+                    raise ValueError("Parent must be a live event of the same entity")
+                effective = effective.intersect(EffectiveScopePolicy(**json.loads(row[0])))
+                self._conn.execute("INSERT INTO event_lineage VALUES(?,?)", (parent, event_id))
+            if effective.is_expired(created_at):
+                raise ValueError("Expired source or policy")
+            self._save_policy(event_id, effective, projection or {})
+            key_id, key_material = self._vault.create_key(commit=False)
             nonce = secrets.token_bytes(16)
             plaintext = content.encode("utf-8")
             ciphertext = _xor_keystream(plaintext, key_material, nonce)
@@ -279,7 +411,6 @@ class ImmutableColdLedger:
                     created_at,
                 ),
             )
-            self._conn.commit()
 
         return MemoryEvent(
             event_id=event_id,
@@ -369,21 +500,34 @@ class ImmutableColdLedger:
             return [self._row_to_event(r) for r in rows]
 
     def crypto_shred(self, event_id: str) -> bool:
-        """Irreversibly shred an event by destroying its per-event encryption key."""
-        with self._lock:
-            row = self._conn.execute(
-                "SELECT encryption_key_id FROM events WHERE event_id = ?", (event_id,)
-            ).fetchone()
-            if not row:
-                return False
-            key_id = row[0]
-            self._vault.shred_key(key_id)
+        return bool(self.shred_tree([event_id])[0])
+
+    def shred_tree(self, roots: Sequence[str]) -> tuple[List[str], List[str]]:
+        """Serialize parent validation and cascade erasure with a single write lock."""
+        if not roots:
+            return [], []
+        with self._lock, self._conn:
+            self._conn.execute("BEGIN IMMEDIATE")
+            ids = sorted(set(roots).union(self.descendants(roots)))
+            params = (json.dumps(ids),)
+            affected = "event_id IN (SELECT value FROM json_each(?))"
+            events = [r[0] for r in self._conn.execute(
+                f"SELECT event_id FROM events WHERE shredded=0 AND {affected}", params
+            )]
+            procedures = [r[0] for r in self._conn.execute(
+                f"SELECT event_id FROM procedural_events WHERE revoked=0 AND {affected}", params
+            )]
             self._conn.execute(
-                "UPDATE events SET shredded = 1, status = ? WHERE event_id = ?",
-                (EpistemicStatus.RETRACTED.value, event_id),
+                f"DELETE FROM key_vault WHERE key_id IN (SELECT encryption_key_id FROM events WHERE {affected})",
+                params,
             )
-            self._conn.commit()
-            return True
+            self._conn.execute(
+                f"UPDATE events SET shredded=1, status=? WHERE {affected}",
+                (EpistemicStatus.RETRACTED.value, *params),
+            )
+            self._conn.execute(f"UPDATE procedural_events SET revoked=1, value='' WHERE {affected}", params)
+            self._conn.execute(f"DELETE FROM event_policies WHERE {affected}", params)
+            return events, procedures
 
     def count(self, include_shredded: bool = False) -> int:
         with self._lock:

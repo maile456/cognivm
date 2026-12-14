@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CogniVM · 受限视图</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f5f0;color:#203e34;font:16px/1.65 system-ui,"Microsoft YaHei",sans-serif}main{width:min(900px,100%);margin:auto;padding:32px 24px}header,nav,form{display:flex;align-items:center;flex-wrap:wrap;gap:8px}header{justify-content:space-between}h1{font-size:clamp(28px,4.5vw,42px);line-height:1.3;margin:36px 0 8px}h2{font-size:20px;margin:0 0 12px}p{color:#54665f;margin:8px 0 20px}button,input{font:inherit;padding:8px 14px;border-radius:8px;border:1px solid #c8d3cd;color:inherit;background:white;min-width:0}button{cursor:pointer}button[aria-pressed=true],button[type=submit]{background:#154f40;color:#fff;border-color:#154f40}input{flex:1 1 260px}section{padding:22px;background:#fff;border:1px solid #dce4dd;border-radius:14px;margin:20px 0}article,pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}article{padding:12px 0;border-top:1px solid #e7ece7}small{color:#54665f}pre:empty{display:none}pre{background:#eff6ef;padding:16px;border-radius:8px;margin-bottom:0}@media(max-width:480px){main{padding:20px 16px}section{padding:16px}nav button{font-size:14px}}
+</style>
+</head>
+<body><main>
+<header><strong>CogniVM</strong><nav><button data-view="public_screen">公屏</button><button data-view="proactive_push">主动提醒</button><button id="private">返回私密管理</button></nav></header>
+<h1 id="title">受限视图</h1><p>这里只显示当前场景允许使用的记忆。历史对话、待审内容、原始日志和编辑工具仅在私密管理页显示。</p>
+<section><h2>检查一次召回</h2><form><input name="query" required maxlength="500" autocomplete="off" placeholder="输入不含隐私的查询，例如旅行建议" aria-label="查询内容"><button type="submit">查看结果</button></form><pre id="answer" aria-live="polite"></pre></section>
+<section><h2>当前允许的记忆</h2><small id="status" aria-live="polite">正在读取…</small><div id="items"></div></section>
+</main>
+<script>
+const view=new URLSearchParams(location.search).get('view')==='proactive_push'?'proactive_push':'public_screen';
+const tenant=sessionStorage.getItem('cognivm.shareTenant')||'demo-user';
+const root='/v1/tenants/'+encodeURIComponent(tenant);
+const el=id=>document.getElementById(id);
+el('title').textContent=view==='public_screen'?'公屏可见的记忆':'允许主动提醒的记忆';
+for(const button of document.querySelectorAll('[data-view]')){
+ button.setAttribute('aria-pressed',String(button.dataset.view===view));
+ button.onclick=()=>location.replace('/?view='+button.dataset.view);
+}
+el('private').onclick=()=>{if(confirm('返回后会显示私密内容。请先结束投屏，确认继续吗？'))location.replace('/')};
+async function request(path,body){
+ const r=await fetch(root+path,{cache:'no-store',method:body?'POST':'GET',headers:{'X-CogniVM-Exposure':view,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
+ if(!r.ok)throw Error('读取失败，请检查本机网关。');return r.json();
+}
+let epoch=0;
+async function refresh(){
+ const token=++epoch;
+ try{
+  const data=await request('/snapshot');if(token!==epoch)return;
+  const entries=[...data.l1_entries,...data.l2_entries];
+  el('items').replaceChildren(...entries.map(e=>{const node=document.createElement('article');node.textContent=e.content;return node}));
+  el('status').textContent=entries.length?`当前场景可用 ${entries.length} 条`:'没有适用的记忆。';
+ }catch(err){el('items').replaceChildren();el('status').textContent=err.message}
+}
+document.querySelector('form').onsubmit=async event=>{
+ event.preventDefault();const query=new FormData(event.currentTarget).get('query');event.currentTarget.reset();el('answer').textContent='';
+ try{const b=await request('/recall',{query,exposure_context:view});el('answer').textContent=b.rendered_prefix||'没有适用的记忆。'}catch(err){el('answer').textContent=err.message}
+};
+refresh();setInterval(()=>{el('answer').textContent='';refresh()},30000);
+</script></body></html>

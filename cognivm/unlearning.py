@@ -1,12 +1,4 @@
-"""Zero-Ripple Transparent Unlearning Engine.
-
-Instead of fragile gradient ascent or broken linearized weight subtraction,
-CogniVM achieves 100% auditable, zero-ripple unlearning by combining:
-1. Full scan over the compact human-readable Cognitive Pages & Exact Facts
-   to surface BOTH direct matches AND indirect ripple candidates for review.
-2. Irreversible Crypto-Shredding on the L3 Cold Ledger.
-3. Immediate atomic invalidation and Prefill rebuild of affected KV pages.
-"""
+"""Review lexical matches, then cascade erasure through registered source IDs."""
 
 from __future__ import annotations
 
@@ -48,12 +40,13 @@ class ZeroRippleUnlearner:
     ) -> List[UnlearningCandidate]:
         """Scan all readable memory layers and surface direct + indirect ripple candidates."""
         topic_lower = topic.strip().lower()
+        if not topic_lower:
+            raise ValueError("Erasure requires a non-empty topic")
         topic_tokens = _tokenize(topic)
         ripple_terms = [t.strip().lower() for t in (related_terms or []) if t.strip()]
 
         candidates: List[UnlearningCandidate] = []
         direct_event_ids: Set[str] = set()
-        direct_sessions: Set[str] = set()
 
         # 1. Scan Ledger events for direct mentions to discover co-occurring ripple sessions
         all_events = self._ledger.list_events(include_shredded=False)
@@ -61,7 +54,6 @@ class ZeroRippleUnlearner:
             text_l = ev.content.lower()
             if topic_lower in text_l or (topic_tokens and topic_tokens <= _tokenize(ev.content)):
                 direct_event_ids.add(ev.event_id)
-                direct_sessions.add(ev.session_id)
                 candidates.append(
                     UnlearningCandidate(
                         item_type="ledger_event",
@@ -146,6 +138,20 @@ class ZeroRippleUnlearner:
                         )
                     )
 
+        roots = {c.item_id for c in candidates if c.item_type == "ledger_event"}
+        for row in self._ledger.list_procedural_events():
+            text = (row["slot"] + " " + row["value"]).lower()
+            if row["event_id"] not in roots and (
+                topic_lower in text or any(rt in text for rt in ripple_terms)
+            ):
+                candidates.append(UnlearningCandidate(
+                    "procedure", row["event_id"], "", "procedure_match", 1.0
+                ))
+                roots.add(row["event_id"])
+        for eid in self._ledger.descendants(sorted(roots)):
+            event = self._ledger.get(eid)
+            if event and not event.shredded:
+                candidates.append(UnlearningCandidate("ledger_event", eid, "", "descendant", 1.0))
         return candidates
 
     def execute(
@@ -155,22 +161,29 @@ class ZeroRippleUnlearner:
     ) -> UnlearningReport:
         """Execute irreversible Crypto-Shredding, page pruning, and atomic KV rebuild."""
         t0 = time.perf_counter()
-        shredded_events: List[str] = []
+        targets = {c.item_id for c in approved_candidates if c.item_type in ("ledger_event", "procedure")}
+        selected_entries = {c.item_id for c in approved_candidates if c.item_type == "cognitive_entry"}
+        selected_facts = {c.item_id for c in approved_candidates if c.item_type == "exact_fact"}
+        entries = self._pager.all_entries() + self._consolidator.list_tentative()
+        facts = self._symbolic.list_active()
+        for entry in entries:
+            if entry.entry_id in selected_entries:
+                targets.update(entry.source_event_ids)
+        targets.update(f.source_event_id for f in facts if f.fact_id in selected_facts)
+        shredded_events, procedures = self._ledger.shred_tree(sorted(targets))
+        targets.update(shredded_events)
         removed_entries: List[str] = []
         removed_facts: List[str] = []
 
-        for cand in approved_candidates:
-            if cand.item_type == "ledger_event":
-                if self._ledger.crypto_shred(cand.item_id):
-                    shredded_events.append(cand.item_id)
-            elif cand.item_type == "cognitive_entry":
-                affected = self._pager.remove_entry(cand.item_id)
-                removed_t = self._consolidator.remove_hypothesis(cand.item_id)
-                if affected or removed_t:
-                    removed_entries.append(cand.item_id)
-            elif cand.item_type == "exact_fact":
-                if self._symbolic.retract(cand.item_id):
-                    removed_facts.append(cand.item_id)
+        for entry in entries:
+            if entry.entry_id in selected_entries or targets.intersection(entry.source_event_ids):
+                self._pager.remove_entry(entry.entry_id)
+                self._consolidator.remove_hypothesis(entry.entry_id)
+                removed_entries.append(entry.entry_id)
+        for fact in facts:
+            if fact.fact_id in selected_facts or fact.source_event_id in targets:
+                if self._symbolic.retract(fact.fact_id):
+                    removed_facts.append(fact.fact_id)
 
         # Atomic Prefill rebuild of all dirty KV pages
         recompiled_pages = self._pager.recompile_dirty_pages()
@@ -183,4 +196,5 @@ class ZeroRippleUnlearner:
             removed_fact_ids=removed_facts,
             recompiled_page_ids=recompiled_pages,
             elapsed_ms=elapsed_ms,
+            revoked_procedure_ids=procedures,
         )

@@ -165,17 +165,17 @@ var semanticPrivacyRules = []semanticPrivacyRule{
 }
 
 var (
-	privacyDFA             *byteDFA
-	benignPrefKeywords     = []string{"喜欢", "偏好", "习惯", "过敏", "膝盖", "半月板", "prefer", "allergy", "knee"}
-	nonPersonalDiscourse   = []string{
+	privacyDFA           *byteDFA
+	benignPrefKeywords   = []string{"喜欢", "偏好", "习惯", "过敏", "膝盖", "半月板", "prefer", "allergy", "knee"}
+	nonPersonalDiscourse = []string{
 		"课本", "教材", "科普", "论文", "翻译", "新闻", "热搜", "报道", "纪录片",
 		"民法典", "法律条文", "条款", "我朋友", "我同事", "帮他", "帮她",
 		"translate", "paper abstract", "textbook", "news report", "my friend", "my colleague",
 	}
-	staticNoneDomains      = []string{"none"}
-	staticDefaultPolicy    = DefaultScopePolicy()
-	staticS4Policy         = EffectiveScopePolicy{AllowContexts: []string{}, AllowProactive: false, AllowedDomains: []string{}}
-	staticS3Policy         = EffectiveScopePolicy{AllowContexts: []string{ExposurePrivateSolo}, AllowProactive: false, AllowedDomains: []string{"*"}}
+	staticNoneDomains   = []string{"none"}
+	staticDefaultPolicy = DefaultScopePolicy()
+	staticS4Policy      = EffectiveScopePolicy{AllowContexts: []string{}, AllowProactive: false, AllowedDomains: []string{}}
+	staticS3Policy      = EffectiveScopePolicy{AllowContexts: []string{ExposurePrivateSolo}, AllowProactive: false, AllowedDomains: []string{"*"}}
 )
 
 const (
@@ -416,7 +416,7 @@ func policyForRisk(risk float64) (string, string, EffectiveScopePolicy, string) 
 			AllowedDomains: []string{"*"},
 			TTLHours:       ttlH,
 			ExpiresAtMs:    nowMs + int64(ttlH)*3600*1000,
-		}, "检测到 S2 中敏信息：已纳入短期记忆（7 天自动过期销毁），禁止主动推送。"
+		}, "检测到 S2 中敏信息：已纳入短期记忆（7 天后停止召回），禁止主动推送。"
 	case risk >= 15:
 		return PrivacyS1, ActionConfirmedControllable, DefaultScopePolicy(), "S1 常规个性化偏好：透明可控，支持随时增删改查、溯源与范围限制。"
 	default:
@@ -425,6 +425,9 @@ func policyForRisk(risk float64) (string, string, EffectiveScopePolicy, string) 
 }
 
 func callLocal7B(text string, cfg *Local7BConfig) (float64, []string, string, bool) {
+	if !isLoopbackURL(cfg.BaseURL) {
+		return 0, nil, "", false
+	}
 	body, _ := json.Marshal(map[string]any{
 		"model":       cfg.Model,
 		"temperature": 0.0,
@@ -441,7 +444,7 @@ func callLocal7B(text string, cfg *Local7BConfig) (float64, []string, string, bo
 	if cfg.APIKey != "" {
 		req.Header.Set("Authorization", "Bearer "+cfg.APIKey)
 	}
-	client := &http.Client{Timeout: 4 * time.Second}
+	client := &http.Client{Timeout: 4 * time.Second, CheckRedirect: noRedirect}
 	resp, err := client.Do(req)
 	if err != nil {
 		return 0, nil, "", false

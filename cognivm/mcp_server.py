@@ -33,6 +33,7 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
             "properties": {
                 "query": {"type": "string", "description": "User query or current task description."},
                 "entity_override": {"type": "string", "description": "Optional explicit entity ID."},
+                "domain_override": {"type": "string", "description": "Current task domain."},
                 "exposure_context": {
                     "type": "string",
                     "enum": ["private_solo", "public_screen", "proactive_push"],
@@ -88,7 +89,7 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
     },
     {
         "name": "memory_unlearn",
-        "description": "Execute transparent Zero-Ripple Unlearning with AES-256 Crypto-Shredding.",
+        "description": "Erase matching sources and registered descendants, then check live projections.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -173,6 +174,8 @@ class CogniVMMCPServer:
                 b = self.vm.recall(
                     str(args["query"]),
                     entity_override=args.get("entity_override"),
+                    domain_override=args.get("domain_override"),
+                    exposure_context=args.get("exposure_context", "private_solo"),
                 )
                 payload = {
                     "detected_entity": b.detected_entity,
@@ -195,37 +198,30 @@ class CogniVMMCPServer:
             elif name == "memory_ingest":
                 content = str(args["content"])
                 a = self.detector.detect(content)
-                if a.level == PrivacyLevel.S4_CRITICAL_FORBIDDEN:
-                    payload = {
-                        "routed_to": "blocked_s4_privacy",
-                        "stored": False,
-                        "privacy_level": a.level.value,
-                        "risk_score": a.risk_score,
-                        "user_notice": a.user_notice,
-                    }
-                else:
-                    confirm = bool(args.get("immediate_confirm", True)) and a.level != PrivacyLevel.S3_HIGH
-                    res = self.vm.ingest(
-                        content,
-                        entity_id=str(args.get("entity_id", "user:self")),
-                        hard_constraint=bool(args.get("hard_constraint", False)) and a.level in (PrivacyLevel.S0_PUBLIC, PrivacyLevel.S1_LOW),
-                        immediate_confirm=confirm,
-                    )
-                    payload = {
-                        "routed_to": res["routed_to"],
-                        "stored": True,
-                        "privacy_level": a.level.value,
-                        "risk_score": a.risk_score,
-                        "user_notice": a.user_notice,
-                    }
+                # Model-supplied flags are not evidence of a human's approval.
+                res = self.vm.ingest(
+                    content,
+                    entity_id=str(args.get("entity_id", "user:self")),
+                    hard_constraint=bool(args.get("hard_constraint", False)) and a.level in (PrivacyLevel.S0_PUBLIC, PrivacyLevel.S1_LOW),
+                    immediate_confirm=bool(args.get("immediate_confirm", True)),
+                    assessment=a, explicit_opt_in=False,
+                )
+                payload = {
+                    "routed_to": res["routed_to"],
+                    "stored": res["stored"],
+                    "privacy_level": a.level.value,
+                    "risk_score": a.risk_score,
+                    "user_notice": a.user_notice,
+                }
             elif name == "memory_record_fact":
                 key_str = str(args["key"])
                 val_str = str(args["value"])
                 a = self.detector.detect(f"{key_str}: {val_str}")
-                if a.level == PrivacyLevel.S4_CRITICAL_FORBIDDEN:
+                if a.level in (PrivacyLevel.S3_HIGH, PrivacyLevel.S4_CRITICAL_FORBIDDEN):
                     payload = {
                         "stored": False,
-                        "routed_to": "blocked_s4_privacy",
+                        "routed_to": "blocked_s4_privacy" if a.level == PrivacyLevel.S4_CRITICAL_FORBIDDEN
+                                     else "requires_explicit_opt_in",
                         "privacy_level": a.level.value,
                         "user_notice": a.user_notice,
                     }
@@ -235,6 +231,7 @@ class CogniVMMCPServer:
                         val_str,
                         entity_id=str(args.get("entity_id", "user:self")),
                         category=str(args.get("category", "general")),
+                        assessment=a,
                     )
                     payload = {"stored": True, "fact_id": fact.fact_id, "key": fact.key, "value": fact.value}
             elif name == "memory_unlearn":
@@ -257,6 +254,8 @@ class CogniVMMCPServer:
                         "shredded_events": len(rep.shredded_event_ids),
                         "removed_entries": len(rep.removed_entry_ids),
                         "recompiled_pages": len(rep.recompiled_page_ids),
+                        "revoked_procedures": len(rep.revoked_procedure_ids),
+                        "residual_event_ids": rep.residual_event_ids,
                         "elapsed_ms": round(rep.elapsed_ms, 3),
                     }
             elif name == "memory_stats":

@@ -13,13 +13,13 @@ import (
 // so the AI stops repeating the same mistake across sessions.
 
 type ImmunityRule struct {
-	RuleID         string   `json:"rule_id"`
-	Trigger        string   `json:"trigger"`         // Context / scenario where mistake happened
-	Forbidden      string   `json:"forbidden"`       // What the AI must NEVER repeat
-	Preferred      string   `json:"preferred"`       // What the user wants instead
-	ImpactTags     []string `json:"impact_tags"`
-	HitCount       int      `json:"hit_count"`
-	CreatedAtMs    int64    `json:"created_at_ms"`
+	RuleID      string   `json:"rule_id"`
+	Trigger     string   `json:"trigger"`   // Context / scenario where mistake happened
+	Forbidden   string   `json:"forbidden"` // What the AI must NEVER repeat
+	Preferred   string   `json:"preferred"` // What the user wants instead
+	ImpactTags  []string `json:"impact_tags"`
+	HitCount    int      `json:"hit_count"`
+	CreatedAtMs int64    `json:"created_at_ms"`
 }
 
 type CorrectionResult struct {
@@ -102,7 +102,7 @@ func (vm *TenantVM) DeleteImmunityRule(ruleID string) bool {
 // DetectAndRecordCorrection inspects a user reply (optionally paired with the previous AI reply)
 // and automatically creates a Mistake Immunity Rule when a correction/rejection signal is present.
 func (vm *TenantVM) DetectAndRecordCorrection(prevAssistantReply, userCorrection string) CorrectionResult {
-	if !isCorrectionMessage(userCorrection) {
+	if !isCorrectionMessage(userCorrection) || DetectSemanticPrivacy(userCorrection, nil).Level >= PrivacyS2 || DetectSemanticPrivacy(prevAssistantReply, nil).Level >= PrivacyS2 {
 		return CorrectionResult{Detected: false}
 	}
 	trigger := "通用开发与交互场景"

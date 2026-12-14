@@ -282,11 +282,43 @@ func isBlockedSSRFTarget(rawURL string) bool {
 	return false
 }
 
+func noRedirect(_ *http.Request, _ []*http.Request) error { return http.ErrUseLastResponse }
+
+// Semantic disclosures must stay local. A telephone number alone may be
+// relayed as an opaque placeholder only when tokenisation remains enabled.
+func localOnly(a PrivacyAssessment, maskPII bool) bool {
+	if a.Level < PrivacyS2 {
+		return false
+	}
+	return !(maskPII && a.Level == PrivacyS3 && a.DetectorStage == "stage1_fast_deterministic" && len(a.Domains) == 1 && a.Domains[0] == "D6_explicit_pii")
+}
+
+func privateHistory(v any, maskPII bool) bool {
+	switch x := v.(type) {
+	case string:
+		return localOnly(DetectSemanticPrivacy(x, nil), maskPII)
+	case []any:
+		for _, item := range x {
+			if privateHistory(item, maskPII) {
+				return true
+			}
+		}
+	case map[string]any:
+		for key, item := range x {
+			if _, skip := skipTokenizeKeys[key]; !skip && privateHistory(item, maskPII) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // newStreamingHTTPClient uses Timeout=0 so long reasoning/tool-call SSE streams (Codex / Claude Thinking)
 // are NEVER killed mid-stream, while bounding initial header wait via ResponseHeaderTimeout.
 func newStreamingHTTPClient() *http.Client {
 	return &http.Client{
-		Timeout: 0,
+		Timeout:       0,
+		CheckRedirect: noRedirect,
 		Transport: &http.Transport{
 			Proxy:                 http.ProxyFromEnvironment,
 			ResponseHeaderTimeout: 120 * time.Second,
@@ -378,14 +410,14 @@ func NewMultiProtocolProxyHandler(engine *MultiTenantEngine, cfg OpenAIProxyConf
 		capToken := strings.TrimSpace(r.Header.Get("X-CogniVM-Cap"))
 
 		if latestUserMsg != "" {
-			// Auto-capture Mistake Immunity guardrails on live proxy corrections
-			prevAsst := extractPreviousAssistantMessage(reqMap)
-			if corr := vm.DetectAndRecordCorrection(prevAsst, latestUserMsg); corr.Detected && corr.Rule != nil {
-				w.Header().Set("X-CogniVM-Immunity-Captured", corr.Rule.RuleID)
-			}
-
 			// Always evaluate SPCS v1.0 privacy first (even on code/log pastes!)
 			privAssess := DetectSemanticPrivacy(latestUserMsg, cfg.Local7B)
+			if privAssess.Level < PrivacyS2 {
+				prev := extractPreviousAssistantMessage(reqMap)
+				if corr := vm.DetectAndRecordCorrection(prev, latestUserMsg); corr.Detected && corr.Rule != nil {
+					w.Header().Set("X-CogniVM-Immunity-Captured", corr.Rule.RuleID)
+				}
+			}
 			if privAssess.Level == PrivacyS4 {
 				ingestRes = IngestResponse{RoutedTo: "blocked_s4_privacy", Privacy: &privAssess}
 			} else if isCodeOrLogNoise(latestUserMsg) {
@@ -448,7 +480,16 @@ func NewMultiProtocolProxyHandler(engine *MultiTenantEngine, cfg OpenAIProxyConf
 		upstream := cloudUpstream
 		routingTarget := "cloud_llm"
 
-		if (privLevel == PrivacyS4 || privLevel == PrivacyS3) && localUpstream != "" {
+		maskPII := !strings.EqualFold(r.Header.Get("X-CogniVM-PII-Mask"), "false")
+		mustStayLocal := privateHistory(reqMap, maskPII) || (ingestRes.Privacy != nil && localOnly(*ingestRes.Privacy, maskPII)) || recallBundle.privateOnly
+		if mustStayLocal && !isLoopbackURL(localUpstream) {
+			// Do not enter tokenisation, logs or proxy caches with a high-risk request.
+			w.Header().Set("X-CogniVM-Routing-Target", "local_model_required")
+			w.Header().Set("Content-Type", "application/json; charset=utf-8")
+			_ = json.NewEncoder(w).Encode(map[string]any{"object": "chat.completion", "choices": []any{map[string]any{"index": 0, "finish_reason": "stop", "message": map[string]string{"role": "assistant", "content": "当前请求含受限内容，未发送到云端。请配置本机模型后重试。"}}}})
+			return
+		}
+		if (mustStayLocal || privLevel == PrivacyS3) && isLoopbackURL(localUpstream) {
 			upstream = localUpstream
 			routedToLocal = true
 			routingTarget = "local_private_llm"

@@ -8,15 +8,15 @@ import (
 
 // LedgerViewItem is a safe human-readable projection of an L3 Cold Ledger record.
 type LedgerViewItem struct {
-	EventID    string          `json:"event_id"`
-	LamportTS  uint64          `json:"lamport_ts"`
-	SessionID  string          `json:"session_id"`
-	TrustTier  TrustTier       `json:"trust_tier"`
-	Scope      ScopeHeader     `json:"scope"`
-	Status     EpistemicStatus `json:"status"`
-	Content    string          `json:"content"`
-	Shredded   bool            `json:"shredded"`
-	CreatedAt  int64           `json:"created_at_ms"`
+	EventID   string          `json:"event_id"`
+	LamportTS uint64          `json:"lamport_ts"`
+	SessionID string          `json:"session_id"`
+	TrustTier TrustTier       `json:"trust_tier"`
+	Scope     ScopeHeader     `json:"scope"`
+	Status    EpistemicStatus `json:"status"`
+	Content   string          `json:"content"`
+	Shredded  bool            `json:"shredded"`
+	CreatedAt int64           `json:"created_at_ms"`
 }
 
 // TenantSnapshot exposes the complete layered state of a TenantVM for the OS Inspector UI.
@@ -198,7 +198,7 @@ func (vm *TenantVM) UpdateEntry(entryID string, req UpdateEntryRequest) (*Cognit
 		entry = e
 		oldTier = TierL2Paged
 	}
-	if entry == nil {
+	if entry == nil || (entry.Status == StatusTentative && entry.PrivacyLevel == PrivacyS3) {
 		return nil, false
 	}
 
@@ -215,11 +215,17 @@ func (vm *TenantVM) UpdateEntry(entryID string, req UpdateEntryRequest) (*Cognit
 		newContent := strings.TrimSpace(req.Content)
 		// Re-run SPCS v1.0 Privacy Gate so editing cannot smuggle S4 critical privacy into storage!
 		assessment := DetectSemanticPrivacy(newContent, vm.local7b)
-		if assessment.Level == PrivacyS4 {
+		if assessment.Level == PrivacyS4 || (assessment.Level == PrivacyS3 && (entry.PrivacyLevel != PrivacyS3 || entry.Content != newContent)) {
 			return nil, false
 		}
 		if newContent != entry.Content {
 			oldContent := entry.Content
+			for id, f := range vm.exactFacts {
+				if f.OwnerEntryID == entryID {
+					delete(vm.exactFacts, id)
+				}
+			}
+			delete(vm.embeddings, entryID)
 			entry.Revisions = append(entry.Revisions, EntryRevision{
 				Content:  oldContent,
 				EditedAt: time.Now().UnixMilli(),
@@ -235,12 +241,7 @@ func (vm *TenantVM) UpdateEntry(entryID string, req UpdateEntryRequest) (*Cognit
 				NewContent:  newContent,
 				Reason:      "手动编辑修订",
 			})
-			if vm.wal != nil {
-				vm.wal.Append(vm.tenantID, "update_content", map[string]string{
-					"old_content": oldContent,
-					"new_content": newContent,
-				})
-			}
+
 		}
 		entry.Content = newContent
 		entry.TokenCount = EstimateTokens(entry.Content)
@@ -275,12 +276,24 @@ func (vm *TenantVM) UpdateEntry(entryID string, req UpdateEntryRequest) (*Cognit
 		}
 		entry.EffectiveScope = policy
 	}
+	if limit := entry.CreatedAtMs + 168*3600000; entry.PrivacyLevel == PrivacyS2 && (entry.EffectiveScope.ExpiresAtMs == 0 || entry.EffectiveScope.ExpiresAtMs > limit) {
+		entry.EffectiveScope.ExpiresAtMs = limit
+		entry.EffectiveScope.TTLHours = 168
+	}
 	entry.LastAccessedMs = time.Now().UnixMilli()
 
 	// Append revision event to Cold Ledger to preserve immutable audit trail
 	ev, _ := vm.ledger.Append("inspector_edit", TrustUserDirect, entry.Scope, entry.Status, entry.ImpactMask, "[EDIT] "+entry.Content)
 	if ev != nil {
 		entry.SourceEventIDs = append(entry.SourceEventIDs, ev.EventID)
+		if entry.Status == StatusConfirmed {
+			for id, f := range vm.exactFacts {
+				if f.OwnerEntryID == entryID {
+					delete(vm.exactFacts, id)
+				}
+			}
+			vm.autoExtractFactsLocked(entry.Content, entry.Scope.EntityID, ev.EventID, entryID)
+		}
 	}
 
 	// Handle tier move if requested (for confirmed entries)
@@ -310,6 +323,11 @@ func (vm *TenantVM) UpdateEntry(entryID string, req UpdateEntryRequest) (*Cognit
 
 	vm.recompileDirtyLocked()
 	vm.invalidateViewCacheLocked()
+	vm.metaSchemas = nil
+	if vm.wal != nil && entry.Status == StatusConfirmed {
+		vm.wal.Append(vm.tenantID, "forget_entry", entry.EntryID)
+		vm.wal.Append(vm.tenantID, "ingest", saveEntry(*entry, vm.l1Entries[entryID] != nil))
+	}
 	cp := *entry
 	return &cp, true
 }
@@ -346,8 +364,9 @@ func (vm *TenantVM) DeleteEntry(entryID string) bool {
 			for _, eid := range target.SourceEventIDs {
 				vm.ledger.CryptoShred(eid)
 			}
-			if vm.wal != nil && target.Content != "" {
-				vm.wal.Append(vm.tenantID, "delete_content", map[string]string{"content": target.Content})
+			vm.discardDerivedLocked(target)
+			if vm.wal != nil && len(target.SourceEventIDs) > 0 {
+				vm.wal.Append(vm.tenantID, "forget_entry", entryID)
 			}
 		}
 		vm.recompileDirtyLocked()
@@ -423,7 +442,18 @@ func (vm *TenantVM) ConfirmHypothesis(entryID string, approve bool, promoteToL1 
 		return nil, true
 	}
 
+	if e.PrivacyLevel == PrivacyS3 && len(e.SourceEventIDs) == 0 {
+		ev, err := vm.ledger.Append("explicit_opt_in", TrustUserDirect, e.Scope, StatusConfirmed, e.ImpactMask, e.Content)
+		if err != nil {
+			vm.tentative[entryID] = e
+			return nil, false
+		}
+		e.SourceEventIDs = []string{ev.EventID}
+	}
 	e.Status = StatusConfirmed
+	if len(e.SourceEventIDs) > 0 {
+		vm.autoExtractFactsLocked(e.Content, e.Scope.EntityID, e.SourceEventIDs[0], e.EntryID)
+	}
 	e.ReinforcementCount++
 	e.LastAccessedMs = time.Now().UnixMilli()
 	if promoteToL1 && e.Scope.EntityID == "user:self" {
@@ -441,6 +471,9 @@ func (vm *TenantVM) ConfirmHypothesis(entryID string, approve bool, promoteToL1 
 	}
 	vm.recompileDirtyLocked()
 	vm.invalidateViewCacheLocked()
+	if vm.wal != nil && e.PrivacyLevel == PrivacyS3 {
+		vm.wal.Append(vm.tenantID, "ingest", saveEntry(*e, vm.l1Entries[entryID] != nil))
+	}
 	cp := *e
 	return &cp, true
 }
@@ -490,6 +523,12 @@ func (vm *TenantVM) DeleteFact(factID string) bool {
 		return false
 	}
 	f.Retracted = true
+	if f.OwnerEntryID == "" {
+		vm.ledger.CryptoShred(f.SourceEventID)
+		if vm.wal != nil {
+			vm.wal.Append(vm.tenantID, "forget_fact", f.FactID)
+		}
+	}
 	vm.invalidateViewCacheLocked()
 	return true
 }

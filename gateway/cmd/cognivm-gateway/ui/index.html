@@ -883,7 +883,9 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
-let currentTenant = 'demo-user';
+let currentTenant = sessionStorage.getItem('cognivm.shareTenant') || 'demo-user';
+sessionStorage.removeItem('cognivm.shareTenant');
+document.getElementById('tenantInput').value = currentTenant;
 let currentTab = 'l1';
 let currentLeftView = 'cards';
 let currentRightTab = 'chat';
@@ -952,6 +954,13 @@ async function refresh() {
 }
 
 function setWorkspaceMode(mode) {
+  if (mode === 'public_screen' || mode === 'proactive_push') {
+    // Discard the administrative DOM including previous messages and pending requests.
+    document.documentElement.style.visibility = 'hidden';
+    sessionStorage.setItem('cognivm.shareTenant', currentTenant);
+    location.replace('/?view=' + mode);
+    return;
+  }
   workspaceMode = mode;
   document.querySelectorAll('.mode-pill').forEach(el => el.classList.toggle('active', el.dataset.mode === mode));
   const sel = document.getElementById('exposureSelect');
@@ -1256,7 +1265,7 @@ async function submitModal() {
     await api(`/entries/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify({ content, entity_id: entity, priority, target_tier: tier === 'l1_core' ? 'l1_core' : 'l2_paged', effective_scope }) });
     toast('记忆与生效范围已更新，KV 页已重建');
   } else {
-    const body = { content, entity_id: entity, priority };
+    const body = { content, entity_id: entity, priority, effective_scope };
     if (tier === 'l1_core') body.hard_constraint = true;
     else if (tier === 'l2_paged') body.immediate_confirm = true;
     else if (tier === 'untrusted_web') { body.trust_tier = 'untrusted_web'; body.source = 'https://simulated-web.example'; }
@@ -1264,7 +1273,7 @@ async function submitModal() {
     if (res.routed_to === 'blocked_s4_privacy') {
       toast('已触发 S4 隐私保护：内容绝对不入库！');
     } else {
-      toast('新记忆已写入');
+      toast(res.privacy?.user_notice || '新记忆已写入');
     }
   }
   closeModal();

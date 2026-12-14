@@ -72,8 +72,10 @@ class EffectiveScopePolicy:
         now = now_ms if now_ms is not None else int(time.time() * 1000)
         return now >= self.expires_at_ms
 
-    def allows_exposure(self, context: ExposureContext, domain: str = "general") -> bool:
-        if self.is_expired():
+    def allows_exposure(
+        self, context: ExposureContext, domain: str = "general", *, now_ms: Optional[int] = None,
+    ) -> bool:
+        if self.is_expired(now_ms):
             return False
         if context == ExposureContext.PROACTIVE_PUSH and not self.allow_proactive:
             return False
@@ -82,6 +84,23 @@ class EffectiveScopePolicy:
         if "*" not in self.allowed_domains and domain not in self.allowed_domains:
             return False
         return True
+
+    def intersect(self, other: "EffectiveScopePolicy") -> "EffectiveScopePolicy":
+        """A derived memory inherits every source's restrictions and earliest expiry."""
+        domains = set(self.allowed_domains)
+        if "*" in domains:
+            domains = set(other.allowed_domains)
+        elif "*" not in other.allowed_domains:
+            domains.intersection_update(other.allowed_domains)
+        return EffectiveScopePolicy(
+            allow_contexts=sorted(set(self.allow_contexts) & set(other.allow_contexts)),
+            allow_proactive=self.allow_proactive and other.allow_proactive,
+            allowed_domains=sorted(domains),
+            ttl_hours=min((h for h in (self.ttl_hours, other.ttl_hours) if h > 0), default=0),
+            expires_at_ms=min(
+                (t for t in (self.expires_at_ms, other.expires_at_ms) if t > 0), default=0,
+            ),
+        )
 
 
 @dataclass
@@ -238,7 +257,7 @@ def _policy_from_level(level: PrivacyLevel) -> Tuple[PrivacyAction, EffectiveSco
                 allowed_domains=["*"],
                 ttl_hours=0,
             ),
-            "检测到 S3 高敏语义隐私：默认不自动入库，已进入待审区等待你手动授权；即使授权也默认限定仅私密单人语境、禁止主动推送。",
+            "检测到 S3 高敏语义隐私。授权前不写入记忆，授权后仅限私密单人语境，禁止主动推送。",
         )
     if level == PrivacyLevel.S2_MEDIUM:
         ttl_h = 168  # 7 days

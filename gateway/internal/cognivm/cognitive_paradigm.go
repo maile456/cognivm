@@ -64,8 +64,8 @@ func hasBeliefUpdateCue(text string) bool {
 // ComputeSurprise measures the information-theoretic prediction error of `text`
 // against the tenant's PriorModel (Laplace-smoothed self-information + novelty ratio).
 func (vm *TenantVM) ComputeSurprise(text string) SurpriseAssessment {
-	vm.mu.RLock()
-	defer vm.mu.RUnlock()
+	vm.mu.Lock()
+	defer vm.mu.Unlock()
 	return vm.computeSurpriseLocked(text, false)
 }
 
@@ -163,7 +163,12 @@ func (vm *TenantVM) updatePriorLocked(text string) {
 // predictable/redundant statements reinforce the prior without bloating the memory store,
 // while surprising/novel/turning-point statements are encoded and fed to Meta-Schema induction.
 func (vm *TenantVM) PredictiveIngest(req IngestRequest) PredictiveIngestResponse {
-	if DetectSemanticPrivacy(req.Content, vm.local7b).Level == PrivacyS4 {
+	level := DetectSemanticPrivacy(req.Content, vm.local7b).Level
+	if level == PrivacyS3 {
+		ing := vm.Ingest(req)
+		return PredictiveIngestResponse{Ingest: &ing, Surprise: SurpriseAssessment{Action: "pending_consent"}}
+	}
+	if level == PrivacyS4 {
 		return PredictiveIngestResponse{
 			Surprise: SurpriseAssessment{
 				SurpriseScore: 1.0,
@@ -279,12 +284,12 @@ func (vm *TenantVM) RebuildMetaSchemas() []MetaSchema {
 	schemas := make([]MetaSchema, 0, len(metaAxisCatalog))
 	allEntries := make([]*CognitiveEntry, 0, len(vm.l1Entries)+len(vm.l2Entries))
 	for _, e := range vm.l1Entries {
-		if e.Scope.EntityID == "user:self" {
+		if e.Scope.EntityID == "user:self" && e.PrivacyLevel < PrivacyS2 && e.EffectiveScope.ExpiresAtMs == 0 && entryAllowed(e, ExposurePublicScreen, "general", time.Now().UnixMilli()) {
 			allEntries = append(allEntries, e)
 		}
 	}
 	for _, e := range vm.l2Entries {
-		if e.Scope.EntityID == "user:self" {
+		if e.Scope.EntityID == "user:self" && e.PrivacyLevel < PrivacyS2 && e.EffectiveScope.ExpiresAtMs == 0 && entryAllowed(e, ExposurePublicScreen, "general", time.Now().UnixMilli()) {
 			allEntries = append(allEntries, e)
 		}
 	}
@@ -378,12 +383,12 @@ func (vm *TenantVM) ZeroShotMetaTransfer(query string) []MetaSchema {
 // --- 3. Reconsolidation via Implicit Feedback (Synaptic Weight + Context Splitting) ---
 
 type ReconsolidationEvent struct {
-	EntryID        string  `json:"entry_id"`
-	Snippet        string  `json:"snippet"`
-	Action         string  `json:"action"` // reinforced | decayed | context_split
-	ContextLabel   string  `json:"context_label,omitempty"`
-	NewWeight      float64 `json:"new_weight"`
-	Explanation    string  `json:"explanation"`
+	EntryID      string  `json:"entry_id"`
+	Snippet      string  `json:"snippet"`
+	Action       string  `json:"action"` // reinforced | decayed | context_split
+	ContextLabel string  `json:"context_label,omitempty"`
+	NewWeight    float64 `json:"new_weight"`
+	Explanation  string  `json:"explanation"`
 }
 
 type ReconsolidationReport struct {

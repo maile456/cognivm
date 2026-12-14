@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"reflect"
 	"sort"
 	"strings"
 	"time"
@@ -106,12 +107,12 @@ type ImportedItem struct {
 }
 
 type ImportReport struct {
-	Format      string         `json:"format"`
-	Imported    int            `json:"imported"`
-	BlockedS4   int            `json:"blocked_s4"`
-	SkippedDup  int            `json:"skipped_dup"`
-	FactsAdded  int            `json:"facts_added"`
-	Items       []ImportedItem `json:"items"`
+	Format     string         `json:"format"`
+	Imported   int            `json:"imported"`
+	BlockedS4  int            `json:"blocked_s4"`
+	SkippedDup int            `json:"skipped_dup"`
+	FactsAdded int            `json:"facts_added"`
+	Items      []ImportedItem `json:"items"`
 }
 
 type ExportBundle struct {
@@ -696,7 +697,7 @@ func (vm *TenantVM) Consolidate() ConsolidationReport {
 				continue
 			}
 			for j := i + 1; j < len(list); j++ {
-				if removed[list[j].EntryID] || list[i].Scope.EntityID != list[j].Scope.EntityID {
+				if removed[list[j].EntryID] || list[i].PrivacyLevel >= PrivacyS2 || list[j].PrivacyLevel >= PrivacyS2 || list[i].Scope != list[j].Scope || !reflect.DeepEqual(list[i].EffectiveScope, list[j].EffectiveScope) {
 					continue
 				}
 				bj := runeBigrams(list[j].Content)
@@ -781,25 +782,25 @@ type PlaygroundChatRequest struct {
 }
 
 type PlaygroundChatResponse struct {
-	Reply                string           `json:"reply"`
-	Mode                 string           `json:"mode"` // cloud_upstream | local_ollama | local_simulation
-	MatchedEntryIDs      []string         `json:"matched_entry_ids"`
-	MatchedFactIDs       []string         `json:"matched_fact_ids"`
-	SuppressedByPrivacy  int              `json:"suppressed_by_privacy"`
-	RecallLatencyUs      float64          `json:"recall_latency_us"`
-	DetectedEntity       string           `json:"detected_entity"`
-	DetectedModality     Modality         `json:"detected_modality"`
-	MaskedUserMessage    string           `json:"masked_user_message"`
-	MaskedSecretsCount   int              `json:"masked_secrets_count"`
-	MaskedLabels         []string         `json:"masked_labels,omitempty"`
-	Canaries             []CanaryRecord   `json:"canaries,omitempty"`
-	LearnedEntryID       string           `json:"learned_entry_id,omitempty"`
-	LearnedRoutedTo      string           `json:"learned_routed_to,omitempty"`
-	LearnedPrivacyLevel  string           `json:"learned_privacy_level,omitempty"`
-	LearnedImmunity      *ImmunityRule          `json:"learned_immunity,omitempty"`
-	Attributions         []AttributionHit       `json:"attributions,omitempty"`
-	Reconsolidation      *ReconsolidationReport `json:"reconsolidation,omitempty"`
-	Surprise             *SurpriseAssessment    `json:"surprise,omitempty"`
+	Reply               string                 `json:"reply"`
+	Mode                string                 `json:"mode"` // cloud_upstream | local_ollama | local_simulation
+	MatchedEntryIDs     []string               `json:"matched_entry_ids"`
+	MatchedFactIDs      []string               `json:"matched_fact_ids"`
+	SuppressedByPrivacy int                    `json:"suppressed_by_privacy"`
+	RecallLatencyUs     float64                `json:"recall_latency_us"`
+	DetectedEntity      string                 `json:"detected_entity"`
+	DetectedModality    Modality               `json:"detected_modality"`
+	MaskedUserMessage   string                 `json:"masked_user_message"`
+	MaskedSecretsCount  int                    `json:"masked_secrets_count"`
+	MaskedLabels        []string               `json:"masked_labels,omitempty"`
+	Canaries            []CanaryRecord         `json:"canaries,omitempty"`
+	LearnedEntryID      string                 `json:"learned_entry_id,omitempty"`
+	LearnedRoutedTo     string                 `json:"learned_routed_to,omitempty"`
+	LearnedPrivacyLevel string                 `json:"learned_privacy_level,omitempty"`
+	LearnedImmunity     *ImmunityRule          `json:"learned_immunity,omitempty"`
+	Attributions        []AttributionHit       `json:"attributions,omitempty"`
+	Reconsolidation     *ReconsolidationReport `json:"reconsolidation,omitempty"`
+	Surprise            *SurpriseAssessment    `json:"surprise,omitempty"`
 }
 
 func looksLikePersonalStatement(msg string) bool {
@@ -829,12 +830,16 @@ func (vm *TenantVM) PlaygroundChat(req PlaygroundChatRequest, proxyCfg OpenAIPro
 	}
 
 	// 0. Implicit Feedback Reconsolidation on previously recalled memories
-	recon := vm.ProcessImplicitFeedback(msg, nil)
+	priv := DetectSemanticPrivacy(msg, proxyCfg.Local7B)
+	var recon ReconsolidationReport
+	if expCtx == ExposurePrivateSolo && priv.Level < PrivacyS2 {
+		recon = vm.ProcessImplicitFeedback(msg, nil)
+	}
 	surprise := vm.ComputeSurprise(msg)
 
 	// 1. Auto-detect Mistake Corrections -> Mistake Immunity Guardrail ("犯错免疫系统")
 	var learnedImm *ImmunityRule
-	if req.AutoLearn {
+	if req.AutoLearn && priv.Level < PrivacyS2 {
 		if corr := vm.DetectAndRecordCorrection(req.PrevReply, msg); corr.Detected && corr.Rule != nil {
 			learnedImm = corr.Rule
 		}
@@ -842,7 +847,7 @@ func (vm *TenantVM) PlaygroundChat(req PlaygroundChatRequest, proxyCfg OpenAIPro
 
 	// 1b. Optional Auto-Learn if user states a personal rule/preference/update
 	var learnedID, learnedRoute, learnedPriv string
-	if req.AutoLearn && learnedImm == nil && looksLikePersonalStatement(msg) {
+	if req.AutoLearn && learnedImm == nil && (looksLikePersonalStatement(msg) || priv.Level >= PrivacyS3) {
 		hard := isHardRuleLine(msg)
 		ing := vm.Ingest(IngestRequest{
 			Content:          msg,
@@ -885,7 +890,9 @@ func (vm *TenantVM) PlaygroundChat(req PlaygroundChatRequest, proxyCfg OpenAIPro
 	var maskedMsg string
 	var maskedCount int
 	var canaries []CanaryRecord
-	if req.CanaryMode {
+	if priv.Level >= PrivacyS3 {
+		maskedMsg = "[已限制显示]"
+	} else if req.CanaryMode {
 		maskedMsg, canaries = vm.TokenizeWithCanary(msg, "playground_relay")
 		maskedCount = len(canaries)
 		if maskedCount == 0 {
@@ -929,10 +936,11 @@ func (vm *TenantVM) PlaygroundChat(req PlaygroundChatRequest, proxyCfg OpenAIPro
 	targetURL := ""
 	mode := "local_simulation"
 	if !proxyCfg.OfflineAudit {
-		priv := DetectSemanticPrivacy(msg, proxyCfg.Local7B)
-		if (priv.Level == PrivacyS3 || priv.Level == PrivacyS4) && proxyCfg.LocalLLMURL != "" {
-			targetURL = strings.TrimRight(proxyCfg.LocalLLMURL, "/") + "/chat/completions"
-			mode = "local_ollama"
+		if priv.Level >= PrivacyS2 || bundle.privateOnly {
+			if isLoopbackURL(proxyCfg.LocalLLMURL) {
+				targetURL = strings.TrimRight(proxyCfg.LocalLLMURL, "/") + "/chat/completions"
+				mode = "local_ollama"
+			}
 		} else if proxyCfg.UpstreamURL != "" {
 			targetURL = strings.TrimRight(proxyCfg.UpstreamURL, "/") + "/chat/completions"
 			mode = "cloud_upstream"
@@ -943,6 +951,10 @@ func (vm *TenantVM) PlaygroundChat(req PlaygroundChatRequest, proxyCfg OpenAIPro
 	}
 
 	if targetURL != "" {
+		promptMessage := maskedMsg
+		if mode == "local_ollama" && priv.Level >= PrivacyS3 {
+			promptMessage = msg
+		}
 		modelName := req.Model
 		if modelName == "" {
 			if mode == "local_ollama" && proxyCfg.LocalLLMModel != "" {
@@ -959,7 +971,7 @@ func (vm *TenantVM) PlaygroundChat(req PlaygroundChatRequest, proxyCfg OpenAIPro
 			"model": modelName,
 			"messages": []map[string]string{
 				{"role": "system", "content": sysPrompt},
-				{"role": "user", "content": maskedMsg},
+				{"role": "user", "content": promptMessage},
 			},
 			"stream": false,
 		}
@@ -967,7 +979,7 @@ func (vm *TenantVM) PlaygroundChat(req PlaygroundChatRequest, proxyCfg OpenAIPro
 		httpReq, err := http.NewRequest(http.MethodPost, targetURL, bytes.NewReader(bodyBytes))
 		if err == nil {
 			httpReq.Header.Set("Content-Type", "application/json")
-			client := &http.Client{Timeout: 25 * time.Second}
+			client := &http.Client{Timeout: 25 * time.Second, CheckRedirect: noRedirect}
 			if httpResp, err := client.Do(httpReq); err == nil {
 				defer httpResp.Body.Close()
 				if httpResp.StatusCode >= 200 && httpResp.StatusCode < 300 {

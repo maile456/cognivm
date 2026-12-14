@@ -100,28 +100,7 @@ func (vm *TenantVM) BM25Search(query, entityID, exposureCtx string, topK int) []
 		if entityID != "" && e.Scope.EntityID != entityID {
 			return false
 		}
-		if e.PrivacyLevel == PrivacyS4 {
-			return false
-		}
-		if e.EffectiveScope.ExpiresAtMs > 0 && nowMs > e.EffectiveScope.ExpiresAtMs {
-			return false
-		}
-		if exposureCtx == ExposurePublicScreen && len(e.EffectiveScope.AllowContexts) > 0 {
-			ok := false
-			for _, c := range e.EffectiveScope.AllowContexts {
-				if c == ExposurePublicScreen {
-					ok = true
-					break
-				}
-			}
-			if !ok {
-				return false
-			}
-		}
-		if exposureCtx == ExposureProactivePush && !e.EffectiveScope.AllowProactive {
-			return false
-		}
-		return true
+		return entryAllowed(e, exposureCtx, "", nowMs)
 	}
 
 	docs := make([]docItem, 0, len(vm.l1Entries)+len(vm.l2Entries))

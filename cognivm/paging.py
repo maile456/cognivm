@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import hashlib
 import time
-from typing import Dict, List, Optional, Set, Tuple
+from typing import Callable, Dict, List, Optional, Set, Tuple
 
 from .types import (
     CognitiveEntry,
@@ -138,6 +138,8 @@ class VirtualMemoryPager:
         tier: MemoryTier,
         entries: List[CognitiveEntry],
         header: str,
+        *,
+        cache: bool = True,
     ) -> CompiledKVPage:
         """Compile a deterministic, model-version-tagged Prefix KV Page."""
         now = int(time.time() * 1000)
@@ -164,9 +166,37 @@ class VirtualMemoryPager:
             compiled_at_ms=now,
             dirty=False,
         )
-        self._kv_pages[page_id] = page
-        self.kv_compilations += 1
+        if cache:
+            self._kv_pages[page_id] = page
+            self.kv_compilations += 1
         return page
+
+    def allowed_view(
+        self, page: CompiledKVPage, allowed: Callable[[str], bool],
+    ) -> Optional[CompiledKVPage]:
+        """Rebuild from authorized entries, never from individual lines of user text."""
+        entries = self._l1_entries if page.tier == MemoryTier.L1_CORE else self._l2_entries
+        visible = [
+            entry for key in page.entry_ids
+            if (entry := entries.get(key)) and all(map(allowed, entry.source_event_ids))
+        ]
+        if not visible:
+            return None
+        if len(visible) == len(page.entry_ids):
+            return page
+        return self._compile_page(
+            page.page_id, page.tier, visible, page.rendered_text.partition("\n")[0], cache=False,
+        )
+
+    def source_ids(self, pages: List[Optional[CompiledKVPage]]) -> Set[str]:
+        sources: Set[str] = set()
+        for page in pages:
+            if page is not None:
+                entries = self._l1_entries if page.tier == MemoryTier.L1_CORE else self._l2_entries
+                for key in page.entry_ids:
+                    if key in entries:
+                        sources.update(entries[key].source_event_ids)
+        return sources
 
     def fetch_pages(
         self,

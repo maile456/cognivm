@@ -225,3 +225,5 @@ class UnlearningReport:
     removed_fact_ids: List[str]
     recompiled_page_ids: List[str]
     elapsed_ms: float
+    revoked_procedure_ids: List[str] = field(default_factory=list)
+    residual_event_ids: List[str] = field(default_factory=list)

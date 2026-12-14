@@ -134,5 +134,8 @@ class ExactSymbolicStore:
         fact = self._facts.get(fact_id)
         if not fact or fact.retracted:
             return False
+        self._by_key.pop((fact.entity_id, fact.key.strip().lower()), None)
+        self._facts.pop(fact_id)
         fact.retracted = True
+        fact.key = fact.value = ""
         return True

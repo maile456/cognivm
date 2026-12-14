@@ -136,7 +136,12 @@ func main() {
 			http.NotFound(w, r)
 			return
 		}
-		data, err := uiFS.ReadFile("ui/index.html")
+		page := "ui/index.html"
+		if mode := r.URL.Query().Get("view"); mode != "" && mode != cognivm.ExposurePrivateSolo {
+			page = "ui/shared.html"
+		}
+		w.Header().Set("Cache-Control", "no-store")
+		data, err := uiFS.ReadFile(page)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
@@ -211,7 +216,11 @@ func main() {
 	// Full Inspector Snapshot & Demo Seeder
 	mux.HandleFunc("GET /v1/tenants/{tenant}/snapshot", func(w http.ResponseWriter, r *http.Request) {
 		vm := engine.GetOrCreate(r.PathValue("tenant"))
-		writeJSON(w, http.StatusOK, vm.Snapshot())
+		ctx := r.Header.Get("X-CogniVM-Exposure")
+		if ctx == "" {
+			ctx = r.URL.Query().Get("exposure")
+		}
+		writeJSON(w, http.StatusOK, vm.SnapshotForExposure(ctx, r.URL.Query().Get("domain")))
 	})
 
 	mux.HandleFunc("POST /v1/tenants/{tenant}/seed-demo", func(w http.ResponseWriter, r *http.Request) {
@@ -280,6 +289,9 @@ func main() {
 			return
 		}
 		vm := engine.GetOrCreate(r.PathValue("tenant"))
+		if ctx := r.Header.Get("X-CogniVM-Exposure"); ctx != "" {
+			req.ExposureContext = ctx
+		}
 		writeJSON(w, http.StatusOK, vm.Recall(req))
 	})
 
@@ -354,7 +366,12 @@ func main() {
 			return
 		}
 		vm := engine.GetOrCreate(r.PathValue("tenant"))
-		writeJSON(w, http.StatusOK, vm.RecordExactFact(req.Key, req.Value, req.EntityID, req.Category))
+		fact := vm.RecordExactFact(req.Key, req.Value, req.EntityID, req.Category)
+		if fact.FactID == "" {
+			writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": "privacy policy rejected this fact"})
+			return
+		}
+		writeJSON(w, http.StatusOK, fact)
 	})
 
 	mux.HandleFunc("DELETE /v1/tenants/{tenant}/facts/{id}", func(w http.ResponseWriter, r *http.Request) {
@@ -768,6 +785,17 @@ func main() {
 		if origin := r.Header.Get("Origin"); origin != "" {
 			if u, err := url.Parse(origin); err != nil || !isLoopbackHost(u.Host) {
 				writeJSON(w, http.StatusForbidden, map[string]string{"error": "forbidden: cross-origin browser access blocked"})
+				return
+			}
+		}
+		if strings.HasPrefix(r.URL.Path, "/v1/") {
+			w.Header().Set("Cache-Control", "no-store")
+		}
+		if mode := r.Header.Get("X-CogniVM-Exposure"); mode != "" && mode != cognivm.ExposurePrivateSolo && strings.HasPrefix(r.URL.Path, "/v1/tenants/") {
+			parts := strings.Split(strings.Trim(r.URL.Path, "/"), "/")
+			allowed := len(parts) == 4 && ((parts[3] == "snapshot" && r.Method == http.MethodGet) || (parts[3] == "recall" && r.Method == http.MethodPost))
+			if !allowed {
+				writeJSON(w, http.StatusForbidden, map[string]string{"error": "shared views only support scoped snapshot and recall"})
 				return
 			}
 		}

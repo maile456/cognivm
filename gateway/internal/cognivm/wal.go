@@ -18,11 +18,24 @@ type walRecord struct {
 	Payload  json.RawMessage `json:"payload"`
 }
 
+// savedIngest is private to the WAL. HTTP callers cannot manufacture approval.
+type savedIngest struct {
+	IngestRequest
+	EntryID  string                `json:"saved_entry_id,omitempty"`
+	Level    string                `json:"saved_level,omitempty"`
+	Policy   *EffectiveScopePolicy `json:"saved_policy,omitempty"`
+	Approved bool                  `json:"saved_approval,omitempty"`
+}
+
+func saveEntry(e CognitiveEntry, hard bool) savedIngest {
+	return savedIngest{IngestRequest: IngestRequest{Content: e.Content, EntityID: e.Scope.EntityID, Modality: e.Scope.Modality, Domain: e.Scope.Domain, HardConstraint: hard, ImmediateConfirm: true, Priority: e.Priority}, EntryID: e.EntryID, Level: e.PrivacyLevel, Policy: &e.EffectiveScope, Approved: e.Status == StatusConfirmed}
+}
+
 // WALStore provides zero-dependency durable append-only persistence for MultiTenantEngine.
 type WALStore struct {
-	mu       sync.Mutex
-	path     string
-	file     *os.File
+	mu        sync.Mutex
+	path      string
+	file      *os.File
 	replaying bool
 }
 
@@ -121,20 +134,43 @@ func (e *MultiTenantEngine) EnableWAL(dir string) (int, error) {
 		vm := e.GetOrCreate(rec.TenantID)
 		switch rec.Op {
 		case "ingest":
-			var req IngestRequest
+			var req savedIngest
 			if err := json.Unmarshal(rec.Payload, &req); err == nil {
-				vm.Ingest(req)
+				vm.ingest(req.IngestRequest, &req)
+				replayed++
+			}
+		case "forget_entry":
+			var id string
+			if json.Unmarshal(rec.Payload, &id) == nil && id != "" {
+				vm.DeleteEntry(id)
 				replayed++
 			}
 		case "record_fact":
 			var req struct {
+				FactID   string `json:"fact_id"`
 				Key      string `json:"key"`
 				Value    string `json:"value"`
 				EntityID string `json:"entity_id"`
 				Category string `json:"category"`
 			}
 			if err := json.Unmarshal(rec.Payload, &req); err == nil {
-				vm.RecordExactFact(req.Key, req.Value, req.EntityID, req.Category)
+				vm.mu.Lock()
+				vm.recordExactFactLocked(req.Key, req.Value, req.EntityID, req.Category, req.FactID)
+				vm.mu.Unlock()
+				replayed++
+			}
+		case "forget_fact":
+			var factID string
+			if json.Unmarshal(rec.Payload, &factID) == nil && factID != "" {
+				vm.mu.Lock()
+				if f := vm.exactFacts[factID]; f != nil {
+					f.Retracted = true
+					if f.OwnerEntryID == "" {
+						vm.ledger.CryptoShred(f.SourceEventID)
+					}
+				}
+				vm.invalidateViewCacheLocked()
+				vm.mu.Unlock()
 				replayed++
 			}
 		case "unlearn":
@@ -306,20 +342,17 @@ func (e *MultiTenantEngine) CompactWAL() (int, error) {
 		for tid, vm := range e.shards[i].tenants {
 			snap := vm.Snapshot()
 			for _, ent := range snap.L1Entries {
-				writeRec(tid, "ingest", IngestRequest{
-					Content: ent.Content, EntityID: ent.Scope.EntityID, Modality: ent.Scope.Modality,
-					Domain: ent.Scope.Domain, HardConstraint: true, ImmediateConfirm: true, Priority: ent.Priority,
-				})
+				writeRec(tid, "ingest", saveEntry(ent, true))
 			}
 			for _, ent := range snap.L2Entries {
-				writeRec(tid, "ingest", IngestRequest{
-					Content: ent.Content, EntityID: ent.Scope.EntityID, Modality: ent.Scope.Modality,
-					Domain: ent.Scope.Domain, HardConstraint: false, ImmediateConfirm: true, Priority: ent.Priority,
-				})
+				writeRec(tid, "ingest", saveEntry(ent, false))
 			}
 			for _, fact := range snap.ExactFacts {
+				if fact.OwnerEntryID != "" {
+					continue
+				}
 				writeRec(tid, "record_fact", map[string]string{
-					"key": fact.Key, "value": fact.Value, "entity_id": fact.EntityID, "category": fact.Category,
+					"fact_id": fact.FactID, "key": fact.Key, "value": fact.Value, "entity_id": fact.EntityID, "category": fact.Category,
 				})
 			}
 			for _, imm := range vm.ListImmunityRules() {
