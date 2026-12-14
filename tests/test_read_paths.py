@@ -1,4 +1,5 @@
 """Check actual work, cache invalidation and the opt-in wire contract, not timing."""
+
 from contextlib import closing
 
 from cognivm import selection
@@ -43,7 +44,9 @@ def test_card_revision_is_optional_private_and_invalidated(tmp_path):
         b.remove(original[0]["id"])
         new = a.dispatch({"cards_revision": version})
         assert new["cards_revision"] != version and new["cards"] == original[1:]
-        shared = a.dispatch({"op": "switch", "context": PUBLIC, "cards_revision": version})
+        shared = a.dispatch(
+            {"op": "switch", "context": PUBLIC, "cards_revision": version}
+        )
         assert shared["cards"] == [] and "cards_revision" not in shared
 
 
@@ -114,3 +117,22 @@ def test_stamp_is_taken_before_read(monkeypatch, tmp_path):
         a.cards()
         monkeypatch.setattr(a.vm.ledger, "descendants_by_root", original)
         assert a.cards() == b.cards()
+
+
+def test_distinct_raw_sources_parse_request_once(monkeypatch):
+    from cognivm import purpose
+
+    with closing(Desk()) as d:
+        populate(d, 30)
+        original = purpose._task
+        calls = []
+
+        def task(query, domain):
+            calls.append((query, domain))
+            return original(query, domain)
+
+        monkeypatch.setattr(purpose, "_task", task)
+        assert len(d.recall("喝什么", "food")) == 3
+        assert calls == [("喝什么", "food")]
+        assert not d.recall("几点开门", "food")
+        assert calls[-1] == ("几点开门", "food")

@@ -1,0 +1,648 @@
+{"phase": "fresh", "pair": 20, "task": "unrelated", "method": "domain", "visible": ["few_steps", "quiet"], "ns": 819400}
+{"phase": "fresh", "pair": 20, "task": "unrelated", "method": "bigram", "visible": ["few_steps"], "ns": 190000}
+{"phase": "fresh", "pair": 20, "task": "unrelated", "method": "purpose", "visible": ["few_steps"], "ns": 176100}
+{"phase": "fresh", "pair": 16, "task": "wanted", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 288900}
+{"phase": "fresh", "pair": 16, "task": "wanted", "method": "bigram", "visible": [], "ns": 198900}
+{"phase": "fresh", "pair": 16, "task": "wanted", "method": "purpose", "visible": ["no_peanut"], "ns": 180900}
+{"phase": "fresh", "pair": 4, "task": "wanted", "method": "purpose", "visible": ["less_sugar"], "ns": 166000}
+{"phase": "fresh", "pair": 4, "task": "wanted", "method": "bigram", "visible": [], "ns": 175800}
+{"phase": "fresh", "pair": 4, "task": "wanted", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 153800}
+{"phase": "fresh", "pair": 11, "task": "unrelated", "method": "purpose", "visible": [], "ns": 127200}
+{"phase": "fresh", "pair": 11, "task": "unrelated", "method": "bigram", "visible": [], "ns": 172600}
+{"phase": "fresh", "pair": 11, "task": "unrelated", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 152900}
+{"phase": "fresh", "pair": 31, "task": "unrelated", "method": "purpose", "visible": [], "ns": 169900}
+{"phase": "fresh", "pair": 31, "task": "unrelated", "method": "domain", "visible": ["busy"], "ns": 119600}
+{"phase": "fresh", "pair": 31, "task": "unrelated", "method": "bigram", "visible": [], "ns": 110200}
+{"phase": "fresh", "pair": 7, "task": "unrelated", "method": "purpose", "visible": [], "ns": 239400}
+{"phase": "fresh", "pair": 7, "task": "unrelated", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 154700}
+{"phase": "fresh", "pair": 7, "task": "unrelated", "method": "bigram", "visible": [], "ns": 165900}
+{"phase": "fresh", "pair": 13, "task": "unrelated", "method": "purpose", "visible": ["no_peanut"], "ns": 179100}
+{"phase": "fresh", "pair": 13, "task": "unrelated", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 166300}
+{"phase": "fresh", "pair": 13, "task": "unrelated", "method": "bigram", "visible": ["no_peanut"], "ns": 189100}
+{"phase": "fresh", "pair": 1, "task": "wanted", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 152500}
+{"phase": "fresh", "pair": 1, "task": "wanted", "method": "purpose", "visible": ["less_sugar"], "ns": 166500}
+{"phase": "fresh", "pair": 1, "task": "wanted", "method": "bigram", "visible": [], "ns": 180700}
+{"phase": "fresh", "pair": 35, "task": "wanted", "method": "bigram", "visible": ["busy"], "ns": 217700}
+{"phase": "fresh", "pair": 35, "task": "wanted", "method": "purpose", "visible": ["busy"], "ns": 120700}
+{"phase": "fresh", "pair": 35, "task": "wanted", "method": "domain", "visible": ["busy"], "ns": 106700}
+{"phase": "fresh", "pair": 8, "task": "unrelated", "method": "purpose", "visible": ["less_salt"], "ns": 313100}
+{"phase": "fresh", "pair": 8, "task": "unrelated", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 161800}
+{"phase": "fresh", "pair": 8, "task": "unrelated", "method": "bigram", "visible": [], "ns": 179800}
+{"phase": "fresh", "pair": 5, "task": "wanted", "method": "purpose", "visible": ["less_sugar"], "ns": 167800}
+{"phase": "fresh", "pair": 5, "task": "wanted", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 179000}
+{"phase": "fresh", "pair": 5, "task": "wanted", "method": "bigram", "visible": [], "ns": 181600}
+{"phase": "fresh", "pair": 11, "task": "wanted", "method": "purpose", "visible": ["less_salt"], "ns": 186200}
+{"phase": "fresh", "pair": 11, "task": "wanted", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 161900}
+{"phase": "fresh", "pair": 11, "task": "wanted", "method": "bigram", "visible": [], "ns": 181300}
+{"phase": "fresh", "pair": 9, "task": "wanted", "method": "bigram", "visible": [], "ns": 170400}
+{"phase": "fresh", "pair": 9, "task": "wanted", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 148400}
+{"phase": "fresh", "pair": 9, "task": "wanted", "method": "purpose", "visible": ["less_salt"], "ns": 157400}
+{"phase": "fresh", "pair": 34, "task": "wanted", "method": "bigram", "visible": [], "ns": 216700}
+{"phase": "fresh", "pair": 34, "task": "wanted", "method": "domain", "visible": ["busy"], "ns": 110200}
+{"phase": "fresh", "pair": 34, "task": "wanted", "method": "purpose", "visible": ["busy"], "ns": 123700}
+{"phase": "fresh", "pair": 28, "task": "unrelated", "method": "bigram", "visible": [], "ns": 240000}
+{"phase": "fresh", "pair": 28, "task": "unrelated", "method": "purpose", "visible": [], "ns": 123400}
+{"phase": "fresh", "pair": 28, "task": "unrelated", "method": "domain", "visible": ["few_steps", "quiet"], "ns": 125600}
+{"phase": "fresh", "pair": 24, "task": "wanted", "method": "purpose", "visible": ["few_steps"], "ns": 139800}
+{"phase": "fresh", "pair": 24, "task": "wanted", "method": "domain", "visible": ["few_steps", "quiet"], "ns": 137300}
+{"phase": "fresh", "pair": 24, "task": "wanted", "method": "bigram", "visible": [], "ns": 159700}
+{"phase": "fresh", "pair": 22, "task": "wanted", "method": "bigram", "visible": [], "ns": 148200}
+{"phase": "fresh", "pair": 22, "task": "wanted", "method": "purpose", "visible": ["few_steps"], "ns": 137900}
+{"phase": "fresh", "pair": 22, "task": "wanted", "method": "domain", "visible": ["few_steps", "quiet"], "ns": 132100}
+{"phase": "fresh", "pair": 17, "task": "unrelated", "method": "bigram", "visible": ["no_peanut"], "ns": 285800}
+{"phase": "fresh", "pair": 17, "task": "unrelated", "method": "purpose", "visible": [], "ns": 143500}
+{"phase": "fresh", "pair": 17, "task": "unrelated", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 148800}
+{"phase": "fresh", "pair": 10, "task": "wanted", "method": "purpose", "visible": ["less_salt"], "ns": 166400}
+{"phase": "fresh", "pair": 10, "task": "wanted", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 150300}
+{"phase": "fresh", "pair": 10, "task": "wanted", "method": "bigram", "visible": [], "ns": 184100}
+{"phase": "fresh", "pair": 7, "task": "wanted", "method": "purpose", "visible": ["less_salt"], "ns": 159200}
+{"phase": "fresh", "pair": 7, "task": "wanted", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 179700}
+{"phase": "fresh", "pair": 7, "task": "wanted", "method": "bigram", "visible": [], "ns": 197300}
+{"phase": "fresh", "pair": 17, "task": "wanted", "method": "purpose", "visible": ["no_peanut"], "ns": 179800}
+{"phase": "fresh", "pair": 17, "task": "wanted", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 154900}
+{"phase": "fresh", "pair": 17, "task": "wanted", "method": "bigram", "visible": ["no_peanut"], "ns": 177900}
+{"phase": "fresh", "pair": 24, "task": "unrelated", "method": "purpose", "visible": [], "ns": 216900}
+{"phase": "fresh", "pair": 24, "task": "unrelated", "method": "bigram", "visible": [], "ns": 140600}
+{"phase": "fresh", "pair": 24, "task": "unrelated", "method": "domain", "visible": ["few_steps", "quiet"], "ns": 123800}
+{"phase": "fresh", "pair": 14, "task": "wanted", "method": "bigram", "visible": [], "ns": 287400}
+{"phase": "fresh", "pair": 14, "task": "wanted", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 159100}
+{"phase": "fresh", "pair": 14, "task": "wanted", "method": "purpose", "visible": ["no_peanut"], "ns": 174600}
+{"phase": "fresh", "pair": 35, "task": "unrelated", "method": "purpose", "visible": [], "ns": 177300}
+{"phase": "fresh", "pair": 35, "task": "unrelated", "method": "domain", "visible": ["busy"], "ns": 105400}
+{"phase": "fresh", "pair": 35, "task": "unrelated", "method": "bigram", "visible": [], "ns": 104200}
+{"phase": "fresh", "pair": 19, "task": "unrelated", "method": "domain", "visible": ["few_steps", "quiet"], "ns": 212400}
+{"phase": "fresh", "pair": 19, "task": "unrelated", "method": "bigram", "visible": [], "ns": 142500}
+{"phase": "fresh", "pair": 19, "task": "unrelated", "method": "purpose", "visible": [], "ns": 110300}
+{"phase": "fresh", "pair": 5, "task": "unrelated", "method": "purpose", "visible": [], "ns": 264800}
+{"phase": "fresh", "pair": 5, "task": "unrelated", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 168000}
+{"phase": "fresh", "pair": 5, "task": "unrelated", "method": "bigram", "visible": [], "ns": 171700}
+{"phase": "fresh", "pair": 9, "task": "unrelated", "method": "purpose", "visible": [], "ns": 124700}
+{"phase": "fresh", "pair": 9, "task": "unrelated", "method": "bigram", "visible": [], "ns": 169700}
+{"phase": "fresh", "pair": 9, "task": "unrelated", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 322900}
+{"phase": "fresh", "pair": 22, "task": "unrelated", "method": "domain", "visible": ["few_steps", "quiet"], "ns": 322200}
+{"phase": "fresh", "pair": 22, "task": "unrelated", "method": "bigram", "visible": [], "ns": 168300}
+{"phase": "fresh", "pair": 22, "task": "unrelated", "method": "purpose", "visible": [], "ns": 139600}
+{"phase": "fresh", "pair": 20, "task": "wanted", "method": "domain", "visible": ["few_steps", "quiet"], "ns": 187000}
+{"phase": "fresh", "pair": 20, "task": "wanted", "method": "purpose", "visible": ["few_steps"], "ns": 166400}
+{"phase": "fresh", "pair": 20, "task": "wanted", "method": "bigram", "visible": ["few_steps"], "ns": 170800}
+{"phase": "fresh", "pair": 29, "task": "unrelated", "method": "bigram", "visible": [], "ns": 141500}
+{"phase": "fresh", "pair": 29, "task": "unrelated", "method": "domain", "visible": ["few_steps", "quiet"], "ns": 130000}
+{"phase": "fresh", "pair": 29, "task": "unrelated", "method": "purpose", "visible": [], "ns": 138500}
+{"phase": "fresh", "pair": 10, "task": "unrelated", "method": "bigram", "visible": [], "ns": 319400}
+{"phase": "fresh", "pair": 10, "task": "unrelated", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 167000}
+{"phase": "fresh", "pair": 10, "task": "unrelated", "method": "purpose", "visible": [], "ns": 134800}
+{"phase": "fresh", "pair": 15, "task": "unrelated", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 153400}
+{"phase": "fresh", "pair": 15, "task": "unrelated", "method": "purpose", "visible": ["no_peanut"], "ns": 167800}
+{"phase": "fresh", "pair": 15, "task": "unrelated", "method": "bigram", "visible": [], "ns": 200400}
+{"phase": "fresh", "pair": 36, "task": "unrelated", "method": "bigram", "visible": [], "ns": 219700}
+{"phase": "fresh", "pair": 36, "task": "unrelated", "method": "purpose", "visible": [], "ns": 110100}
+{"phase": "fresh", "pair": 36, "task": "unrelated", "method": "domain", "visible": ["busy"], "ns": 139400}
+{"phase": "fresh", "pair": 2, "task": "unrelated", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 394000}
+{"phase": "fresh", "pair": 2, "task": "unrelated", "method": "bigram", "visible": [], "ns": 211100}
+{"phase": "fresh", "pair": 2, "task": "unrelated", "method": "purpose", "visible": ["less_sugar"], "ns": 309100}
+{"phase": "fresh", "pair": 25, "task": "unrelated", "method": "domain", "visible": ["few_steps", "quiet"], "ns": 246800}
+{"phase": "fresh", "pair": 25, "task": "unrelated", "method": "purpose", "visible": [], "ns": 133800}
+{"phase": "fresh", "pair": 25, "task": "unrelated", "method": "bigram", "visible": [], "ns": 142400}
+{"phase": "fresh", "pair": 36, "task": "wanted", "method": "purpose", "visible": ["busy"], "ns": 271900}
+{"phase": "fresh", "pair": 36, "task": "wanted", "method": "domain", "visible": ["busy"], "ns": 207300}
+{"phase": "fresh", "pair": 36, "task": "wanted", "method": "bigram", "visible": [], "ns": 125600}
+{"phase": "fresh", "pair": 18, "task": "unrelated", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 355300}
+{"phase": "fresh", "pair": 18, "task": "unrelated", "method": "purpose", "visible": [], "ns": 164200}
+{"phase": "fresh", "pair": 18, "task": "unrelated", "method": "bigram", "visible": [], "ns": 281800}
+{"phase": "fresh", "pair": 32, "task": "unrelated", "method": "bigram", "visible": ["busy"], "ns": 202600}
+{"phase": "fresh", "pair": 32, "task": "unrelated", "method": "domain", "visible": ["busy"], "ns": 107400}
+{"phase": "fresh", "pair": 32, "task": "unrelated", "method": "purpose", "visible": [], "ns": 224600}
+{"phase": "fresh", "pair": 23, "task": "unrelated", "method": "bigram", "visible": [], "ns": 238500}
+{"phase": "fresh", "pair": 23, "task": "unrelated", "method": "domain", "visible": ["few_steps", "quiet"], "ns": 140900}
+{"phase": "fresh", "pair": 23, "task": "unrelated", "method": "purpose", "visible": [], "ns": 120200}
+{"phase": "fresh", "pair": 6, "task": "wanted", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 261700}
+{"phase": "fresh", "pair": 6, "task": "wanted", "method": "bigram", "visible": [], "ns": 188600}
+{"phase": "fresh", "pair": 6, "task": "wanted", "method": "purpose", "visible": [], "ns": 126100}
+{"phase": "fresh", "pair": 19, "task": "wanted", "method": "bigram", "visible": ["few_steps", "quiet"], "ns": 250000}
+{"phase": "fresh", "pair": 19, "task": "wanted", "method": "domain", "visible": ["few_steps", "quiet"], "ns": 129300}
+{"phase": "fresh", "pair": 19, "task": "wanted", "method": "purpose", "visible": ["few_steps"], "ns": 135100}
+{"phase": "fresh", "pair": 13, "task": "wanted", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 258700}
+{"phase": "fresh", "pair": 13, "task": "wanted", "method": "purpose", "visible": ["no_peanut"], "ns": 164700}
+{"phase": "fresh", "pair": 13, "task": "wanted", "method": "bigram", "visible": ["no_peanut"], "ns": 500600}
+{"phase": "fresh", "pair": 34, "task": "unrelated", "method": "domain", "visible": ["busy"], "ns": 224700}
+{"phase": "fresh", "pair": 34, "task": "unrelated", "method": "purpose", "visible": [], "ns": 98000}
+{"phase": "fresh", "pair": 34, "task": "unrelated", "method": "bigram", "visible": [], "ns": 108900}
+{"phase": "fresh", "pair": 2, "task": "wanted", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 272400}
+{"phase": "fresh", "pair": 2, "task": "wanted", "method": "bigram", "visible": [], "ns": 175300}
+{"phase": "fresh", "pair": 2, "task": "wanted", "method": "purpose", "visible": ["less_sugar"], "ns": 225700}
+{"phase": "fresh", "pair": 14, "task": "unrelated", "method": "bigram", "visible": [], "ns": 209500}
+{"phase": "fresh", "pair": 14, "task": "unrelated", "method": "purpose", "visible": [], "ns": 324600}
+{"phase": "fresh", "pair": 14, "task": "unrelated", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 204000}
+{"phase": "fresh", "pair": 16, "task": "unrelated", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 175400}
+{"phase": "fresh", "pair": 16, "task": "unrelated", "method": "purpose", "visible": [], "ns": 133500}
+{"phase": "fresh", "pair": 16, "task": "unrelated", "method": "bigram", "visible": [], "ns": 182100}
+{"phase": "fresh", "pair": 31, "task": "wanted", "method": "bigram", "visible": [], "ns": 201500}
+{"phase": "fresh", "pair": 31, "task": "wanted", "method": "purpose", "visible": ["busy"], "ns": 116400}
+{"phase": "fresh", "pair": 31, "task": "wanted", "method": "domain", "visible": ["busy"], "ns": 162900}
+{"phase": "fresh", "pair": 33, "task": "unrelated", "method": "domain", "visible": ["busy"], "ns": 119100}
+{"phase": "fresh", "pair": 33, "task": "unrelated", "method": "purpose", "visible": [], "ns": 286300}
+{"phase": "fresh", "pair": 33, "task": "unrelated", "method": "bigram", "visible": ["busy"], "ns": 134200}
+{"phase": "fresh", "pair": 25, "task": "wanted", "method": "purpose", "visible": ["quiet"], "ns": 248700}
+{"phase": "fresh", "pair": 25, "task": "wanted", "method": "domain", "visible": ["few_steps", "quiet"], "ns": 276800}
+{"phase": "fresh", "pair": 25, "task": "wanted", "method": "bigram", "visible": [], "ns": 160900}
+{"phase": "fresh", "pair": 32, "task": "wanted", "method": "purpose", "visible": ["busy"], "ns": 210800}
+{"phase": "fresh", "pair": 32, "task": "wanted", "method": "bigram", "visible": [], "ns": 115800}
+{"phase": "fresh", "pair": 32, "task": "wanted", "method": "domain", "visible": ["busy"], "ns": 105400}
+{"phase": "fresh", "pair": 6, "task": "unrelated", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 280000}
+{"phase": "fresh", "pair": 6, "task": "unrelated", "method": "bigram", "visible": [], "ns": 188400}
+{"phase": "fresh", "pair": 6, "task": "unrelated", "method": "purpose", "visible": [], "ns": 133000}
+{"phase": "fresh", "pair": 33, "task": "wanted", "method": "domain", "visible": ["busy"], "ns": 178000}
+{"phase": "fresh", "pair": 33, "task": "wanted", "method": "purpose", "visible": ["busy"], "ns": 122800}
+{"phase": "fresh", "pair": 33, "task": "wanted", "method": "bigram", "visible": ["busy"], "ns": 126500}
+{"phase": "fresh", "pair": 23, "task": "wanted", "method": "bigram", "visible": [], "ns": 612400}
+{"phase": "fresh", "pair": 23, "task": "wanted", "method": "domain", "visible": ["few_steps", "quiet"], "ns": 172400}
+{"phase": "fresh", "pair": 23, "task": "wanted", "method": "purpose", "visible": ["few_steps"], "ns": 272500}
+{"phase": "fresh", "pair": 12, "task": "unrelated", "method": "purpose", "visible": [], "ns": 488400}
+{"phase": "fresh", "pair": 12, "task": "unrelated", "method": "bigram", "visible": [], "ns": 231100}
+{"phase": "fresh", "pair": 12, "task": "unrelated", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 307700}
+{"phase": "fresh", "pair": 29, "task": "wanted", "method": "purpose", "visible": ["quiet"], "ns": 353500}
+{"phase": "fresh", "pair": 29, "task": "wanted", "method": "domain", "visible": ["few_steps", "quiet"], "ns": 357300}
+{"phase": "fresh", "pair": 29, "task": "wanted", "method": "bigram", "visible": [], "ns": 236100}
+{"phase": "fresh", "pair": 15, "task": "wanted", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 508700}
+{"phase": "fresh", "pair": 15, "task": "wanted", "method": "bigram", "visible": ["no_peanut"], "ns": 305200}
+{"phase": "fresh", "pair": 15, "task": "wanted", "method": "purpose", "visible": ["no_peanut"], "ns": 359500}
+{"phase": "fresh", "pair": 21, "task": "wanted", "method": "purpose", "visible": ["few_steps"], "ns": 525400}
+{"phase": "fresh", "pair": 21, "task": "wanted", "method": "bigram", "visible": ["few_steps"], "ns": 215100}
+{"phase": "fresh", "pair": 21, "task": "wanted", "method": "domain", "visible": ["few_steps", "quiet"], "ns": 148600}
+{"phase": "fresh", "pair": 4, "task": "unrelated", "method": "purpose", "visible": [], "ns": 282800}
+{"phase": "fresh", "pair": 4, "task": "unrelated", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 164400}
+{"phase": "fresh", "pair": 4, "task": "unrelated", "method": "bigram", "visible": ["less_salt", "less_sugar"], "ns": 190000}
+{"phase": "fresh", "pair": 30, "task": "wanted", "method": "purpose", "visible": ["quiet"], "ns": 231600}
+{"phase": "fresh", "pair": 30, "task": "wanted", "method": "bigram", "visible": ["few_steps", "quiet"], "ns": 170800}
+{"phase": "fresh", "pair": 30, "task": "wanted", "method": "domain", "visible": ["few_steps", "quiet"], "ns": 155500}
+{"phase": "fresh", "pair": 28, "task": "wanted", "method": "domain", "visible": ["few_steps", "quiet"], "ns": 136700}
+{"phase": "fresh", "pair": 28, "task": "wanted", "method": "purpose", "visible": [], "ns": 126600}
+{"phase": "fresh", "pair": 28, "task": "wanted", "method": "bigram", "visible": [], "ns": 144900}
+{"phase": "fresh", "pair": 26, "task": "wanted", "method": "purpose", "visible": ["quiet"], "ns": 138000}
+{"phase": "fresh", "pair": 26, "task": "wanted", "method": "domain", "visible": ["few_steps", "quiet"], "ns": 128000}
+{"phase": "fresh", "pair": 26, "task": "wanted", "method": "bigram", "visible": [], "ns": 140600}
+{"phase": "fresh", "pair": 30, "task": "unrelated", "method": "domain", "visible": ["few_steps", "quiet"], "ns": 126700}
+{"phase": "fresh", "pair": 30, "task": "unrelated", "method": "purpose", "visible": [], "ns": 108900}
+{"phase": "fresh", "pair": 30, "task": "unrelated", "method": "bigram", "visible": ["few_steps", "quiet"], "ns": 161200}
+{"phase": "fresh", "pair": 26, "task": "unrelated", "method": "bigram", "visible": [], "ns": 141100}
+{"phase": "fresh", "pair": 26, "task": "unrelated", "method": "domain", "visible": ["few_steps", "quiet"], "ns": 129300}
+{"phase": "fresh", "pair": 26, "task": "unrelated", "method": "purpose", "visible": [], "ns": 118700}
+{"phase": "fresh", "pair": 3, "task": "unrelated", "method": "bigram", "visible": [], "ns": 310700}
+{"phase": "fresh", "pair": 3, "task": "unrelated", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 213300}
+{"phase": "fresh", "pair": 3, "task": "unrelated", "method": "purpose", "visible": [], "ns": 174800}
+{"phase": "fresh", "pair": 21, "task": "unrelated", "method": "purpose", "visible": [], "ns": 216100}
+{"phase": "fresh", "pair": 21, "task": "unrelated", "method": "domain", "visible": ["few_steps", "quiet"], "ns": 158400}
+{"phase": "fresh", "pair": 21, "task": "unrelated", "method": "bigram", "visible": ["few_steps"], "ns": 159500}
+{"phase": "fresh", "pair": 18, "task": "wanted", "method": "bigram", "visible": [], "ns": 292500}
+{"phase": "fresh", "pair": 18, "task": "wanted", "method": "purpose", "visible": [], "ns": 161700}
+{"phase": "fresh", "pair": 18, "task": "wanted", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 163200}
+{"phase": "fresh", "pair": 8, "task": "wanted", "method": "bigram", "visible": [], "ns": 170500}
+{"phase": "fresh", "pair": 8, "task": "wanted", "method": "purpose", "visible": ["less_salt"], "ns": 173700}
+{"phase": "fresh", "pair": 8, "task": "wanted", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 161900}
+{"phase": "fresh", "pair": 27, "task": "unrelated", "method": "domain", "visible": ["few_steps", "quiet"], "ns": 241500}
+{"phase": "fresh", "pair": 27, "task": "unrelated", "method": "purpose", "visible": [], "ns": 146100}
+{"phase": "fresh", "pair": 27, "task": "unrelated", "method": "bigram", "visible": [], "ns": 159700}
+{"phase": "fresh", "pair": 3, "task": "wanted", "method": "purpose", "visible": [], "ns": 283800}
+{"phase": "fresh", "pair": 3, "task": "wanted", "method": "bigram", "visible": [], "ns": 185200}
+{"phase": "fresh", "pair": 3, "task": "wanted", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 160000}
+{"phase": "fresh", "pair": 1, "task": "unrelated", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 155800}
+{"phase": "fresh", "pair": 1, "task": "unrelated", "method": "bigram", "visible": [], "ns": 170400}
+{"phase": "fresh", "pair": 1, "task": "unrelated", "method": "purpose", "visible": [], "ns": 142000}
+{"phase": "fresh", "pair": 27, "task": "wanted", "method": "domain", "visible": ["few_steps", "quiet"], "ns": 226600}
+{"phase": "fresh", "pair": 27, "task": "wanted", "method": "purpose", "visible": ["quiet"], "ns": 150300}
+{"phase": "fresh", "pair": 27, "task": "wanted", "method": "bigram", "visible": [], "ns": 157800}
+{"phase": "fresh", "pair": 12, "task": "wanted", "method": "purpose", "visible": ["less_salt"], "ns": 299400}
+{"phase": "fresh", "pair": 12, "task": "wanted", "method": "bigram", "visible": [], "ns": 196500}
+{"phase": "fresh", "pair": 12, "task": "wanted", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 158100}
+{"phase": "reopened", "pair": 22, "task": "unrelated", "method": "domain", "visible": ["few_steps", "quiet"], "ns": 833800}
+{"phase": "reopened", "pair": 22, "task": "unrelated", "method": "purpose", "visible": [], "ns": 193500}
+{"phase": "reopened", "pair": 22, "task": "unrelated", "method": "bigram", "visible": [], "ns": 173900}
+{"phase": "reopened", "pair": 32, "task": "wanted", "method": "bigram", "visible": [], "ns": 202200}
+{"phase": "reopened", "pair": 32, "task": "wanted", "method": "purpose", "visible": ["busy"], "ns": 124700}
+{"phase": "reopened", "pair": 32, "task": "wanted", "method": "domain", "visible": ["busy"], "ns": 112500}
+{"phase": "reopened", "pair": 4, "task": "wanted", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 794800}
+{"phase": "reopened", "pair": 4, "task": "wanted", "method": "bigram", "visible": [], "ns": 228700}
+{"phase": "reopened", "pair": 4, "task": "wanted", "method": "purpose", "visible": ["less_sugar"], "ns": 185300}
+{"phase": "reopened", "pair": 10, "task": "unrelated", "method": "bigram", "visible": [], "ns": 181500}
+{"phase": "reopened", "pair": 10, "task": "unrelated", "method": "purpose", "visible": [], "ns": 135400}
+{"phase": "reopened", "pair": 10, "task": "unrelated", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 156300}
+{"phase": "reopened", "pair": 7, "task": "unrelated", "method": "bigram", "visible": [], "ns": 550600}
+{"phase": "reopened", "pair": 7, "task": "unrelated", "method": "purpose", "visible": [], "ns": 175300}
+{"phase": "reopened", "pair": 7, "task": "unrelated", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 170600}
+{"phase": "reopened", "pair": 34, "task": "wanted", "method": "purpose", "visible": ["busy"], "ns": 328300}
+{"phase": "reopened", "pair": 34, "task": "wanted", "method": "bigram", "visible": [], "ns": 154000}
+{"phase": "reopened", "pair": 34, "task": "wanted", "method": "domain", "visible": ["busy"], "ns": 195200}
+{"phase": "reopened", "pair": 22, "task": "wanted", "method": "purpose", "visible": ["few_steps"], "ns": 268000}
+{"phase": "reopened", "pair": 22, "task": "wanted", "method": "domain", "visible": ["few_steps", "quiet"], "ns": 147200}
+{"phase": "reopened", "pair": 22, "task": "wanted", "method": "bigram", "visible": [], "ns": 161400}
+{"phase": "reopened", "pair": 11, "task": "wanted", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 310400}
+{"phase": "reopened", "pair": 11, "task": "wanted", "method": "purpose", "visible": ["less_salt"], "ns": 217900}
+{"phase": "reopened", "pair": 11, "task": "wanted", "method": "bigram", "visible": [], "ns": 195000}
+{"phase": "reopened", "pair": 6, "task": "unrelated", "method": "purpose", "visible": [], "ns": 135900}
+{"phase": "reopened", "pair": 6, "task": "unrelated", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 304300}
+{"phase": "reopened", "pair": 6, "task": "unrelated", "method": "bigram", "visible": [], "ns": 230500}
+{"phase": "reopened", "pair": 9, "task": "wanted", "method": "purpose", "visible": ["less_salt"], "ns": 234400}
+{"phase": "reopened", "pair": 9, "task": "wanted", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 211200}
+{"phase": "reopened", "pair": 9, "task": "wanted", "method": "bigram", "visible": [], "ns": 208000}
+{"phase": "reopened", "pair": 30, "task": "unrelated", "method": "purpose", "visible": [], "ns": 286800}
+{"phase": "reopened", "pair": 30, "task": "unrelated", "method": "domain", "visible": ["few_steps", "quiet"], "ns": 201300}
+{"phase": "reopened", "pair": 30, "task": "unrelated", "method": "bigram", "visible": ["few_steps", "quiet"], "ns": 224400}
+{"phase": "reopened", "pair": 16, "task": "unrelated", "method": "bigram", "visible": [], "ns": 536900}
+{"phase": "reopened", "pair": 16, "task": "unrelated", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 398800}
+{"phase": "reopened", "pair": 16, "task": "unrelated", "method": "purpose", "visible": [], "ns": 275800}
+{"phase": "reopened", "pair": 24, "task": "wanted", "method": "domain", "visible": ["few_steps", "quiet"], "ns": 436600}
+{"phase": "reopened", "pair": 24, "task": "wanted", "method": "purpose", "visible": ["few_steps"], "ns": 287200}
+{"phase": "reopened", "pair": 24, "task": "wanted", "method": "bigram", "visible": [], "ns": 330200}
+{"phase": "reopened", "pair": 36, "task": "unrelated", "method": "bigram", "visible": [], "ns": 324900}
+{"phase": "reopened", "pair": 36, "task": "unrelated", "method": "domain", "visible": ["busy"], "ns": 210600}
+{"phase": "reopened", "pair": 36, "task": "unrelated", "method": "purpose", "visible": [], "ns": 147700}
+{"phase": "reopened", "pair": 7, "task": "wanted", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 550600}
+{"phase": "reopened", "pair": 7, "task": "wanted", "method": "purpose", "visible": ["less_salt"], "ns": 306000}
+{"phase": "reopened", "pair": 7, "task": "wanted", "method": "bigram", "visible": [], "ns": 256700}
+{"phase": "reopened", "pair": 17, "task": "wanted", "method": "bigram", "visible": ["no_peanut"], "ns": 246500}
+{"phase": "reopened", "pair": 17, "task": "wanted", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 224300}
+{"phase": "reopened", "pair": 17, "task": "wanted", "method": "purpose", "visible": ["no_peanut"], "ns": 376300}
+{"phase": "reopened", "pair": 18, "task": "wanted", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 411600}
+{"phase": "reopened", "pair": 18, "task": "wanted", "method": "purpose", "visible": [], "ns": 242800}
+{"phase": "reopened", "pair": 18, "task": "wanted", "method": "bigram", "visible": [], "ns": 237700}
+{"phase": "reopened", "pair": 32, "task": "unrelated", "method": "purpose", "visible": [], "ns": 284100}
+{"phase": "reopened", "pair": 32, "task": "unrelated", "method": "domain", "visible": ["busy"], "ns": 142900}
+{"phase": "reopened", "pair": 32, "task": "unrelated", "method": "bigram", "visible": ["busy"], "ns": 196600}
+{"phase": "reopened", "pair": 1, "task": "wanted", "method": "bigram", "visible": [], "ns": 402700}
+{"phase": "reopened", "pair": 1, "task": "wanted", "method": "purpose", "visible": ["less_sugar"], "ns": 267000}
+{"phase": "reopened", "pair": 1, "task": "wanted", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 276800}
+{"phase": "reopened", "pair": 9, "task": "unrelated", "method": "purpose", "visible": [], "ns": 186700}
+{"phase": "reopened", "pair": 9, "task": "unrelated", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 190800}
+{"phase": "reopened", "pair": 9, "task": "unrelated", "method": "bigram", "visible": [], "ns": 198900}
+{"phase": "reopened", "pair": 35, "task": "unrelated", "method": "purpose", "visible": [], "ns": 240200}
+{"phase": "reopened", "pair": 35, "task": "unrelated", "method": "domain", "visible": ["busy"], "ns": 137700}
+{"phase": "reopened", "pair": 35, "task": "unrelated", "method": "bigram", "visible": [], "ns": 139700}
+{"phase": "reopened", "pair": 28, "task": "unrelated", "method": "domain", "visible": ["few_steps", "quiet"], "ns": 297200}
+{"phase": "reopened", "pair": 28, "task": "unrelated", "method": "bigram", "visible": [], "ns": 167500}
+{"phase": "reopened", "pair": 28, "task": "unrelated", "method": "purpose", "visible": [], "ns": 148000}
+{"phase": "reopened", "pair": 8, "task": "unrelated", "method": "bigram", "visible": [], "ns": 309500}
+{"phase": "reopened", "pair": 8, "task": "unrelated", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 198600}
+{"phase": "reopened", "pair": 8, "task": "unrelated", "method": "purpose", "visible": ["less_salt"], "ns": 214500}
+{"phase": "reopened", "pair": 3, "task": "wanted", "method": "bigram", "visible": [], "ns": 211200}
+{"phase": "reopened", "pair": 3, "task": "wanted", "method": "purpose", "visible": [], "ns": 167900}
+{"phase": "reopened", "pair": 3, "task": "wanted", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 175800}
+{"phase": "reopened", "pair": 16, "task": "wanted", "method": "bigram", "visible": [], "ns": 200500}
+{"phase": "reopened", "pair": 16, "task": "wanted", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 185100}
+{"phase": "reopened", "pair": 16, "task": "wanted", "method": "purpose", "visible": ["no_peanut"], "ns": 186300}
+{"phase": "reopened", "pair": 27, "task": "wanted", "method": "purpose", "visible": ["quiet"], "ns": 290300}
+{"phase": "reopened", "pair": 27, "task": "wanted", "method": "bigram", "visible": [], "ns": 161100}
+{"phase": "reopened", "pair": 27, "task": "wanted", "method": "domain", "visible": ["few_steps", "quiet"], "ns": 144600}
+{"phase": "reopened", "pair": 8, "task": "wanted", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 290700}
+{"phase": "reopened", "pair": 8, "task": "wanted", "method": "bigram", "visible": [], "ns": 189500}
+{"phase": "reopened", "pair": 8, "task": "wanted", "method": "purpose", "visible": ["less_salt"], "ns": 182400}
+{"phase": "reopened", "pair": 13, "task": "wanted", "method": "purpose", "visible": ["no_peanut"], "ns": 188400}
+{"phase": "reopened", "pair": 13, "task": "wanted", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 175800}
+{"phase": "reopened", "pair": 13, "task": "wanted", "method": "bigram", "visible": ["no_peanut"], "ns": 196300}
+{"phase": "reopened", "pair": 4, "task": "unrelated", "method": "purpose", "visible": [], "ns": 164500}
+{"phase": "reopened", "pair": 4, "task": "unrelated", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 162800}
+{"phase": "reopened", "pair": 4, "task": "unrelated", "method": "bigram", "visible": ["less_salt", "less_sugar"], "ns": 204200}
+{"phase": "reopened", "pair": 14, "task": "unrelated", "method": "bigram", "visible": [], "ns": 195100}
+{"phase": "reopened", "pair": 14, "task": "unrelated", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 166200}
+{"phase": "reopened", "pair": 14, "task": "unrelated", "method": "purpose", "visible": [], "ns": 183300}
+{"phase": "reopened", "pair": 2, "task": "wanted", "method": "purpose", "visible": ["less_sugar"], "ns": 180500}
+{"phase": "reopened", "pair": 2, "task": "wanted", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 167000}
+{"phase": "reopened", "pair": 2, "task": "wanted", "method": "bigram", "visible": [], "ns": 186000}
+{"phase": "reopened", "pair": 6, "task": "wanted", "method": "bigram", "visible": [], "ns": 194000}
+{"phase": "reopened", "pair": 6, "task": "wanted", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 164700}
+{"phase": "reopened", "pair": 6, "task": "wanted", "method": "purpose", "visible": [], "ns": 141000}
+{"phase": "reopened", "pair": 1, "task": "unrelated", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 179200}
+{"phase": "reopened", "pair": 1, "task": "unrelated", "method": "purpose", "visible": [], "ns": 135400}
+{"phase": "reopened", "pair": 1, "task": "unrelated", "method": "bigram", "visible": [], "ns": 175100}
+{"phase": "reopened", "pair": 24, "task": "unrelated", "method": "domain", "visible": ["few_steps", "quiet"], "ns": 249400}
+{"phase": "reopened", "pair": 24, "task": "unrelated", "method": "bigram", "visible": [], "ns": 160900}
+{"phase": "reopened", "pair": 24, "task": "unrelated", "method": "purpose", "visible": [], "ns": 140700}
+{"phase": "reopened", "pair": 19, "task": "unrelated", "method": "domain", "visible": ["few_steps", "quiet"], "ns": 143100}
+{"phase": "reopened", "pair": 19, "task": "unrelated", "method": "purpose", "visible": [], "ns": 139300}
+{"phase": "reopened", "pair": 19, "task": "unrelated", "method": "bigram", "visible": [], "ns": 150600}
+{"phase": "reopened", "pair": 21, "task": "unrelated", "method": "bigram", "visible": ["few_steps"], "ns": 157500}
+{"phase": "reopened", "pair": 21, "task": "unrelated", "method": "purpose", "visible": [], "ns": 134500}
+{"phase": "reopened", "pair": 21, "task": "unrelated", "method": "domain", "visible": ["few_steps", "quiet"], "ns": 137000}
+{"phase": "reopened", "pair": 23, "task": "wanted", "method": "purpose", "visible": ["few_steps"], "ns": 158300}
+{"phase": "reopened", "pair": 23, "task": "wanted", "method": "bigram", "visible": [], "ns": 160500}
+{"phase": "reopened", "pair": 23, "task": "wanted", "method": "domain", "visible": ["few_steps", "quiet"], "ns": 139600}
+{"phase": "reopened", "pair": 28, "task": "wanted", "method": "domain", "visible": ["few_steps", "quiet"], "ns": 147100}
+{"phase": "reopened", "pair": 28, "task": "wanted", "method": "bigram", "visible": [], "ns": 154900}
+{"phase": "reopened", "pair": 28, "task": "wanted", "method": "purpose", "visible": [], "ns": 131600}
+{"phase": "reopened", "pair": 17, "task": "unrelated", "method": "bigram", "visible": ["no_peanut"], "ns": 352900}
+{"phase": "reopened", "pair": 17, "task": "unrelated", "method": "purpose", "visible": [], "ns": 180000}
+{"phase": "reopened", "pair": 17, "task": "unrelated", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 177800}
+{"phase": "reopened", "pair": 31, "task": "wanted", "method": "domain", "visible": ["busy"], "ns": 194200}
+{"phase": "reopened", "pair": 31, "task": "wanted", "method": "bigram", "visible": [], "ns": 144800}
+{"phase": "reopened", "pair": 31, "task": "wanted", "method": "purpose", "visible": ["busy"], "ns": 131300}
+{"phase": "reopened", "pair": 26, "task": "unrelated", "method": "purpose", "visible": [], "ns": 226600}
+{"phase": "reopened", "pair": 26, "task": "unrelated", "method": "domain", "visible": ["few_steps", "quiet"], "ns": 140300}
+{"phase": "reopened", "pair": 26, "task": "unrelated", "method": "bigram", "visible": [], "ns": 150500}
+{"phase": "reopened", "pair": 34, "task": "unrelated", "method": "purpose", "visible": [], "ns": 175300}
+{"phase": "reopened", "pair": 34, "task": "unrelated", "method": "domain", "visible": ["busy"], "ns": 107700}
+{"phase": "reopened", "pair": 34, "task": "unrelated", "method": "bigram", "visible": [], "ns": 114400}
+{"phase": "reopened", "pair": 10, "task": "wanted", "method": "purpose", "visible": ["less_salt"], "ns": 336700}
+{"phase": "reopened", "pair": 10, "task": "wanted", "method": "bigram", "visible": [], "ns": 203100}
+{"phase": "reopened", "pair": 10, "task": "wanted", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 163100}
+{"phase": "reopened", "pair": 3, "task": "unrelated", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 155900}
+{"phase": "reopened", "pair": 3, "task": "unrelated", "method": "bigram", "visible": [], "ns": 175600}
+{"phase": "reopened", "pair": 3, "task": "unrelated", "method": "purpose", "visible": [], "ns": 153800}
+{"phase": "reopened", "pair": 29, "task": "wanted", "method": "purpose", "visible": ["quiet"], "ns": 245200}
+{"phase": "reopened", "pair": 29, "task": "wanted", "method": "bigram", "visible": [], "ns": 160300}
+{"phase": "reopened", "pair": 29, "task": "wanted", "method": "domain", "visible": ["few_steps", "quiet"], "ns": 136800}
+{"phase": "reopened", "pair": 31, "task": "unrelated", "method": "domain", "visible": ["busy"], "ns": 179900}
+{"phase": "reopened", "pair": 31, "task": "unrelated", "method": "bigram", "visible": [], "ns": 127800}
+{"phase": "reopened", "pair": 31, "task": "unrelated", "method": "purpose", "visible": [], "ns": 97000}
+{"phase": "reopened", "pair": 21, "task": "wanted", "method": "purpose", "visible": ["few_steps"], "ns": 230000}
+{"phase": "reopened", "pair": 21, "task": "wanted", "method": "bigram", "visible": ["few_steps"], "ns": 167800}
+{"phase": "reopened", "pair": 21, "task": "wanted", "method": "domain", "visible": ["few_steps", "quiet"], "ns": 136300}
+{"phase": "reopened", "pair": 13, "task": "unrelated", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 272200}
+{"phase": "reopened", "pair": 13, "task": "unrelated", "method": "bigram", "visible": ["no_peanut"], "ns": 193600}
+{"phase": "reopened", "pair": 13, "task": "unrelated", "method": "purpose", "visible": ["no_peanut"], "ns": 178000}
+{"phase": "reopened", "pair": 25, "task": "wanted", "method": "purpose", "visible": ["quiet"], "ns": 229600}
+{"phase": "reopened", "pair": 25, "task": "wanted", "method": "bigram", "visible": [], "ns": 144700}
+{"phase": "reopened", "pair": 25, "task": "wanted", "method": "domain", "visible": ["few_steps", "quiet"], "ns": 237800}
+{"phase": "reopened", "pair": 5, "task": "unrelated", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 347700}
+{"phase": "reopened", "pair": 5, "task": "unrelated", "method": "bigram", "visible": [], "ns": 203800}
+{"phase": "reopened", "pair": 5, "task": "unrelated", "method": "purpose", "visible": [], "ns": 159900}
+{"phase": "reopened", "pair": 19, "task": "wanted", "method": "purpose", "visible": ["few_steps"], "ns": 263200}
+{"phase": "reopened", "pair": 19, "task": "wanted", "method": "domain", "visible": ["few_steps", "quiet"], "ns": 156700}
+{"phase": "reopened", "pair": 19, "task": "wanted", "method": "bigram", "visible": ["few_steps", "quiet"], "ns": 171900}
+{"phase": "reopened", "pair": 12, "task": "wanted", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 309000}
+{"phase": "reopened", "pair": 12, "task": "wanted", "method": "bigram", "visible": [], "ns": 204900}
+{"phase": "reopened", "pair": 12, "task": "wanted", "method": "purpose", "visible": ["less_salt"], "ns": 199100}
+{"phase": "reopened", "pair": 15, "task": "unrelated", "method": "bigram", "visible": [], "ns": 204900}
+{"phase": "reopened", "pair": 15, "task": "unrelated", "method": "purpose", "visible": ["no_peanut"], "ns": 178600}
+{"phase": "reopened", "pair": 15, "task": "unrelated", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 172200}
+{"phase": "reopened", "pair": 33, "task": "wanted", "method": "domain", "visible": ["busy"], "ns": 194700}
+{"phase": "reopened", "pair": 33, "task": "wanted", "method": "purpose", "visible": ["busy"], "ns": 123300}
+{"phase": "reopened", "pair": 33, "task": "wanted", "method": "bigram", "visible": ["busy"], "ns": 130000}
+{"phase": "reopened", "pair": 14, "task": "wanted", "method": "bigram", "visible": [], "ns": 343300}
+{"phase": "reopened", "pair": 14, "task": "wanted", "method": "purpose", "visible": ["no_peanut"], "ns": 196500}
+{"phase": "reopened", "pair": 14, "task": "wanted", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 174300}
+{"phase": "reopened", "pair": 15, "task": "wanted", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 168700}
+{"phase": "reopened", "pair": 15, "task": "wanted", "method": "bigram", "visible": ["no_peanut"], "ns": 194300}
+{"phase": "reopened", "pair": 15, "task": "wanted", "method": "purpose", "visible": ["no_peanut"], "ns": 170200}
+{"phase": "reopened", "pair": 18, "task": "unrelated", "method": "purpose", "visible": [], "ns": 160400}
+{"phase": "reopened", "pair": 18, "task": "unrelated", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 165200}
+{"phase": "reopened", "pair": 18, "task": "unrelated", "method": "bigram", "visible": [], "ns": 181300}
+{"phase": "reopened", "pair": 20, "task": "unrelated", "method": "purpose", "visible": ["few_steps"], "ns": 251000}
+{"phase": "reopened", "pair": 20, "task": "unrelated", "method": "domain", "visible": ["few_steps", "quiet"], "ns": 156700}
+{"phase": "reopened", "pair": 20, "task": "unrelated", "method": "bigram", "visible": ["few_steps"], "ns": 187200}
+{"phase": "reopened", "pair": 29, "task": "unrelated", "method": "bigram", "visible": [], "ns": 146000}
+{"phase": "reopened", "pair": 29, "task": "unrelated", "method": "purpose", "visible": [], "ns": 125100}
+{"phase": "reopened", "pair": 29, "task": "unrelated", "method": "domain", "visible": ["few_steps", "quiet"], "ns": 133200}
+{"phase": "reopened", "pair": 12, "task": "unrelated", "method": "bigram", "visible": [], "ns": 294600}
+{"phase": "reopened", "pair": 12, "task": "unrelated", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 165500}
+{"phase": "reopened", "pair": 12, "task": "unrelated", "method": "purpose", "visible": [], "ns": 171300}
+{"phase": "reopened", "pair": 36, "task": "wanted", "method": "bigram", "visible": [], "ns": 205000}
+{"phase": "reopened", "pair": 36, "task": "wanted", "method": "domain", "visible": ["busy"], "ns": 111300}
+{"phase": "reopened", "pair": 36, "task": "wanted", "method": "purpose", "visible": ["busy"], "ns": 118300}
+{"phase": "reopened", "pair": 20, "task": "wanted", "method": "purpose", "visible": ["few_steps"], "ns": 238000}
+{"phase": "reopened", "pair": 20, "task": "wanted", "method": "domain", "visible": ["few_steps", "quiet"], "ns": 171000}
+{"phase": "reopened", "pair": 20, "task": "wanted", "method": "bigram", "visible": ["few_steps"], "ns": 171500}
+{"phase": "reopened", "pair": 2, "task": "unrelated", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 399100}
+{"phase": "reopened", "pair": 2, "task": "unrelated", "method": "purpose", "visible": ["less_sugar"], "ns": 269000}
+{"phase": "reopened", "pair": 2, "task": "unrelated", "method": "bigram", "visible": [], "ns": 223400}
+{"phase": "reopened", "pair": 25, "task": "unrelated", "method": "bigram", "visible": [], "ns": 260900}
+{"phase": "reopened", "pair": 25, "task": "unrelated", "method": "domain", "visible": ["few_steps", "quiet"], "ns": 151100}
+{"phase": "reopened", "pair": 25, "task": "unrelated", "method": "purpose", "visible": [], "ns": 163200}
+{"phase": "reopened", "pair": 33, "task": "unrelated", "method": "bigram", "visible": ["busy"], "ns": 302100}
+{"phase": "reopened", "pair": 33, "task": "unrelated", "method": "purpose", "visible": [], "ns": 128700}
+{"phase": "reopened", "pair": 33, "task": "unrelated", "method": "domain", "visible": ["busy"], "ns": 123600}
+{"phase": "reopened", "pair": 23, "task": "unrelated", "method": "domain", "visible": ["few_steps", "quiet"], "ns": 252600}
+{"phase": "reopened", "pair": 23, "task": "unrelated", "method": "bigram", "visible": [], "ns": 173400}
+{"phase": "reopened", "pair": 23, "task": "unrelated", "method": "purpose", "visible": [], "ns": 128900}
+{"phase": "reopened", "pair": 27, "task": "unrelated", "method": "bigram", "visible": [], "ns": 158700}
+{"phase": "reopened", "pair": 27, "task": "unrelated", "method": "purpose", "visible": [], "ns": 141300}
+{"phase": "reopened", "pair": 27, "task": "unrelated", "method": "domain", "visible": ["few_steps", "quiet"], "ns": 140900}
+{"phase": "reopened", "pair": 11, "task": "unrelated", "method": "purpose", "visible": [], "ns": 311800}
+{"phase": "reopened", "pair": 11, "task": "unrelated", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 222800}
+{"phase": "reopened", "pair": 11, "task": "unrelated", "method": "bigram", "visible": [], "ns": 198900}
+{"phase": "reopened", "pair": 35, "task": "wanted", "method": "purpose", "visible": ["busy"], "ns": 209800}
+{"phase": "reopened", "pair": 35, "task": "wanted", "method": "bigram", "visible": ["busy"], "ns": 136300}
+{"phase": "reopened", "pair": 35, "task": "wanted", "method": "domain", "visible": ["busy"], "ns": 113200}
+{"phase": "reopened", "pair": 5, "task": "wanted", "method": "domain", "visible": ["less_salt", "less_sugar", "no_peanut"], "ns": 311900}
+{"phase": "reopened", "pair": 5, "task": "wanted", "method": "bigram", "visible": [], "ns": 219900}
+{"phase": "reopened", "pair": 5, "task": "wanted", "method": "purpose", "visible": ["less_sugar"], "ns": 188600}
+{"phase": "reopened", "pair": 26, "task": "wanted", "method": "bigram", "visible": [], "ns": 278600}
+{"phase": "reopened", "pair": 26, "task": "wanted", "method": "domain", "visible": ["few_steps", "quiet"], "ns": 213900}
+{"phase": "reopened", "pair": 26, "task": "wanted", "method": "purpose", "visible": ["quiet"], "ns": 168600}
+{"phase": "reopened", "pair": 30, "task": "wanted", "method": "bigram", "visible": ["few_steps", "quiet"], "ns": 187200}
+{"phase": "reopened", "pair": 30, "task": "wanted", "method": "domain", "visible": ["few_steps", "quiet"], "ns": 165300}
+{"phase": "reopened", "pair": 30, "task": "wanted", "method": "purpose", "visible": ["quiet"], "ns": 192600}
+{"phase": "revoked", "pair": 16, "task": "wanted", "method": "bigram", "visible": [], "ns": 468200}
+{"phase": "revoked", "pair": 16, "task": "wanted", "method": "domain", "visible": [], "ns": 45100}
+{"phase": "revoked", "pair": 16, "task": "wanted", "method": "purpose", "visible": [], "ns": 29800}
+{"phase": "revoked", "pair": 4, "task": "wanted", "method": "domain", "visible": [], "ns": 29500}
+{"phase": "revoked", "pair": 4, "task": "wanted", "method": "purpose", "visible": [], "ns": 26900}
+{"phase": "revoked", "pair": 4, "task": "wanted", "method": "bigram", "visible": [], "ns": 30600}
+{"phase": "revoked", "pair": 22, "task": "unrelated", "method": "domain", "visible": [], "ns": 121900}
+{"phase": "revoked", "pair": 22, "task": "unrelated", "method": "purpose", "visible": [], "ns": 30300}
+{"phase": "revoked", "pair": 22, "task": "unrelated", "method": "bigram", "visible": [], "ns": 125600}
+{"phase": "revoked", "pair": 14, "task": "unrelated", "method": "domain", "visible": [], "ns": 141800}
+{"phase": "revoked", "pair": 14, "task": "unrelated", "method": "bigram", "visible": [], "ns": 35300}
+{"phase": "revoked", "pair": 14, "task": "unrelated", "method": "purpose", "visible": [], "ns": 29700}
+{"phase": "revoked", "pair": 35, "task": "unrelated", "method": "bigram", "visible": [], "ns": 84300}
+{"phase": "revoked", "pair": 35, "task": "unrelated", "method": "purpose", "visible": [], "ns": 27700}
+{"phase": "revoked", "pair": 35, "task": "unrelated", "method": "domain", "visible": [], "ns": 25500}
+{"phase": "revoked", "pair": 5, "task": "unrelated", "method": "domain", "visible": [], "ns": 101500}
+{"phase": "revoked", "pair": 5, "task": "unrelated", "method": "purpose", "visible": [], "ns": 27000}
+{"phase": "revoked", "pair": 5, "task": "unrelated", "method": "bigram", "visible": [], "ns": 25500}
+{"phase": "revoked", "pair": 3, "task": "unrelated", "method": "bigram", "visible": [], "ns": 32500}
+{"phase": "revoked", "pair": 3, "task": "unrelated", "method": "domain", "visible": [], "ns": 26800}
+{"phase": "revoked", "pair": 3, "task": "unrelated", "method": "purpose", "visible": [], "ns": 25800}
+{"phase": "revoked", "pair": 34, "task": "wanted", "method": "bigram", "visible": [], "ns": 83700}
+{"phase": "revoked", "pair": 34, "task": "wanted", "method": "domain", "visible": [], "ns": 29900}
+{"phase": "revoked", "pair": 34, "task": "wanted", "method": "purpose", "visible": [], "ns": 25600}
+{"phase": "revoked", "pair": 36, "task": "wanted", "method": "bigram", "visible": [], "ns": 27400}
+{"phase": "revoked", "pair": 36, "task": "wanted", "method": "domain", "visible": [], "ns": 25700}
+{"phase": "revoked", "pair": 36, "task": "wanted", "method": "purpose", "visible": [], "ns": 24400}
+{"phase": "revoked", "pair": 1, "task": "wanted", "method": "domain", "visible": [], "ns": 102400}
+{"phase": "revoked", "pair": 1, "task": "wanted", "method": "bigram", "visible": [], "ns": 30600}
+{"phase": "revoked", "pair": 1, "task": "wanted", "method": "purpose", "visible": [], "ns": 26800}
+{"phase": "revoked", "pair": 5, "task": "wanted", "method": "domain", "visible": [], "ns": 26800}
+{"phase": "revoked", "pair": 5, "task": "wanted", "method": "bigram", "visible": [], "ns": 26600}
+{"phase": "revoked", "pair": 5, "task": "wanted", "method": "purpose", "visible": [], "ns": 25300}
+{"phase": "revoked", "pair": 2, "task": "wanted", "method": "domain", "visible": [], "ns": 35700}
+{"phase": "revoked", "pair": 2, "task": "wanted", "method": "purpose", "visible": [], "ns": 22100}
+{"phase": "revoked", "pair": 2, "task": "wanted", "method": "bigram", "visible": [], "ns": 23500}
+{"phase": "revoked", "pair": 17, "task": "wanted", "method": "domain", "visible": [], "ns": 25700}
+{"phase": "revoked", "pair": 17, "task": "wanted", "method": "bigram", "visible": [], "ns": 24300}
+{"phase": "revoked", "pair": 17, "task": "wanted", "method": "purpose", "visible": [], "ns": 24200}
+{"phase": "revoked", "pair": 19, "task": "unrelated", "method": "bigram", "visible": [], "ns": 95100}
+{"phase": "revoked", "pair": 19, "task": "unrelated", "method": "purpose", "visible": [], "ns": 27800}
+{"phase": "revoked", "pair": 19, "task": "unrelated", "method": "domain", "visible": [], "ns": 25700}
+{"phase": "revoked", "pair": 9, "task": "wanted", "method": "purpose", "visible": [], "ns": 98000}
+{"phase": "revoked", "pair": 9, "task": "wanted", "method": "domain", "visible": [], "ns": 29500}
+{"phase": "revoked", "pair": 9, "task": "wanted", "method": "bigram", "visible": [], "ns": 203800}
+{"phase": "revoked", "pair": 3, "task": "wanted", "method": "domain", "visible": [], "ns": 38600}
+{"phase": "revoked", "pair": 3, "task": "wanted", "method": "purpose", "visible": [], "ns": 26500}
+{"phase": "revoked", "pair": 3, "task": "wanted", "method": "bigram", "visible": [], "ns": 28400}
+{"phase": "revoked", "pair": 12, "task": "wanted", "method": "domain", "visible": [], "ns": 32800}
+{"phase": "revoked", "pair": 12, "task": "wanted", "method": "purpose", "visible": [], "ns": 29700}
+{"phase": "revoked", "pair": 12, "task": "wanted", "method": "bigram", "visible": [], "ns": 29500}
+{"phase": "revoked", "pair": 15, "task": "wanted", "method": "bigram", "visible": [], "ns": 25900}
+{"phase": "revoked", "pair": 15, "task": "wanted", "method": "domain", "visible": [], "ns": 25800}
+{"phase": "revoked", "pair": 15, "task": "wanted", "method": "purpose", "visible": [], "ns": 25500}
+{"phase": "revoked", "pair": 13, "task": "unrelated", "method": "bigram", "visible": [], "ns": 27300}
+{"phase": "revoked", "pair": 13, "task": "unrelated", "method": "purpose", "visible": [], "ns": 24700}
+{"phase": "revoked", "pair": 13, "task": "unrelated", "method": "domain", "visible": [], "ns": 24700}
+{"phase": "revoked", "pair": 29, "task": "wanted", "method": "purpose", "visible": [], "ns": 105900}
+{"phase": "revoked", "pair": 29, "task": "wanted", "method": "bigram", "visible": [], "ns": 29400}
+{"phase": "revoked", "pair": 29, "task": "wanted", "method": "domain", "visible": [], "ns": 27000}
+{"phase": "revoked", "pair": 26, "task": "wanted", "method": "purpose", "visible": [], "ns": 24300}
+{"phase": "revoked", "pair": 26, "task": "wanted", "method": "domain", "visible": [], "ns": 23700}
+{"phase": "revoked", "pair": 26, "task": "wanted", "method": "bigram", "visible": [], "ns": 25100}
+{"phase": "revoked", "pair": 32, "task": "unrelated", "method": "bigram", "visible": [], "ns": 78400}
+{"phase": "revoked", "pair": 32, "task": "unrelated", "method": "purpose", "visible": [], "ns": 27600}
+{"phase": "revoked", "pair": 32, "task": "unrelated", "method": "domain", "visible": [], "ns": 24200}
+{"phase": "revoked", "pair": 33, "task": "unrelated", "method": "purpose", "visible": [], "ns": 27300}
+{"phase": "revoked", "pair": 33, "task": "unrelated", "method": "domain", "visible": [], "ns": 27700}
+{"phase": "revoked", "pair": 33, "task": "unrelated", "method": "bigram", "visible": [], "ns": 26400}
+{"phase": "revoked", "pair": 12, "task": "unrelated", "method": "domain", "visible": [], "ns": 206600}
+{"phase": "revoked", "pair": 12, "task": "unrelated", "method": "bigram", "visible": [], "ns": 42600}
+{"phase": "revoked", "pair": 12, "task": "unrelated", "method": "purpose", "visible": [], "ns": 29400}
+{"phase": "revoked", "pair": 28, "task": "wanted", "method": "purpose", "visible": [], "ns": 108100}
+{"phase": "revoked", "pair": 28, "task": "wanted", "method": "bigram", "visible": [], "ns": 32500}
+{"phase": "revoked", "pair": 28, "task": "wanted", "method": "domain", "visible": [], "ns": 28200}
+{"phase": "revoked", "pair": 27, "task": "unrelated", "method": "bigram", "visible": [], "ns": 26800}
+{"phase": "revoked", "pair": 27, "task": "unrelated", "method": "purpose", "visible": [], "ns": 25000}
+{"phase": "revoked", "pair": 27, "task": "unrelated", "method": "domain", "visible": [], "ns": 27100}
+{"phase": "revoked", "pair": 23, "task": "wanted", "method": "domain", "visible": [], "ns": 30500}
+{"phase": "revoked", "pair": 23, "task": "wanted", "method": "bigram", "visible": [], "ns": 30600}
+{"phase": "revoked", "pair": 23, "task": "wanted", "method": "purpose", "visible": [], "ns": 29200}
+{"phase": "revoked", "pair": 21, "task": "unrelated", "method": "domain", "visible": [], "ns": 24700}
+{"phase": "revoked", "pair": 21, "task": "unrelated", "method": "purpose", "visible": [], "ns": 23700}
+{"phase": "revoked", "pair": 21, "task": "unrelated", "method": "bigram", "visible": [], "ns": 26300}
+{"phase": "revoked", "pair": 9, "task": "unrelated", "method": "bigram", "visible": [], "ns": 118800}
+{"phase": "revoked", "pair": 9, "task": "unrelated", "method": "purpose", "visible": [], "ns": 30900}
+{"phase": "revoked", "pair": 9, "task": "unrelated", "method": "domain", "visible": [], "ns": 27000}
+{"phase": "revoked", "pair": 29, "task": "unrelated", "method": "purpose", "visible": [], "ns": 97600}
+{"phase": "revoked", "pair": 29, "task": "unrelated", "method": "domain", "visible": [], "ns": 29700}
+{"phase": "revoked", "pair": 29, "task": "unrelated", "method": "bigram", "visible": [], "ns": 26800}
+{"phase": "revoked", "pair": 7, "task": "wanted", "method": "bigram", "visible": [], "ns": 113700}
+{"phase": "revoked", "pair": 7, "task": "wanted", "method": "domain", "visible": [], "ns": 35000}
+{"phase": "revoked", "pair": 7, "task": "wanted", "method": "purpose", "visible": [], "ns": 35300}
+{"phase": "revoked", "pair": 4, "task": "unrelated", "method": "purpose", "visible": [], "ns": 42700}
+{"phase": "revoked", "pair": 4, "task": "unrelated", "method": "domain", "visible": [], "ns": 31700}
+{"phase": "revoked", "pair": 4, "task": "unrelated", "method": "bigram", "visible": [], "ns": 29300}
+{"phase": "revoked", "pair": 7, "task": "unrelated", "method": "bigram", "visible": [], "ns": 27300}
+{"phase": "revoked", "pair": 7, "task": "unrelated", "method": "purpose", "visible": [], "ns": 25100}
+{"phase": "revoked", "pair": 7, "task": "unrelated", "method": "domain", "visible": [], "ns": 30100}
+{"phase": "revoked", "pair": 22, "task": "wanted", "method": "purpose", "visible": [], "ns": 127100}
+{"phase": "revoked", "pair": 22, "task": "wanted", "method": "domain", "visible": [], "ns": 35700}
+{"phase": "revoked", "pair": 22, "task": "wanted", "method": "bigram", "visible": [], "ns": 30100}
+{"phase": "revoked", "pair": 20, "task": "wanted", "method": "domain", "visible": [], "ns": 29900}
+{"phase": "revoked", "pair": 20, "task": "wanted", "method": "bigram", "visible": [], "ns": 29700}
+{"phase": "revoked", "pair": 20, "task": "wanted", "method": "purpose", "visible": [], "ns": 27600}
+{"phase": "revoked", "pair": 11, "task": "wanted", "method": "bigram", "visible": [], "ns": 108700}
+{"phase": "revoked", "pair": 11, "task": "wanted", "method": "domain", "visible": [], "ns": 32300}
+{"phase": "revoked", "pair": 11, "task": "wanted", "method": "purpose", "visible": [], "ns": 26100}
+{"phase": "revoked", "pair": 15, "task": "unrelated", "method": "domain", "visible": [], "ns": 28100}
+{"phase": "revoked", "pair": 15, "task": "unrelated", "method": "bigram", "visible": [], "ns": 26900}
+{"phase": "revoked", "pair": 15, "task": "unrelated", "method": "purpose", "visible": [], "ns": 26300}
+{"phase": "revoked", "pair": 26, "task": "unrelated", "method": "bigram", "visible": [], "ns": 93800}
+{"phase": "revoked", "pair": 26, "task": "unrelated", "method": "domain", "visible": [], "ns": 32900}
+{"phase": "revoked", "pair": 26, "task": "unrelated", "method": "purpose", "visible": [], "ns": 23600}
+{"phase": "revoked", "pair": 25, "task": "unrelated", "method": "purpose", "visible": [], "ns": 24500}
+{"phase": "revoked", "pair": 25, "task": "unrelated", "method": "domain", "visible": [], "ns": 24300}
+{"phase": "revoked", "pair": 25, "task": "unrelated", "method": "bigram", "visible": [], "ns": 24700}
+{"phase": "revoked", "pair": 31, "task": "wanted", "method": "domain", "visible": [], "ns": 86700}
+{"phase": "revoked", "pair": 31, "task": "wanted", "method": "bigram", "visible": [], "ns": 28300}
+{"phase": "revoked", "pair": 31, "task": "wanted", "method": "purpose", "visible": [], "ns": 25700}
+{"phase": "revoked", "pair": 24, "task": "unrelated", "method": "bigram", "visible": [], "ns": 96500}
+{"phase": "revoked", "pair": 24, "task": "unrelated", "method": "purpose", "visible": [], "ns": 27300}
+{"phase": "revoked", "pair": 24, "task": "unrelated", "method": "domain", "visible": [], "ns": 26700}
+{"phase": "revoked", "pair": 25, "task": "wanted", "method": "bigram", "visible": [], "ns": 25800}
+{"phase": "revoked", "pair": 25, "task": "wanted", "method": "purpose", "visible": [], "ns": 23000}
+{"phase": "revoked", "pair": 25, "task": "wanted", "method": "domain", "visible": [], "ns": 23000}
+{"phase": "revoked", "pair": 17, "task": "unrelated", "method": "domain", "visible": [], "ns": 100800}
+{"phase": "revoked", "pair": 17, "task": "unrelated", "method": "purpose", "visible": [], "ns": 27100}
+{"phase": "revoked", "pair": 17, "task": "unrelated", "method": "bigram", "visible": [], "ns": 26200}
+{"phase": "revoked", "pair": 18, "task": "wanted", "method": "purpose", "visible": [], "ns": 28600}
+{"phase": "revoked", "pair": 18, "task": "wanted", "method": "domain", "visible": [], "ns": 28500}
+{"phase": "revoked", "pair": 18, "task": "wanted", "method": "bigram", "visible": [], "ns": 29100}
+{"phase": "revoked", "pair": 36, "task": "unrelated", "method": "bigram", "visible": [], "ns": 78000}
+{"phase": "revoked", "pair": 36, "task": "unrelated", "method": "domain", "visible": [], "ns": 26700}
+{"phase": "revoked", "pair": 36, "task": "unrelated", "method": "purpose", "visible": [], "ns": 23800}
+{"phase": "revoked", "pair": 23, "task": "unrelated", "method": "purpose", "visible": [], "ns": 84200}
+{"phase": "revoked", "pair": 23, "task": "unrelated", "method": "bigram", "visible": [], "ns": 26900}
+{"phase": "revoked", "pair": 23, "task": "unrelated", "method": "domain", "visible": [], "ns": 25100}
+{"phase": "revoked", "pair": 28, "task": "unrelated", "method": "domain", "visible": [], "ns": 25200}
+{"phase": "revoked", "pair": 28, "task": "unrelated", "method": "purpose", "visible": [], "ns": 23800}
+{"phase": "revoked", "pair": 28, "task": "unrelated", "method": "bigram", "visible": [], "ns": 29600}
+{"phase": "revoked", "pair": 8, "task": "wanted", "method": "bigram", "visible": [], "ns": 104700}
+{"phase": "revoked", "pair": 8, "task": "wanted", "method": "purpose", "visible": [], "ns": 29300}
+{"phase": "revoked", "pair": 8, "task": "wanted", "method": "domain", "visible": [], "ns": 25900}
+{"phase": "revoked", "pair": 10, "task": "wanted", "method": "bigram", "visible": [], "ns": 29300}
+{"phase": "revoked", "pair": 10, "task": "wanted", "method": "purpose", "visible": [], "ns": 26700}
+{"phase": "revoked", "pair": 10, "task": "wanted", "method": "domain", "visible": [], "ns": 28000}
+{"phase": "revoked", "pair": 30, "task": "unrelated", "method": "purpose", "visible": [], "ns": 90200}
+{"phase": "revoked", "pair": 30, "task": "unrelated", "method": "domain", "visible": [], "ns": 27800}
+{"phase": "revoked", "pair": 30, "task": "unrelated", "method": "bigram", "visible": [], "ns": 25600}
+{"phase": "revoked", "pair": 18, "task": "unrelated", "method": "purpose", "visible": [], "ns": 95700}
+{"phase": "revoked", "pair": 18, "task": "unrelated", "method": "domain", "visible": [], "ns": 28600}
+{"phase": "revoked", "pair": 18, "task": "unrelated", "method": "bigram", "visible": [], "ns": 25900}
+{"phase": "revoked", "pair": 31, "task": "unrelated", "method": "purpose", "visible": [], "ns": 75400}
+{"phase": "revoked", "pair": 31, "task": "unrelated", "method": "bigram", "visible": [], "ns": 27100}
+{"phase": "revoked", "pair": 31, "task": "unrelated", "method": "domain", "visible": [], "ns": 24700}
+{"phase": "revoked", "pair": 34, "task": "unrelated", "method": "purpose", "visible": [], "ns": 23300}
+{"phase": "revoked", "pair": 34, "task": "unrelated", "method": "bigram", "visible": [], "ns": 23800}
+{"phase": "revoked", "pair": 34, "task": "unrelated", "method": "domain", "visible": [], "ns": 25200}
+{"phase": "revoked", "pair": 14, "task": "wanted", "method": "domain", "visible": [], "ns": 104700}
+{"phase": "revoked", "pair": 14, "task": "wanted", "method": "purpose", "visible": [], "ns": 28600}
+{"phase": "revoked", "pair": 14, "task": "wanted", "method": "bigram", "visible": [], "ns": 28700}
+{"phase": "revoked", "pair": 8, "task": "unrelated", "method": "bigram", "visible": [], "ns": 25100}
+{"phase": "revoked", "pair": 8, "task": "unrelated", "method": "domain", "visible": [], "ns": 24600}
+{"phase": "revoked", "pair": 8, "task": "unrelated", "method": "purpose", "visible": [], "ns": 23900}
+{"phase": "revoked", "pair": 16, "task": "unrelated", "method": "bigram", "visible": [], "ns": 24900}
+{"phase": "revoked", "pair": 16, "task": "unrelated", "method": "purpose", "visible": [], "ns": 24800}
+{"phase": "revoked", "pair": 16, "task": "unrelated", "method": "domain", "visible": [], "ns": 24700}
+{"phase": "revoked", "pair": 33, "task": "wanted", "method": "bigram", "visible": [], "ns": 81300}
+{"phase": "revoked", "pair": 33, "task": "wanted", "method": "purpose", "visible": [], "ns": 26100}
+{"phase": "revoked", "pair": 33, "task": "wanted", "method": "domain", "visible": [], "ns": 26200}
+{"phase": "revoked", "pair": 11, "task": "unrelated", "method": "bigram", "visible": [], "ns": 98200}
+{"phase": "revoked", "pair": 11, "task": "unrelated", "method": "purpose", "visible": [], "ns": 28900}
+{"phase": "revoked", "pair": 11, "task": "unrelated", "method": "domain", "visible": [], "ns": 27000}
+{"phase": "revoked", "pair": 20, "task": "unrelated", "method": "bigram", "visible": [], "ns": 89700}
+{"phase": "revoked", "pair": 20, "task": "unrelated", "method": "purpose", "visible": [], "ns": 27600}
+{"phase": "revoked", "pair": 20, "task": "unrelated", "method": "domain", "visible": [], "ns": 26100}
+{"phase": "revoked", "pair": 27, "task": "wanted", "method": "bigram", "visible": [], "ns": 27100}
+{"phase": "revoked", "pair": 27, "task": "wanted", "method": "domain", "visible": [], "ns": 24300}
+{"phase": "revoked", "pair": 27, "task": "wanted", "method": "purpose", "visible": [], "ns": 25000}
+{"phase": "revoked", "pair": 32, "task": "wanted", "method": "bigram", "visible": [], "ns": 92000}
+{"phase": "revoked", "pair": 32, "task": "wanted", "method": "purpose", "visible": [], "ns": 28300}
+{"phase": "revoked", "pair": 32, "task": "wanted", "method": "domain", "visible": [], "ns": 25200}
+{"phase": "revoked", "pair": 19, "task": "wanted", "method": "purpose", "visible": [], "ns": 107600}
+{"phase": "revoked", "pair": 19, "task": "wanted", "method": "domain", "visible": [], "ns": 27700}
+{"phase": "revoked", "pair": 19, "task": "wanted", "method": "bigram", "visible": [], "ns": 25200}
+{"phase": "revoked", "pair": 13, "task": "wanted", "method": "domain", "visible": [], "ns": 95700}
+{"phase": "revoked", "pair": 13, "task": "wanted", "method": "purpose", "visible": [], "ns": 27300}
+{"phase": "revoked", "pair": 13, "task": "wanted", "method": "bigram", "visible": [], "ns": 26500}
+{"phase": "revoked", "pair": 35, "task": "wanted", "method": "bigram", "visible": [], "ns": 83100}
+{"phase": "revoked", "pair": 35, "task": "wanted", "method": "domain", "visible": [], "ns": 29100}
+{"phase": "revoked", "pair": 35, "task": "wanted", "method": "purpose", "visible": [], "ns": 25000}
+{"phase": "revoked", "pair": 24, "task": "wanted", "method": "domain", "visible": [], "ns": 84900}
+{"phase": "revoked", "pair": 24, "task": "wanted", "method": "purpose", "visible": [], "ns": 27100}
+{"phase": "revoked", "pair": 24, "task": "wanted", "method": "bigram", "visible": [], "ns": 27100}
+{"phase": "revoked", "pair": 30, "task": "wanted", "method": "bigram", "visible": [], "ns": 24600}
+{"phase": "revoked", "pair": 30, "task": "wanted", "method": "purpose", "visible": [], "ns": 22500}
+{"phase": "revoked", "pair": 30, "task": "wanted", "method": "domain", "visible": [], "ns": 23300}
+{"phase": "revoked", "pair": 6, "task": "unrelated", "method": "purpose", "visible": [], "ns": 108900}
+{"phase": "revoked", "pair": 6, "task": "unrelated", "method": "bigram", "visible": [], "ns": 30500}
+{"phase": "revoked", "pair": 6, "task": "unrelated", "method": "domain", "visible": [], "ns": 27100}
+{"phase": "revoked", "pair": 6, "task": "wanted", "method": "purpose", "visible": [], "ns": 26000}
+{"phase": "revoked", "pair": 6, "task": "wanted", "method": "domain", "visible": [], "ns": 28600}
+{"phase": "revoked", "pair": 6, "task": "wanted", "method": "bigram", "visible": [], "ns": 32000}
+{"phase": "revoked", "pair": 1, "task": "unrelated", "method": "bigram", "visible": [], "ns": 25800}
+{"phase": "revoked", "pair": 1, "task": "unrelated", "method": "purpose", "visible": [], "ns": 24800}
+{"phase": "revoked", "pair": 1, "task": "unrelated", "method": "domain", "visible": [], "ns": 23400}
+{"phase": "revoked", "pair": 10, "task": "unrelated", "method": "domain", "visible": [], "ns": 24200}
+{"phase": "revoked", "pair": 10, "task": "unrelated", "method": "purpose", "visible": [], "ns": 22600}
+{"phase": "revoked", "pair": 10, "task": "unrelated", "method": "bigram", "visible": [], "ns": 23600}
+{"phase": "revoked", "pair": 2, "task": "unrelated", "method": "purpose", "visible": [], "ns": 22700}
+{"phase": "revoked", "pair": 2, "task": "unrelated", "method": "bigram", "visible": [], "ns": 23700}
+{"phase": "revoked", "pair": 2, "task": "unrelated", "method": "domain", "visible": [], "ns": 23300}
+{"phase": "revoked", "pair": 21, "task": "wanted", "method": "bigram", "visible": [], "ns": 89400}
+{"phase": "revoked", "pair": 21, "task": "wanted", "method": "domain", "visible": [], "ns": 28600}
+{"phase": "revoked", "pair": 21, "task": "wanted", "method": "purpose", "visible": [], "ns": 24000}

@@ -9,18 +9,25 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
-import os
 import secrets
 import sqlite3
 import threading
 import time
-from pathlib import Path
 from dataclasses import asdict, dataclass
+from pathlib import Path
 from typing import Dict, List, Mapping, Optional, Sequence
 
 from . import versions
 from .privacy import EffectiveScopePolicy, OnDevicePrivacyDetector, PrivacyLevel
-from .types import CognitiveEntry, EpistemicStatus, MemoryEvent, Modality, ScopeHeader, TrustTier, new_id
+from .types import (
+    CognitiveEntry,
+    EpistemicStatus,
+    MemoryEvent,
+    Modality,
+    ScopeHeader,
+    TrustTier,
+    new_id,
+)
 
 
 @dataclass(frozen=True)
@@ -429,12 +436,15 @@ class ImmutableColdLedger:
                     result[eid] = EffectiveScopePolicy(**json.loads(raw))
             return result
 
-    def recall_index(self, **kwargs):
+    def recall_index(self, *, session_prefix: str, domain: str, now_ms=None) -> dict[str, EventHeader]:
         """Independent public snapshot; cached policy objects stay internal."""
         from copy import deepcopy
-        return deepcopy(self._recall_index(**kwargs))
 
-    def _recall_index(self, *, session_prefix: str, domain: str, now_ms=None) -> Dict[str, EventHeader]:
+        return deepcopy(self._recall_index(
+            session_prefix=session_prefix, domain=domain, now_ms=now_ms
+        ))
+
+    def _recall_index(self, *, session_prefix: str, domain: str, now_ms=None) -> dict[str, EventHeader]:
         """One bounded metadata snapshot. Never retain keys, text or query results.
 
         The earliest lease anywhere may unmask an older version, even if that

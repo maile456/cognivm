@@ -1,0 +1,97 @@
+{
+  "sources_sha256_lf": {
+    "cognivm/purpose.py": "fb0d97450c070cd978c112cfc12d8f092ed16d80f716a6be12be366e8b42e199",
+    "cognivm/desk.py": "7fc73fd09c5fa6d3cb4f81566d13499e491df264da46c5ecd360beca4527de90",
+    "cognivm/selection.py": "8e5aa278199e12c39d9d70f25854989b90e05ad9030d8f6de1018db70ecf3dfa",
+    "cognivm/ledger.py": "f33c7704adcbcd372a0e5e931d554168c080ffb056c3a02931a7288d6c2bd7e5",
+    "cognivm/adaptive.py": "8a0d966c3913ef6c0d09e31022fa8b859f96d00a0c35dbc97e5b74d7a907ea74",
+    "cognivm/abstraction.py": "0dc86ae1a81adeef900e8e5280b2033dff2e158a201fe08ab883b2881943f366",
+    "graduation/purpose_trial.py": "4d368272f0ccf9a911fb279f0cdff4a355d1769837e832db976a5060f3cb362e",
+    "graduation/workflow.py": "1b57a0feebfa8720f8eb5f5a1d8aad71847f3b73b3319d111e02c2d79f10a6ce"
+  },
+  "splits": {
+    "development": {
+      "summary_sha256_lf": "9d746332c96c947c9aee1a86503736906ecb48912b77824c37672c8c80e69665",
+      "by_code": {
+        "less_sugar": {
+          "both_correct": 7,
+          "failed": [
+            4
+          ]
+        },
+        "less_salt": {
+          "both_correct": 7,
+          "failed": [
+            14
+          ]
+        },
+        "no_peanut": {
+          "both_correct": 8,
+          "failed": []
+        },
+        "few_steps": {
+          "both_correct": 7,
+          "failed": [
+            31
+          ]
+        },
+        "quiet": {
+          "both_correct": 8,
+          "failed": []
+        },
+        "busy": {
+          "both_correct": 7,
+          "failed": [
+            45
+          ]
+        }
+      }
+    },
+    "holdout": {
+      "summary_sha256_lf": "7686f86e6616da09ed209daa7b71931d0893da20a205b37123fa53e492c71698",
+      "by_code": {
+        "less_sugar": {
+          "both_correct": 2,
+          "failed": [
+            1,
+            2,
+            3,
+            6
+          ]
+        },
+        "less_salt": {
+          "both_correct": 4,
+          "failed": [
+            7,
+            10
+          ]
+        },
+        "no_peanut": {
+          "both_correct": 2,
+          "failed": [
+            14,
+            15,
+            16,
+            18
+          ]
+        },
+        "few_steps": {
+          "both_correct": 6,
+          "failed": []
+        },
+        "quiet": {
+          "both_correct": 5,
+          "failed": [
+            28
+          ]
+        },
+        "busy": {
+          "both_correct": 5,
+          "failed": [
+            31
+          ]
+        }
+      }
+    }
+  }
+}
