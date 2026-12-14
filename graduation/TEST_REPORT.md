@@ -2,7 +2,37 @@
 
 本次验收覆盖本机工作台、Python 记忆引擎、MCP、Go 网关、实验复核和答辩材料。执行环境为 Windows x64、Python 3.13.12、Go 1.25.0。浏览器用本机 Chrome，视频用 FFmpeg 和 ffprobe。测试使用临时库和虚构内容，避开个人工作台数据库。
 
-## 版本与用途重构
+## 第二轮：哪些是本轮重新计算的
+
+本轮 3995051 之后的实现与实验分开验收。下文旧数字只用于追溯，不是新实现结果。
+
+| 对象 | 本机执行结果 | 核对材料 |
+|---|---|---|
+| 公屏用途 | 三版各重新执行 2,376 行，除计时均与各自归档相同；独立挑战 17 → 25/48，两问配对指标提升，但误触 5 → 6 | [冻结分组与失败例](INTENT.md) |
+| 自愿语义纠偏 | 第三轮实际 CPU 推理 2,688 行，另次实跑逐条复核通过。末批 16 主题，26/32 正例、3/48 反例新增 S3 确认 | [三轮记录与消融](SEMANTIC.md) |
+| 规模与失效 | 1,000 来源热读、跨连接插入与撤销、JSON 载荷；三个交替批次，所有样本保留 | [逐轮计时](READS.md) |
+| 盲评与试用 | 两份 135 题评审包、争议仲裁、8 日交叉和配对报告。合成流程通过，不代表招募或真人完成 | [组织者指南](FIELDKIT.md) |
+| 既有基准 | LongMemEval-S 470、LoCoMo 1,527、结构化回放 68、隐私研究 19,116 行，逐行比较，排除时钟后差异 0 | [对照计数与文件指纹](results/round2/replays.json) |
+| 本机 3B | 完整运行 135 组、五种方法，另有 168 条工作流。规则 99/135，级联 71/135；与上轮独立冷启动相同，但和最早常驻进程的级联预测或路由仍有 14 处差异 | [逐条推理](results/round2/model.jsonl)、[工作流](results/round2/workflow.jsonl)、[差异](results/round2/reproduction.json) |
+
+现有公开检索实验不使用公屏匹配器或新语义分级，保持原结果不是新机制带来的提分。工作流是受限任务，不是自然对话成功率。3B 第一次试跑会话中断；另起独立目录从头取得上表的完整记录。额外复核中模型服务在零基下标 58 报 bad allocation；不把失败试跑拼进完整组，也不保证同机多次运行的资源稳定性。
+
+### 重跑
+
+在源码根目录执行，模型和隐私实验需各自依赖、权重及数据。完整验收包含归档校验、浏览器和可离线运行的实测，**不会隐式下载或启动大模型**。每次输出选新目录。
+
+~~~sh
+python -B -X utf8 -m graduation.qa
+python -B -X utf8 -m graduation.check_browser --semantic-model build/next/semantic/model --out build/desk-optional
+python -B -X utf8 -m graduation.reproduce --run --out build/fresh-model
+python -B -X utf8 reproduce.py --memory
+python -B -X utf8 -m privacy_study.run --run --output build/fresh-privacy
+python -B -S -X utf8 -m scripts.compare_replays build/memory-REPLACE_WITH_RUN_ID build/fresh-privacy
+~~~
+
+最后一行使用公开记忆脚本实际打印的运行目录，按类型仅排除耗时；依赖和外部数据准备分别见[隐私研究](../privacy_study/README.zh-CN.md)、[公开检索](../practical/study/PUBLIC.md)及[语义模型](SEMANTIC.md)。模型推理服务资源不足可另起新目录，添加 `--gpu-layers 0`；CPU 与加速设备的预测不应拼接。
+
+## 历史验收：版本与用途重构
 
 见[本轮实验报告](DECISIONS.md)。完整验收入口新增用途归档和实跑、长期纠偏重测、Agent 归档和实跑、重新推理的 3B 归档核对。下方 14 项和 261 个用例只描述历史版本，不是当前总数。
 

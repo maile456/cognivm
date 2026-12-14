@@ -50,6 +50,12 @@ Run `python -m cognivm --open` for the [persistent workspace](http://127.0.0.1:8
 
 Automatic revision covers recognizable, single-attribute changes. Edit a card directly if the change is ambiguous or spans several preferences. Grading corrections are session-only by default. Persistent rules store salted features rather than the original sentence, but those features may still reveal preferences. Deleting a memory does not revoke an independent grading rule.
 
+### When the automatic choice is wrong
+
+- **One question only.** In shared-screen mode, try “还是老样子吧” and select **只看甜度建议** for the already approved sweetness hint, or **不用记忆** to opt out. The next question returns to automatic selection. Choices do not reveal which grants exist or fall back to raw text.
+- **Recognize paraphrases.** [Optional local S3 corrections](graduation/SEMANTIC.md) require a separate installation, model download and per-rule consent. The feature is off by default. Stored vectors may reveal meaning. A match can require confirmation but cannot authorize storage.
+- **Evaluate with people.** The [field kit](graduation/FIELDKIT.md) includes two independent review packets, adjudication and an eight-day crossover trial. No human results yet.
+
 ### Let a local agent read approved suggestions
 
 Replace `PATH` with the **same absolute file path** in both commands. Start the workspace first. The second command is a stdio service for your MCP client, not a browser URL. The in-memory `--demo` database cannot be shared across processes.
@@ -66,8 +72,9 @@ Select **授权只读 Agent** on a private card and confirm the exact suggestion
 | Check | Observation | Limit |
 | --- | --- | --- |
 | [Confirmation](tests/test_projection_contract.py) and [revision](tests/test_memory_versions.py) | Unconfirmed text cannot supply active instructions or dates. Restart tests cover legacy cards, temporary exceptions and lasting changes. | Not a general conflict solver. |
-| [Grading corrections](graduation/BOUNDARIES.md) | After clearing and reopening, close wording gained S3 on 0/10 synthetic topics by default and 10/10 with opt-in. Unseen paraphrases still scored 0/10. | Persistence, not general language understanding. |
-| [Task relevance](graduation/PURPOSE.md) | Of 48 synthetic pairs, the original passed 0, bigram overlap passed 5, and task matching passed **44**. Passing requires only the intended suggestion on one turn and silence on its counterpart. Four intended suggestions were missed. | Not user population estimates or model answer accuracy. |
+| [Persistent grading](graduation/SEMANTIC.md) | On 16 new synthetic topics, added S3 confirmations on paraphrases rose from 0/32 to 26/32. False elevations on close negatives fell from 36/48 to 3/48. | Short prompts, not people. Only 4/10 distant rewrites on the original development set. |
+| [Task selection](graduation/INTENT.md) | 44 → 48/48 development pairs. On a separate challenge, both questions correct: 17 → 25 of 48 pairs. Unwanted activations: 5 → 6. | No guaranteed abstention. Manual choice excluded. |
+| [Repeated reads](graduation/READS.md) | At 1,000 sources, median of 45 warm reads: cards 43.983 → 0.189 ms, shared-screen recall 22.476 → 4.908 ms. | No HTTP or inference. Rebuilds after writes measured separately. |
 | [Agent access](graduation/AGENT_TRIAL.md) | Across three stdio sessions all 16 calls matched expectations: 5 suggestions, 11 empty results. | A fixed responder, not an LLM. No claims about client logging or inference. |
 
 The earlier [workflow log](graduation/results/workflow.jsonl) covers six scripted needs, including food, travel and scheduling. The denominators below are separate from the trials above.
@@ -97,9 +104,11 @@ The [3B trial](graduation/results/model.json) scored the same 135 dialogues acro
 
 **Fresh-process variation.** The [standalone run](graduation/results/cold/model.json) and [concurrent-server run](graduation/results/cold/parallel/model.json) agreed on every prediction and routing flag. Compared with the original server, the cascade differed on 14 of 135 examples and scored 71/135. Rule outputs stayed identical. All runs included warm-up. The timing column measures grading in the original run and excludes server startup. Median cascade latency was 33.209 ms with one server and 716.615 ms with two. Close other model servers before benchmarking.
 
-Two further limits matter. The [correction test](privacy_study/results/feedback.jsonl) reached 10/10 for close wording and 0/10 for more distant paraphrases after three corrections per topic. On 8,000 Chinese PII examples paired with masked controls, localized Presidio scored higher binary F1 than the project detector, 0.9843 versus 0.9136. See the [evaluation protocol](privacy_study/README.md) for source licenses, baselines and the separate retrieval experiment.
+Two further limits matter. The earlier lexical [correction test](privacy_study/results/feedback.jsonl) reached 10/10 for close wording and 0/10 for more distant paraphrases after three corrections per topic. On 8,000 Chinese PII examples paired with masked controls, localized Presidio scored higher binary F1 than the project detector, 0.9843 versus 0.9136. See the [evaluation protocol](privacy_study/README.md) for source licenses, baselines and the separate retrieval experiment.
 
 ## Verify the evidence
+
+See [run records and scope](graduation/TEST_REPORT.md) for fresh inference, archived checks and pending field work. Run the full suite with `python -B -X utf8 -m graduation.qa`.
 
 From the repository root, run the offline evidence checks using only the Python standard library:
 

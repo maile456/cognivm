@@ -569,3 +569,7 @@ python -B -X utf8 -m pytest -q tests/test_projection_contract.py tests/test_feed
 - 临时 WAL、交替三轮，各 15 次，所有计时保留。千来源热卡片合并中位 43.983 → 0.189 ms，热公屏 22.476 → 4.908 ms，未修改状态 JSON 323025 → 220 字节。写后仍需重建，机器负载波动较大，逐轮结果见 graduation/READS.md；回执与验收器测试 10 passed。
 - 本机重跑 LongMemEval-S 470、LoCoMo 1527、结构化 68、隐私实验 19116 行。排除已声明的耗时字段，与历史记录差异均为 0。原始数据 build/memory-20261214-201356-749375、build/next/privacy；行数与 SHA-256 见 graduation/results/round2/replays.json。
 - 第一轮本机 3B 运行会话中断，83 行不计。新目录 cold3b 重跑完整 135 组 × 5 方法、168 条工作流；相较旧常驻服务级联差异 14 条、工作流 0，与上轮冷启动同决策。规则 99/135，级联 71/135；不以脚本通过掩盖原模型漂移。原始模型与工作流见 graduation/results/round2/。
+
+### 2026-12-14 · 可复现入口与试用包
+- 整理双语入口、历史实验标识、硬件与人评限制；10 份说明的本地路径逐项通过。以本轮最终运行时重新打包 build/next/fieldkit-final/，三份 ZIP 的 CRC、两份 135 题、参与者程序与源码逐文件一致性及独立解压 trial.py --check 均通过。组织者保留映射，不在 Git 分发。
+- 额外 GPU 复核在模型第 59 组收到 llama.cpp bad allocation，失败记录见 build/next/confirm3b/server.log；不合并入已有完整运行的分数，另用 --gpu-layers 0 在新目录重测。
