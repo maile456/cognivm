@@ -1,0 +1,175 @@
+{
+  "python": "3.13.12",
+  "platform": "Windows 11 AMD64",
+  "sqlite": "3.51.1",
+  "journal_mode": "wal",
+  "warmups": 2,
+  "repeats": 15,
+  "sha256_lf": {
+    "cognivm/__init__.py": "2e8d67fb7089a3258fd0dd88b6648a0c829954be2b6b56d4c578c3ed1f7a8959",
+    "cognivm/abstraction.py": "0dc86ae1a81adeef900e8e5280b2033dff2e158a201fe08ab883b2881943f366",
+    "cognivm/action_index.py": "efa56d5c2b2bacc99777361931869cc285d020543f14ca80e7660308bf199ebc",
+    "cognivm/adaptive.py": "8a0d966c3913ef6c0d09e31022fa8b859f96d00a0c35dbc97e5b74d7a907ea74",
+    "cognivm/boundaries.py": "051dbd4f78208563e55b93fc25dbafa7b6409bc593032271c02e275a3ce8ccca",
+    "cognivm/cli.py": "18a7cee814c1acaa07dc3136913ebee40aaddc5d51ec6b4912756ed43f45724f",
+    "cognivm/consolidation.py": "994f07510d33838b150a3e16342ae30d5656cdcc6c451d7282906d53525b0094",
+    "cognivm/correction_memory.py": "5e2d5058ffb7cf5e9a335b7ecc6d69d9c3e8bfc6b9d1329000376639e9efd92c",
+    "cognivm/desk.py": "7fc73fd09c5fa6d3cb4f81566d13499e491df264da46c5ecd360beca4527de90",
+    "cognivm/engine.py": "c75002747b279cd64a890735c8058f0891f5573e955f011ff7fa7de1beefb6d9",
+    "cognivm/ledger.py": "f33c7704adcbcd372a0e5e931d554168c080ffb056c3a02931a7288d6c2bd7e5",
+    "cognivm/paging.py": "104fabc4bbc0565d81d44e88e24074ad069a94b032c28fbcac6f896808970693",
+    "cognivm/preferences.py": "644a2fe64581343b2a20a90a1a8d5abaf5cfe8e77319795b02ffa799eb80226c",
+    "cognivm/privacy.py": "42821f191df2722105890c1728766a8756489044133096ee26bada6602ba5551",
+    "cognivm/purpose.py": "fb0d97450c070cd978c112cfc12d8f092ed16d80f716a6be12be366e8b42e199",
+    "cognivm/sandbox.py": "b185953dac620c74a5c38f819cb39fd0375a854701c561543e1c72daa1011b54",
+    "cognivm/selection.py": "8e5aa278199e12c39d9d70f25854989b90e05ad9030d8f6de1018db70ecf3dfa",
+    "cognivm/server.py": "bff8c0b773e43c719b0759ac90c799c03cd7bfbf222bbefbe082ff1bd0022b11",
+    "cognivm/symbolic.py": "0b4a5dc6c7709171b232ebf22db41c2e64764592b7eb24025a728e5cf62a38ba",
+    "cognivm/types.py": "9e2377a26bbcbdc31f66f8a297ff5f534e8c774609104955b9eeb35d617cddb4",
+    "cognivm/unlearning.py": "dbf6c85979ec221ff034b69dcf6026b07618122639a1cf2f7b7585ddac88db28",
+    "cognivm/versions.py": "1ecb760383edec2a701c121f39e9d62782961d5e69574b42cd9d5cad1519c4dc",
+    "graduation/__init__.py": "9cca5d520f92dd55aa4031efca38cca9a238e7167422a410e10b6a8336088c9b",
+    "graduation/desk.py": "559af1c8fcf31528a5ad5d6784fbb8190317f42d1a28c186edeaea7eed73ea18",
+    "scripts/bench_desk.py": "f036f851f3c245f2cb30ebec1cf9f435a70255265f722936088c6e4fffb0f0c7"
+  },
+  "results": [
+    {
+      "sources": 10,
+      "events": 16,
+      "cards": {
+        "sql": 5,
+        "median_ms": 0.491,
+        "samples_ms": [
+          0.5294,
+          0.5437,
+          0.5041,
+          0.473,
+          0.4816,
+          0.4623,
+          0.5041,
+          0.47,
+          0.4857,
+          0.4594,
+          0.4589,
+          0.5854,
+          0.5941,
+          0.508,
+          0.491
+        ]
+      },
+      "public_recall": {
+        "sql": 4,
+        "median_ms": 0.272,
+        "samples_ms": [
+          0.272,
+          0.3034,
+          0.2927,
+          0.2772,
+          0.2752,
+          0.2668,
+          0.2767,
+          0.2632,
+          0.2663,
+          0.2717,
+          0.2711,
+          0.2743,
+          0.2546,
+          0.2824,
+          0.256
+        ]
+      }
+    },
+    {
+      "sources": 100,
+      "events": 150,
+      "cards": {
+        "sql": 5,
+        "median_ms": 5.8251,
+        "samples_ms": [
+          3.6584,
+          3.5725,
+          3.8129,
+          6.1496,
+          8.9624,
+          6.309,
+          3.9083,
+          4.9141,
+          7.8714,
+          6.3363,
+          9.7551,
+          4.2952,
+          5.8251,
+          6.4999,
+          4.5021
+        ]
+      },
+      "public_recall": {
+        "sql": 4,
+        "median_ms": 1.6355,
+        "samples_ms": [
+          2.0675,
+          1.5783,
+          1.5324,
+          1.6897,
+          2.1508,
+          1.6656,
+          1.5049,
+          1.5226,
+          1.4417,
+          1.7154,
+          1.6355,
+          1.6462,
+          1.9903,
+          1.5776,
+          1.4808
+        ]
+      }
+    },
+    {
+      "sources": 1000,
+      "events": 1500,
+      "cards": {
+        "sql": 5,
+        "median_ms": 41.4195,
+        "samples_ms": [
+          37.8461,
+          40.1748,
+          40.0934,
+          43.1328,
+          41.4195,
+          43.5181,
+          42.7377,
+          41.2487,
+          44.9732,
+          39.5991,
+          39.4374,
+          46.846,
+          45.0198,
+          37.3608,
+          42.4795
+        ]
+      },
+      "public_recall": {
+        "sql": 4,
+        "median_ms": 18.1507,
+        "samples_ms": [
+          15.6211,
+          15.5818,
+          18.1507,
+          17.3263,
+          16.9624,
+          19.0972,
+          25.6784,
+          21.3218,
+          22.5304,
+          19.2027,
+          15.4135,
+          16.8229,
+          22.4761,
+          16.4496,
+          27.0141
+        ]
+      }
+    }
+  ]
+}

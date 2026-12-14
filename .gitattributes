@@ -9,3 +9,5 @@ graduation/results/*.jsonl text eol=lf
 promo/privacy_demo.srt text eol=lf
 graduation/results/refactor/model.json* -text whitespace=cr-at-eol
 graduation/results/refactor/workflow.json* -text whitespace=cr-at-eol
+graduation/results/round2/model.json* -text whitespace=cr-at-eol
+graduation/results/round2/workflow.json* -text whitespace=cr-at-eol
