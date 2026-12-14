@@ -1,0 +1,197 @@
+{
+  "streams": [
+    {
+      "codec_name": "h264",
+      "codec_type": "video",
+      "width": 1920,
+      "height": 1080,
+      "pix_fmt": "yuv420p",
+      "duration": "50.000000",
+      "nb_frames": "1200"
+    },
+    {
+      "codec_name": "aac",
+      "codec_type": "audio",
+      "sample_rate": "48000",
+      "duration": "50.000000",
+      "nb_frames": "2345"
+    },
+    {
+      "codec_name": "mov_text",
+      "codec_type": "subtitle",
+      "duration": "49.900000",
+      "nb_frames": "20"
+    }
+  ],
+  "source_voice_dbfs": [
+    -27.37,
+    -28.05,
+    -26.53,
+    -25.25,
+    -26.11,
+    -27.01,
+    -27.64,
+    -25.49,
+    -25.83,
+    -24.75
+  ],
+  "decode": "pass",
+  "video_sha256": "696b41457d2ee0a05e14137070be2d0c09096b0a84d74aea94a35b06bdea424e",
+  "workflow": {
+    "db": ":memory:",
+    "mode": "local_rules",
+    "calls": [
+      {
+        "at": 6.1,
+        "action": "#inspect",
+        "context": "private_solo",
+        "count": 0,
+        "level": "S3",
+        "visible": null,
+        "removed": null,
+        "residual": null
+      },
+      {
+        "at": 11.75,
+        "action": "#consent",
+        "context": "private_solo",
+        "count": 1,
+        "level": null,
+        "visible": null,
+        "removed": null,
+        "residual": null
+      },
+      {
+        "at": 21.8,
+        "action": "#cards button.primary",
+        "context": "private_solo",
+        "count": 1,
+        "level": null,
+        "visible": null,
+        "removed": null,
+        "residual": null
+      },
+      {
+        "at": 26.1,
+        "action": "[data-mode=public_screen]",
+        "context": "public_screen",
+        "count": 0,
+        "level": null,
+        "visible": null,
+        "removed": null,
+        "residual": null
+      },
+      {
+        "at": 33.0,
+        "action": "#query",
+        "context": "public_screen",
+        "count": 0,
+        "level": null,
+        "visible": [
+          "优先提供少糖或无糖选项。"
+        ],
+        "removed": null,
+        "residual": null
+      },
+      {
+        "at": 40.6,
+        "action": "[data-mode=private_solo]",
+        "context": "private_solo",
+        "count": 1,
+        "level": null,
+        "visible": null,
+        "removed": null,
+        "residual": null
+      },
+      {
+        "at": 43.3,
+        "action": "#cards button.danger",
+        "context": "private_solo",
+        "count": 0,
+        "level": null,
+        "visible": null,
+        "removed": 2,
+        "residual": 0
+      },
+      {
+        "at": 47.0,
+        "action": "[data-mode=public_screen]",
+        "context": "public_screen",
+        "count": 0,
+        "level": null,
+        "visible": null,
+        "removed": null,
+        "residual": null
+      },
+      {
+        "at": 47.9,
+        "action": "#query",
+        "context": "public_screen",
+        "count": 0,
+        "level": null,
+        "visible": [],
+        "removed": null,
+        "residual": null
+      }
+    ],
+    "clicks": [
+      [
+        0.42,
+        254,
+        401
+      ],
+      [
+        6.1,
+        275,
+        515
+      ],
+      [
+        11.75,
+        268,
+        701
+      ],
+      [
+        21.8,
+        886,
+        628
+      ],
+      [
+        26.1,
+        805,
+        52
+      ],
+      [
+        30.15,
+        407,
+        401
+      ],
+      [
+        33.0,
+        421,
+        515
+      ],
+      [
+        40.6,
+        698,
+        52
+      ],
+      [
+        43.3,
+        1067,
+        628
+      ],
+      [
+        47.0,
+        805,
+        52
+      ],
+      [
+        47.9,
+        421,
+        515
+      ]
+    ],
+    "screens": 35,
+    "browser_errors": []
+  }
+}
