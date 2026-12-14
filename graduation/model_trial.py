@@ -55,7 +55,8 @@ def summarize(rows):
     )
 
 
-def run(folder, model=None):
+def run(folder, model=None, *, rows=None):
+    """Use the original trial by default. Explicit rows produce predictions only."""
     verify(BASE / MODEL)
     folder.mkdir(exist_ok=True, parents=True)
     model = model or LocalModel()
@@ -65,8 +66,10 @@ def run(folder, model=None):
     rng = random.Random(812)
     out = []
     with (folder / "model.jsonl").open("w", encoding="utf8", newline="\n") as file:
-        for i, r in enumerate(selection()):
-            row = {"id": r["id"], "gold": r["level"]}
+        for i, r in enumerate(selection() if rows is None else rows):
+            row = {"id": r["id"]}
+            if rows is None:
+                row["gold"] = r["level"]
             for method in rng.sample(METHODS, len(METHODS)):
                 start = time.perf_counter_ns()
                 if method == "zero_shot":
@@ -92,6 +95,8 @@ def run(folder, model=None):
             file.flush()
             if i % 15 == 0:
                 print(i + 1, flush=True)
+    if rows is not None:
+        return out
     result = summarize(out)
     (folder / "model.json").write_text(
         json.dumps(result, indent=2) + "\n", encoding="utf8"

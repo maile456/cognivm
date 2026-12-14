@@ -463,3 +463,7 @@ The managed reproduction ran on verified Qwen2.5-3B-Instruct Q4_K_M and llama.cp
 场景切换后，旧标签页的读取和修改请求现在必须携带与服务端一致的 `expected_context`。不一致时只返回 409 和提示。前端在切换时清空显示并忽略迟到的回答。查询、编辑和新输入各自重置草稿或授权，样例重置上文及任务域。已经显示在另一窗口的内容仍需所有者主动清除。
 
 首轮专项检查有 12 项因旧临时目录访问受限而未开始，另有一次 Windows 拒绝 POST 时提前断开。改用独立临时目录。工作台在返回 403 前限时读取并丢弃小请求体，不解析或执行被拒请求。补充分包拒写后原记录仍存在的断言。`python -B -m pytest -p no:cacheprovider -q tests/test_graduation.py tests/test_privacy_study.py tests/test_governed_memory.py` 修复后 39 项通过，耗时 4.73 秒。`python -B -m graduation.check_browser` 在 1280 和 390 像素均通过旧页拦截、草稿隔离与迟到回答隐藏，删除 2 项、残留 0 项，未见脚本错误或横向溢出。原始日志在本机 `build/graduation/qa/desk-*.log` 与 `build/desk-qa/browser.json`。
+
+## 2026-12-14 · 独立盲审样本的预测冻结
+
+原模型批次和空白盲审表各含 135 组，按 ID 仅重合 13 组。使用 `python -B -S -X utf8 -m graduation.blind_trial --run --out graduation/results/blind` 让本机 3B 服务按盲审样本重新预测。五种方法共记录 675 个预测，零样本、级联、去 L0、末轮、规则分别调用模型 135、77、109、42、0 次，不计预热。文件只保存编号、预测、耗时和路由。`python -B -S -m graduation.blind_trial --verify` 已核对 135 个编号及校验值。盲审测试和原有参考批次复核共 5 项通过，耗时 1.02 秒。独立评审及存在分歧时的裁决留待真人完成。忽略根目录的裁决表与共识文件，评语不进公开版本。

@@ -1,0 +1,30 @@
+{
+  "utc": "2026-12-14T07:08:19.044476+00:00",
+  "python": "3.13.12",
+  "system": "Windows",
+  "gpu_layers_requested": 99,
+  "server": {
+    "build_info": "b13171-88405c1af",
+    "model_alias": "local",
+    "total_slots": 1,
+    "model_ftype": "Q4_K - Medium"
+  },
+  "trial": {
+    "schema": 1,
+    "sheet_lf_sha256": "2d4b79b8f8893a78b7b29823017a896d9c8081bae7e45a1291e0305d8d4630ec",
+    "predictions_lf_sha256": "0b4b216418a5eb7eac11ecefaea0eec83705812cf52c81e978b25de7f60f5085",
+    "model_sha256": "626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d",
+    "runner_zip_sha256": "71436f810fce3195ce5f90603184cc14da31f5401c60d1624ef8c723ff74a0cd",
+    "prompt_sha256": "621f1bee8165fb023e368b5ccf9cd860369efba47e810d47adcd9a7a0e358341",
+    "inference_seed": 811,
+    "method_order_seed": 812,
+    "n": 135,
+    "model_calls": {
+      "zero_shot": 135,
+      "cascade": 77,
+      "no_l0": 109,
+      "last_turn": 42,
+      "rules": 0
+    }
+  }
+}
