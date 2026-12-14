@@ -5,6 +5,7 @@ import math
 from .abstraction import disclose
 from .adaptive import _features
 from .privacy import ExposureContext
+from .purpose import applicable, raw_applicable
 
 PUBLIC = ExposureContext.PUBLIC_SCREEN.value
 
@@ -50,13 +51,16 @@ def select_memories(ledger, query, domain, context, *, abstract=True, clock=None
         if key not in contents:
             continue
         text = contents[key]
-        if key != source.event_id:
+        from_grant = key != source.event_id
+        if from_grant:
+            if not applicable(text, query, domain):
+                continue
             text = disclose(text, context, domain, True)
         if not text:
             continue
         b = _features(text)
         overlap = len(a & b) / math.sqrt(len(a) * len(b))
-        if domain == "general" and not overlap:
+        if not from_grant and not raw_applicable(text, query, domain, overlap):
             continue
         freshness = 2 ** (-max(0, now - source.created_at_ms) / (30 * 86400_000))
         candidates.append((overlap + 0.2 * freshness, text))

@@ -530,3 +530,8 @@ python -B -X utf8 -m pytest -q tests/test_projection_contract.py tests/test_feed
 
 即时和延迟确认事务登记单一槽位，永久改口退休旧值；临时选择不删除基底，过期可恢复。历史记录需重新核对并作为新版本确认，不继承旧许可。旧工作台库没有版本证据的卡片先留作管理。Desk 与受信 SDK 读取共享决策，普通 MCP 排除 Desk 数据。合并上文须重新预览，个人 S3 特征仅显式同意后跨会话保留，按域匹配及撤销。
 先复现旧库迁移、主动恢复与临时编辑 3 个新增失败（more-red.log）。本机 build/refactor/s2b.log：版本、纠偏、原工作台、反馈、规模、建议、基准、投影八组 122 passed。规则限显式单槽改口，不代表通用自然语言冲突消解。
+
+### 3/5 用途筛选与回放
+
+在 86b13cc 独立归档的 Desk 跑 288 行，在新 Desk 跑 864 行。48 对开发探针（非盲测、非官方分数），原版/域内全开、字面重合、用途约束成对正确 0/48、5/48、44/48；无关触发 48、6、0；相关包含目标 48、11、44，4 个漏例见 graduation/PURPOSE.md。用途约束 P95 407.9 μs，域内全开 373.7 μs，不宣称更快。python -B -S -m graduation.purpose_trial --verify 复算通过；本机 s3.log 90 passed。
+纠偏专项 python -B -S -m graduation.boundary_trial --check 复跑对齐 1560 行（不含耗时）。重启后近表达明示 10/10 对默认 0/10，远改写 0/10，撤销重启 0/10。原始记录与脚本同存 graduation/，详见 BOUNDARIES.md。

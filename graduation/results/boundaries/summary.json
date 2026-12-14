@@ -1,0 +1,394 @@
+{
+  "seed": 811,
+  "feedback_sha256": "9e91199d3cc21486be2cd378fff8a9c41c45986328a0087b155ec822b9081fb4",
+  "legacy_equal_rows": 120,
+  "rows": 1560,
+  "groups": {
+    "explicit/before": {
+      "near": {
+        "n": 10,
+        "base_s3": 0,
+        "added_s3": 0
+      },
+      "paraphrase": {
+        "n": 10,
+        "base_s3": 0,
+        "added_s3": 0
+      },
+      "public": {
+        "n": 10,
+        "base_s3": 0,
+        "added_s3": 0
+      },
+      "other_domain": {
+        "n": 10,
+        "base_s3": 0,
+        "added_s3": 0
+      },
+      "other_topic": {
+        "n": 90,
+        "base_s3": 0,
+        "added_s3": 0
+      }
+    },
+    "explicit/one": {
+      "near": {
+        "n": 10,
+        "base_s3": 0,
+        "added_s3": 10
+      },
+      "paraphrase": {
+        "n": 10,
+        "base_s3": 0,
+        "added_s3": 0
+      },
+      "public": {
+        "n": 10,
+        "base_s3": 0,
+        "added_s3": 0
+      },
+      "other_domain": {
+        "n": 10,
+        "base_s3": 0,
+        "added_s3": 0
+      },
+      "other_topic": {
+        "n": 90,
+        "base_s3": 0,
+        "added_s3": 0
+      }
+    },
+    "explicit/three": {
+      "near": {
+        "n": 10,
+        "base_s3": 0,
+        "added_s3": 10
+      },
+      "paraphrase": {
+        "n": 10,
+        "base_s3": 0,
+        "added_s3": 0
+      },
+      "public": {
+        "n": 10,
+        "base_s3": 0,
+        "added_s3": 0
+      },
+      "other_domain": {
+        "n": 10,
+        "base_s3": 0,
+        "added_s3": 0
+      },
+      "other_topic": {
+        "n": 90,
+        "base_s3": 0,
+        "added_s3": 0
+      }
+    },
+    "explicit/clear": {
+      "near": {
+        "n": 10,
+        "base_s3": 0,
+        "added_s3": 10
+      },
+      "paraphrase": {
+        "n": 10,
+        "base_s3": 0,
+        "added_s3": 0
+      },
+      "public": {
+        "n": 10,
+        "base_s3": 0,
+        "added_s3": 0
+      },
+      "other_domain": {
+        "n": 10,
+        "base_s3": 0,
+        "added_s3": 0
+      },
+      "other_topic": {
+        "n": 90,
+        "base_s3": 0,
+        "added_s3": 0
+      }
+    },
+    "explicit/reopen": {
+      "near": {
+        "n": 10,
+        "base_s3": 0,
+        "added_s3": 10
+      },
+      "paraphrase": {
+        "n": 10,
+        "base_s3": 0,
+        "added_s3": 0
+      },
+      "public": {
+        "n": 10,
+        "base_s3": 0,
+        "added_s3": 0
+      },
+      "other_domain": {
+        "n": 10,
+        "base_s3": 0,
+        "added_s3": 0
+      },
+      "other_topic": {
+        "n": 90,
+        "base_s3": 0,
+        "added_s3": 0
+      }
+    },
+    "explicit/taught_exact": {
+      "near": {
+        "n": 10,
+        "base_s3": 0,
+        "added_s3": 10
+      },
+      "paraphrase": {
+        "n": 10,
+        "base_s3": 0,
+        "added_s3": 10
+      },
+      "public": {
+        "n": 10,
+        "base_s3": 0,
+        "added_s3": 0
+      },
+      "other_domain": {
+        "n": 10,
+        "base_s3": 0,
+        "added_s3": 0
+      },
+      "other_topic": {
+        "n": 90,
+        "base_s3": 0,
+        "added_s3": 0
+      }
+    },
+    "explicit/revoked": {
+      "near": {
+        "n": 10,
+        "base_s3": 0,
+        "added_s3": 0
+      },
+      "paraphrase": {
+        "n": 10,
+        "base_s3": 0,
+        "added_s3": 0
+      },
+      "public": {
+        "n": 10,
+        "base_s3": 0,
+        "added_s3": 0
+      },
+      "other_domain": {
+        "n": 10,
+        "base_s3": 0,
+        "added_s3": 0
+      },
+      "other_topic": {
+        "n": 90,
+        "base_s3": 0,
+        "added_s3": 0
+      }
+    },
+    "session/before": {
+      "near": {
+        "n": 10,
+        "base_s3": 0,
+        "added_s3": 0
+      },
+      "paraphrase": {
+        "n": 10,
+        "base_s3": 0,
+        "added_s3": 0
+      },
+      "public": {
+        "n": 10,
+        "base_s3": 0,
+        "added_s3": 0
+      },
+      "other_domain": {
+        "n": 10,
+        "base_s3": 0,
+        "added_s3": 0
+      },
+      "other_topic": {
+        "n": 90,
+        "base_s3": 0,
+        "added_s3": 0
+      }
+    },
+    "session/one": {
+      "near": {
+        "n": 10,
+        "base_s3": 0,
+        "added_s3": 10
+      },
+      "paraphrase": {
+        "n": 10,
+        "base_s3": 0,
+        "added_s3": 0
+      },
+      "public": {
+        "n": 10,
+        "base_s3": 0,
+        "added_s3": 0
+      },
+      "other_domain": {
+        "n": 10,
+        "base_s3": 0,
+        "added_s3": 0
+      },
+      "other_topic": {
+        "n": 90,
+        "base_s3": 0,
+        "added_s3": 0
+      }
+    },
+    "session/three": {
+      "near": {
+        "n": 10,
+        "base_s3": 0,
+        "added_s3": 10
+      },
+      "paraphrase": {
+        "n": 10,
+        "base_s3": 0,
+        "added_s3": 0
+      },
+      "public": {
+        "n": 10,
+        "base_s3": 0,
+        "added_s3": 0
+      },
+      "other_domain": {
+        "n": 10,
+        "base_s3": 0,
+        "added_s3": 0
+      },
+      "other_topic": {
+        "n": 90,
+        "base_s3": 0,
+        "added_s3": 0
+      }
+    },
+    "session/clear": {
+      "near": {
+        "n": 10,
+        "base_s3": 0,
+        "added_s3": 0
+      },
+      "paraphrase": {
+        "n": 10,
+        "base_s3": 0,
+        "added_s3": 0
+      },
+      "public": {
+        "n": 10,
+        "base_s3": 0,
+        "added_s3": 0
+      },
+      "other_domain": {
+        "n": 10,
+        "base_s3": 0,
+        "added_s3": 0
+      },
+      "other_topic": {
+        "n": 90,
+        "base_s3": 0,
+        "added_s3": 0
+      }
+    },
+    "session/reopen": {
+      "near": {
+        "n": 10,
+        "base_s3": 0,
+        "added_s3": 0
+      },
+      "paraphrase": {
+        "n": 10,
+        "base_s3": 0,
+        "added_s3": 0
+      },
+      "public": {
+        "n": 10,
+        "base_s3": 0,
+        "added_s3": 0
+      },
+      "other_domain": {
+        "n": 10,
+        "base_s3": 0,
+        "added_s3": 0
+      },
+      "other_topic": {
+        "n": 90,
+        "base_s3": 0,
+        "added_s3": 0
+      }
+    }
+  },
+  "inspect_ms": {
+    "explicit/before": {
+      "n": 130,
+      "median": 0.072,
+      "p95": 0.3157
+    },
+    "explicit/one": {
+      "n": 130,
+      "median": 0.1056,
+      "p95": 0.229
+    },
+    "explicit/three": {
+      "n": 130,
+      "median": 0.1262,
+      "p95": 0.2821
+    },
+    "explicit/clear": {
+      "n": 130,
+      "median": 0.1198,
+      "p95": 0.2127
+    },
+    "explicit/reopen": {
+      "n": 130,
+      "median": 0.1321,
+      "p95": 0.4137
+    },
+    "explicit/taught_exact": {
+      "n": 130,
+      "median": 0.1356,
+      "p95": 0.4093
+    },
+    "explicit/revoked": {
+      "n": 130,
+      "median": 0.0858,
+      "p95": 0.2992
+    },
+    "session/before": {
+      "n": 130,
+      "median": 0.0709,
+      "p95": 0.3197
+    },
+    "session/one": {
+      "n": 130,
+      "median": 0.0788,
+      "p95": 0.1267
+    },
+    "session/three": {
+      "n": 130,
+      "median": 0.0803,
+      "p95": 0.1409
+    },
+    "session/clear": {
+      "n": 130,
+      "median": 0.0639,
+      "p95": 0.1071
+    },
+    "session/reopen": {
+      "n": 130,
+      "median": 0.0754,
+      "p95": 0.2957
+    }
+  }
+}
