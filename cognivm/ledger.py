@@ -336,7 +336,9 @@ class ImmutableColdLedger:
                 for key, entity, mode, start, end, created, tags, raw in rows
             }
 
-    def confirm_entry(self, entry: CognitiveEntry, *, hard: bool) -> bool:
+    def confirm_entry(
+        self, entry: CognitiveEntry, *, hard: bool, procedure_slot: Optional[str] = None,
+    ) -> bool:
         """Confirm one hypothesis without extending or replacing any source policy.
 
         A repeated observation has several sources but just one projection.
@@ -383,6 +385,8 @@ class ImmutableColdLedger:
                 INSERT OR REPLACE INTO event_policies(event_id, policy, expires_at_ms, projection)
                 SELECT event_id, policy, expires_at_ms, ? FROM event_policies WHERE event_id=?
             """, (json.dumps(projection), ids[0]))
+            if len(ids) == 1 and procedure_slot and not sources[0].session_id.startswith("desk-"):
+                self._insert_procedure_projection(ids[0], procedure_slot)
             return True
 
     def replay_entries(self):
@@ -413,15 +417,39 @@ class ImmutableColdLedger:
             (event_id, json.dumps(asdict(policy)), policy.expires_at_ms, json.dumps(projection)),
         )
 
+    def _insert_procedure_projection(self, event_id: str, slot: str) -> None:
+        """Share the source transaction, policy and text. Do not open a nested commit."""
+        self._conn.execute("""
+            INSERT INTO procedural_events (
+                event_id, session_id, entity_id, slot, value, modality, domain,
+                kind, temporary, expires_at_ms, created_at_ms, revoked
+            )
+            SELECT event_id, session_id, entity_id, ?, '', modality, domain,
+                   'correct', 0, 0, created_at_ms, 0
+            FROM events WHERE event_id=?
+        """, (slot, event_id))
+
     def list_procedural_events(self, *, include_revoked: bool = False) -> List[dict]:
         """Read the structured procedure stream from the main SQLite database."""
         with self._lock:
-            clause = "" if include_revoked else " WHERE revoked = 0"
-            rows = self._conn.execute(
-                "SELECT event_id, session_id, entity_id, slot, value, modality, "
-                "domain, kind, temporary, expires_at_ms, created_at_ms, revoked "
-                f"FROM procedural_events{clause} ORDER BY rowid ASC"
-            ).fetchall()
+            # Older versions also persisted projections of tentative and
+            # multi-source claims. They cannot be restored as independent rules.
+            rows = self._conn.execute("""
+                SELECT r.event_id, r.session_id, r.entity_id, r.slot, r.value, r.modality,
+                       r.domain, r.kind, r.temporary, r.expires_at_ms, r.created_at_ms, r.revoked
+                FROM procedural_events r
+                LEFT JOIN events e USING(event_id)
+                LEFT JOIN event_policies p USING(event_id)
+                WHERE (r.revoked=1 AND ?) OR (
+                    r.revoked=0 AND p.event_id IS NOT NULL AND (
+                        e.event_id IS NULL OR (
+                            e.status=? AND e.shredded=0 AND substr(e.session_id,1,5)!='desk-'
+                            AND json_extract(p.projection, '$.kind')='entry'
+                            AND coalesce(json_array_length(p.projection, '$.source_event_ids'),1)=1
+                        )
+                    )
+                ) ORDER BY r.rowid
+            """, (include_revoked, EpistemicStatus.CONFIRMED.value)).fetchall()
         result = [
             {
                 "event_id": row[0],
@@ -510,6 +538,7 @@ class ImmutableColdLedger:
         policy: Optional[EffectiveScopePolicy] = None,
         parent_event_ids: Sequence[str] = (),
         projection: Optional[dict] = None,
+        procedure_slot: Optional[str] = None,
     ) -> MemoryEvent:
         """Encrypt and append a new immutable event to the Cold Ledger."""
         tags = list(impact_tags or [])
@@ -571,6 +600,8 @@ class ImmutableColdLedger:
                     created_at,
                 ),
             )
+            if status == EpistemicStatus.CONFIRMED and procedure_slot and not session_id.startswith("desk-"):
+                self._insert_procedure_projection(event_id, procedure_slot)
 
         return MemoryEvent(
             event_id=event_id,

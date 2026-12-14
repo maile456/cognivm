@@ -17,6 +17,24 @@ from collections import defaultdict
 from .types import Modality, new_id
 
 
+def procedure_slot(content: str) -> str | None:
+    """Classify explicit corrections only; never infer permanence from a mention."""
+    low = content.casefold()
+    markers = (
+        "改成", "改用", "更正", "不要再", "不再", "以后都",
+        "switch to", "from now on", "no longer", "correction",
+    )
+    if not any(marker in low for marker in markers) and not ("use " in low and " instead" in low):
+        return None
+    if any(word in low for word in ("format", "格式", "style", "风格")):
+        return "output_style"
+    if any(word in low for word in ("architect", "架构", "framework")):
+        return "architecture"
+    if "test" in low or "测试" in low:
+        return "testing"
+    return "procedure"
+
+
 @dataclass(frozen=True, slots=True)
 class CorrectionEvent:
     event_id: str
@@ -264,6 +282,12 @@ class CorrectionRegister:
         if type(limit) is not int or limit < 0:
             raise ValueError("limit must be nonnegative")
         cues = self._tokens(query)
+        # Chinese slots have no whitespace boundary in e.g. 请按格式回复.
+        # Expand only the query, never stored values: a whole indexed word
+        # must occur, not just a shared character. Bound work for long inputs.
+        for run in re.findall(r"[\u4e00-\u9fff]{2,}", query):
+            for size in range(2, min(len(run), 8) + 1):
+                cues.update(run[i:i+size] for i in range(len(run) - size + 1))
         now = time.time_ns() // 1_000_000 if now_ms is None else now_ms
         scopes = set()
         for cue in cues:

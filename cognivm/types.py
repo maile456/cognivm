@@ -70,6 +70,20 @@ class ScopeHeader:
     valid_from_ms: int = field(default_factory=lambda: int(time.time() * 1000))
     valid_until_ms: int = 0  # 0 = indefinite
 
+    def matches(self, source: "ScopeHeader | ExactFact") -> bool:
+        """Match a query to a stored scope, independently of display consent.
+
+        A delegated query can use a real fact about that same other person,
+        never a fact about the requester. Fiction and hypotheses are distinct.
+        """
+        if self.entity_id != source.entity_id or self.domain != source.domain:
+            return False
+        return self.modality == source.modality or (
+            self.modality == Modality.THIRD_PARTY
+            and self.entity_id != "user:self"
+            and source.modality == Modality.REAL
+        )
+
 
 @dataclass
 class MemoryEvent:
@@ -100,6 +114,8 @@ class ExactFact:
     source_event_id: str
     updated_at_ms: int = field(default_factory=lambda: int(time.time() * 1000))
     retracted: bool = False
+    modality: Modality = Modality.REAL
+    domain: str = "general"
 
 
 @dataclass

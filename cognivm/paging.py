@@ -75,7 +75,8 @@ class VirtualMemoryPager:
             self._mark_page_dirty("l1_core::user:self")
             return MemoryTier.L1_CORE if entry.entry_id in self._l1_entries else MemoryTier.L2_PAGED
 
-        self._l1_entries.pop(entry.entry_id, None)
+        if self._l1_entries.pop(entry.entry_id, None) is not None:
+            self._mark_page_dirty("l1_core::user:self")
         self._mount_to_l2(entry)
         return MemoryTier.L2_PAGED
 
@@ -172,13 +173,16 @@ class VirtualMemoryPager:
         return page
 
     def allowed_view(
-        self, page: CompiledKVPage, allowed: Callable[[str], bool],
+        self, page: CompiledKVPage, allowed: Optional[Callable[[str], bool]] = None,
+        *, scope: Optional[ScopeHeader] = None,
     ) -> Optional[CompiledKVPage]:
         """Rebuild from authorized entries, never from individual lines of user text."""
         entries = self._l1_entries if page.tier == MemoryTier.L1_CORE else self._l2_entries
         visible = [
             entry for key in page.entry_ids
-            if (entry := entries.get(key)) and all(map(allowed, entry.source_event_ids))
+            if (entry := entries.get(key))
+            and (scope is None or scope.matches(entry.scope))
+            and (allowed is None or all(map(allowed, entry.source_event_ids)))
         ]
         if not visible:
             return None
@@ -204,12 +208,14 @@ class VirtualMemoryPager:
         entity_id: str,
         modality: Modality,
         impact_tags: List[str],
+        domain: str = "general",
     ) -> Tuple[Optional[CompiledKVPage], List[CompiledKVPage], int, int]:
         """Hot-Path virtual memory fetch with hard Entity/Modality isolation.
 
         Returns: (l1_core_page, l2_paged_blocks, kv_hits, kv_misses)
         """
         now = int(time.time() * 1000)
+        scope = ScopeHeader(entity_id, modality, domain)
         kv_hits = 0
         kv_misses = 0
 
@@ -235,8 +241,12 @@ class VirtualMemoryPager:
                     "[L1 CORE RESIDENT PROFILE — HARD CONSTRAINTS & PREFERENCES]",
                 )
                 kv_misses += 1
-            for e in self._l1_entries.values():
-                e.last_accessed_ms = now
+            # A cached page is a candidate set, not authorization. Keep the
+            # filtered view request-local even when all policies are public.
+            l1_page = self.allowed_view(l1_page, scope=scope)
+            if l1_page:
+                for eid in l1_page.entry_ids:
+                    self._l1_entries[eid].last_accessed_ms = now
 
         # 2. L2 On-Demand Page Faults via Action-Constraint Index
         l2_pages: List[CompiledKVPage] = []
@@ -258,7 +268,7 @@ class VirtualMemoryPager:
                     and not cached.dirty
                     and cached.base_model_version == self.base_model_version
                 ):
-                    l2_pages.append(cached)
+                    page = cached
                     kv_hits += 1
                 else:
                     entries = [
@@ -272,10 +282,11 @@ class VirtualMemoryPager:
                         entries,
                         f"[L2 COGNITIVE PAGE — entity={entity_id} | impact={tag}]",
                     )
-                    l2_pages.append(page)
                     kv_misses += 1
-                for eid in entry_ids:
-                    if eid in self._l2_entries:
+                view = self.allowed_view(page, scope=scope)
+                if view:
+                    l2_pages.append(view)
+                    for eid in view.entry_ids:
                         self._l2_entries[eid].last_accessed_ms = now
 
         return l1_page, l2_pages, kv_hits, kv_misses

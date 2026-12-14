@@ -520,3 +520,8 @@ The managed reproduction ran on verified Qwen2.5-3B-Instruct Q4_K_M and llama.cp
 
 - 对不含工作流的 26683f7 执行 git archive 并独立解压。Python 3.10.19 下 261 passed / 22.90s；3.13.12 下 261 passed / 25.56s。python -X utf8 -B -m graduation.qa 的 14/14 项通过，包括 Go test、vet、race，168 条存储与策略复核、浏览器和音视频。逐项重算 14 份日志哈希，校验测试后归档源文件字节均未改变。实测值与边界见 graduation/TEST_REPORT.md、graduation/results/polish_qa.json。
 - 本机 dist/polish-26683f7/ 内含实测源码 ZIP、安装 wheel、检查原始日志和 SHA256SUMS。另核对 23 个安装包文件、基准 21 个源码摘要和 190 处文档本地链接。验收完成后仅追加本段、报告和结果 JSON，文档/表格专项 8 项通过。原始日志留本机，主干及原有论文改动、未跟踪调研文档与学校个人材料均未纳入本次变更。
+
+## 2026-12-14 · 1/5 确认与投影
+
+修改实现前在 86b13cc 运行第一批 55 条行为合同：53 失败、2 通过（本机 build/refactor/contracts-red.log）。其中投影 17 失败、2 通过。自动规则只在单证据确认事务内落库；精确提取与分页按主体、任务域、模态隔离，并保留明确的独立程序记录。拒绝与未确认不触发正式投影，旧版不合格投影不重放。测试注入 SQL 失败覆盖直接写入和延后确认。
+python -B -X utf8 -m pytest -q tests/test_projection_contract.py tests/test_feedback_replay.py tests/test_cognivm.py tests/test_correction_memory.py tests/test_governed_memory.py：63 passed（本机 build/refactor/s1.log）。尚未执行发布验收。

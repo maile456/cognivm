@@ -24,7 +24,7 @@ from .privacy import (
     EffectiveScopePolicy, ExposureContext, OnDevicePrivacyDetector, PrivacyAssessment, PrivacyLevel,
     _policy_from_level,
 )
-from .correction_memory import CorrectionRegister
+from .correction_memory import CorrectionRegister, procedure_slot
 from .sandbox import WorkspaceScratchpad
 from .symbolic import ExactSymbolicStore
 from .types import (
@@ -99,7 +99,7 @@ class CogniVM:
                 # Exact facts carry only one source ID. A multi-source promotion
                 # cannot safely be reduced to one policy during replay.
                 if len(metadata.get("source_event_ids", ())) <= 1:
-                    self.symbolic.auto_extract(event.content, event.scope.entity_id, event.event_id)
+                    self._project_source(event)
                 self._mount_event(event, metadata)
 
     def _mount_event(self, event: MemoryEvent, metadata: dict) -> tuple[CognitiveEntry, MemoryTier]:
@@ -227,6 +227,7 @@ class CogniVM:
         )
         metadata = {"kind": "entry", "entry_id": new_id("cog"), "hard": hard_constraint,
                     "priority": max(priority, 2.0) if hard_constraint else priority}
+        slot = procedure_slot(content) if initial_status == EpistemicStatus.CONFIRMED else None
         event = self.ledger.append(
             session_id=session_id,
             trust_tier=trust_tier,
@@ -237,25 +238,16 @@ class CogniVM:
             parent_event_ids=parent_event_ids,
             policy=effective,
             projection=metadata,
+            procedure_slot=slot,
         )
-
-        self._record_procedure_event(
-            content,
-            event_id=event.event_id,
-            session_id=session_id,
-            entity_id=entity_id,
-            modality=modality,
-            domain=domain,
-        )
-
-        # Auto-extract lossless high-entropy facts into Exact Symbolic Store
-        exact_facts = self.symbolic.auto_extract(content, entity_id, event.event_id)
 
         # Mount directly if hard_constraint / immediate_confirm, else stage as Tentative
         cognitive_entry: Optional[CognitiveEntry] = None
         mounted_tier: Optional[MemoryTier] = None
+        exact_facts: List[ExactFact] = []
 
         if initial_status == EpistemicStatus.CONFIRMED:
+            exact_facts = self._project_source(event, slot)
             cognitive_entry, mounted_tier = self._mount_event(event, metadata)
         else:
             cognitive_entry = self.consolidator.propose_hypothesis(
@@ -346,9 +338,15 @@ class CogniVM:
         """Persist promotion before mounting. Pending and negative votes are session-local."""
         promoted = self.consolidator.record_feedback(
             entry_id, positive=positive, explicit_confirm=explicit_confirm,
-            before_promote=lambda candidate: self.ledger.confirm_entry(candidate, hard=promote_to_l1),
+            before_promote=lambda candidate: self.ledger.confirm_entry(
+                candidate, hard=promote_to_l1, procedure_slot=procedure_slot(candidate.content),
+            ),
         )
         if promoted:
+            if len(promoted.source_event_ids) == 1:
+                source = self.ledger.get(promoted.source_event_ids[0])
+                if source and not source.shredded:
+                    self._project_source(source, procedure_slot(source.content))
             self._supersede_conflicting(promoted.content, promoted.scope)
             tier = MemoryTier.L1_CORE if promote_to_l1 else MemoryTier.L2_PAGED
             self.pager.upsert_entry(promoted, target_tier=tier)
@@ -422,13 +420,14 @@ class CogniVM:
             entity_id=entity,
             modality=modality,
             impact_tags=impact_tags,
+            domain=domain,
         )
 
         # Query Exact Symbolic Store only in non-fictional modalities
         exact_facts = (
             []
             if modality == Modality.FICTIONAL
-            else self.symbolic.query(query, entity_id=entity)
+            else self.symbolic.query(query, scope=ScopeHeader(entity, modality, domain))
         )
         procedure_records = self.corrections.recall(
             query,
@@ -532,44 +531,25 @@ class CogniVM:
         if event is not None:
             self.ledger.save_procedural_event(event, policy=policy)
 
-    def _record_procedure_event(
-        self,
-        content: str,
-        *,
-        event_id: str,
-        session_id: str,
-        entity_id: str,
-        modality: Modality,
-        domain: str,
-    ) -> None:
-        """Recognize only explicit correction markers on the zero-LLM path."""
-        low = content.casefold()
-        markers = (
-            "改成", "改用", "更正", "不要再", "不再", "以后都",
-            "switch to", "from now on", "no longer", "correction",
+    def _project_source(self, event: MemoryEvent, slot: Optional[str] = None) -> List[ExactFact]:
+        """Publish single-source projections only after durable confirmation.
+
+        On restore the procedure stream is already loaded in confirmation order.
+        Desk records have their own consent-aware view, never a second SDK copy.
+        """
+        if event.status != EpistemicStatus.CONFIRMED or event.session_id.startswith("desk-"):
+            return []
+        scope = event.scope
+        if slot:
+            self.corrections.observe(
+                session_id=event.session_id, slot=slot, value=event.content.strip(),
+                entity_id=scope.entity_id, modality=scope.modality, domain=scope.domain,
+                correction=True, event_id=event.event_id, created_at_ms=event.created_at_ms,
+            )
+        return self.symbolic.auto_extract(
+            event.content, scope.entity_id, event.event_id,
+            modality=scope.modality, domain=scope.domain,
         )
-        if not any(marker in low for marker in markers):
-            if not ("use " in low and " instead" in low):
-                return
-        if "format" in low or "格式" in low or "style" in low or "风格" in low:
-            slot = "output_style"
-        elif "architect" in low or "架构" in low or "framework" in low:
-            slot = "architecture"
-        elif "test" in low or "测试" in low:
-            slot = "testing"
-        else:
-            slot = "procedure"
-        self.corrections.observe(
-            session_id=session_id,
-            slot=slot,
-            value=content.strip(),
-            entity_id=entity_id,
-            modality=modality,
-            domain=domain,
-            correction=True,
-            event_id=event_id,
-        )
-        self._persist_corrections(event_id)
 
     # ------------------------------------------------------------------
     # Lifecycle: Zero-Ripple Unlearning & Cross-Generation Model Migration

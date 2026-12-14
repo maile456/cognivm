@@ -36,6 +36,10 @@ IMPACT_ONTOLOGY: Dict[str, Tuple[str, ...]] = {
         "旅游", "旅行", "自由行", "攻略", "餐厅", "美食", "聚餐", "菜单", "晚饭", "吃什么",
         "trip", "travel", "itinerary", "restaurant", "dinner", "menu", "food", "japan", "日本",
     ),
+    "beverages": (
+        "咖啡", "喝美式", "拿铁", "奶茶", "果汁", "饮料", "饮品", "喝什么",
+        "coffee", "espresso", "latte", "bubble tea", "juice", "beverage", "what to drink",
+    ),
     "budget": (
         "预算", "便宜", "性价比", "省钱", "昂贵", "花销", "报价", "费用",
         "budget", "cheap", "cost", "price", "expensive", "affordable",
