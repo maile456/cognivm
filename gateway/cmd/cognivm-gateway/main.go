@@ -5,6 +5,7 @@ import (
 	"embed"
 	"encoding/json"
 	"flag"
+	"io"
 	"io/fs"
 	"log"
 	"net"
@@ -27,6 +28,19 @@ func writeJSON(w http.ResponseWriter, code int, v any) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(code)
 	_ = json.NewEncoder(w).Encode(v)
+}
+
+// A rejected HTTP/1.1 POST can arrive in two packets. On Windows, closing a
+// connection with unread bytes can reset it before the client sees its 403.
+// Discard small bodies without decoding them or passing them to the tenant.
+func denySharedWrite(w http.ResponseWriter, r *http.Request) {
+	const limit = 64 << 10
+	if r.Body != nil && r.ContentLength != 0 && r.ContentLength <= limit {
+		_ = http.NewResponseController(w).SetReadDeadline(time.Now().Add(time.Second))
+		_, _ = io.Copy(io.Discard, io.LimitReader(r.Body, limit))
+		_ = http.NewResponseController(w).SetReadDeadline(time.Time{})
+	}
+	writeJSON(w, http.StatusForbidden, map[string]string{"error": "shared views only support scoped snapshot and recall"})
 }
 
 func main() {
@@ -795,7 +809,7 @@ func main() {
 			parts := strings.Split(strings.Trim(r.URL.Path, "/"), "/")
 			allowed := len(parts) == 4 && ((parts[3] == "snapshot" && r.Method == http.MethodGet) || (parts[3] == "recall" && r.Method == http.MethodPost))
 			if !allowed {
-				writeJSON(w, http.StatusForbidden, map[string]string{"error": "shared views only support scoped snapshot and recall"})
+				denySharedWrite(w, r)
 				return
 			}
 		}

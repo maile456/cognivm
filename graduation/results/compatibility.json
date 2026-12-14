@@ -1,0 +1,170 @@
+{
+  "head_at_start": "bca776ae36d84f95e554e1c41eb804f881459ffc",
+  "started_utc": "2026-12-14T06:45:17+00:00",
+  "python": "3.13.12",
+  "go": "go version go1.25.0 windows/amd64",
+  "environment": {
+    "PYTHONUTF8": "1",
+    "PYTHONDONTWRITEBYTECODE": "1"
+  },
+  "raw_output_location": "build/graduation/qa/",
+  "scope": "Legacy research entries check the published traces offline. The Go and browser checks execute the local implementation.",
+  "finished_utc": "2026-12-14T06:49:21+00:00",
+  "checks": [
+    {
+      "command": "go -C gateway test -mod=readonly -count=1 ./...",
+      "exit_code": 0,
+      "elapsed_seconds": 12.847,
+      "output_excerpt": [
+        "ok  \tgithub.com/maile456/cognivm/gateway/cmd/cognivm-gateway\t3.588s",
+        "ok  \tgithub.com/maile456/cognivm/gateway/internal/cognivm\t5.066s"
+      ],
+      "raw_log": "fixed-go-test.log",
+      "raw_sha256": "1ded3dc3609d5fc8f1e792ec43c632f4e2fc0fee4307dc8e45ac0b98e8b568d8"
+    },
+    {
+      "command": "go -C gateway vet ./...",
+      "exit_code": 0,
+      "elapsed_seconds": 6.807,
+      "output_excerpt": [],
+      "raw_log": "fixed-go-vet.log",
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "go -C gateway test -mod=readonly -race -count=1 ./...",
+      "exit_code": 0,
+      "elapsed_seconds": 26.462,
+      "output_excerpt": [
+        "ok  \tgithub.com/maile456/cognivm/gateway/cmd/cognivm-gateway\t3.464s",
+        "ok  \tgithub.com/maile456/cognivm/gateway/internal/cognivm\t7.880s"
+      ],
+      "raw_log": "fixed-go-race.log",
+      "raw_sha256": "6d8e5baaf4e7140bc5df8af16e382dc789052030bfcb2a08b39eee7b9b1328cb"
+    },
+    {
+      "command": "python -B gateway/check_shared_view.py",
+      "exit_code": 0,
+      "elapsed_seconds": 18.079,
+      "output_excerpt": [
+        "PASS view=public_screen width=1280 overflow=0 private_markers=0 js_errors=0",
+        "PASS view=proactive_push width=1280 overflow=0 private_markers=0 js_errors=0",
+        "PASS view=public_screen width=390 overflow=0 private_markers=0 js_errors=0",
+        "PASS view=proactive_push width=390 overflow=0 private_markers=0 js_errors=0"
+      ],
+      "raw_log": "fixed-go-browser.log",
+      "raw_sha256": "89062e4ebf1c6583f7bb0a360309f8fdff9a5fe10df9c172f8b59d80458bc6f7"
+    },
+    {
+      "command": "go -C gateway test -mod=readonly -count=10 -run TestSharedWriteReturns403ForSplitPost ./cmd/cognivm-gateway",
+      "exit_code": 0,
+      "elapsed_seconds": 8.353,
+      "output_excerpt": [
+        "ok  \tgithub.com/maile456/cognivm/gateway/cmd/cognivm-gateway\t2.861s"
+      ],
+      "raw_log": "split-post.log",
+      "raw_sha256": "7f88b470731d57d156f412ea845f6cf59b376d66db8377a6582da58eadb9a5a1"
+    },
+    {
+      "command": "python -B -S reproduce.py --memory-verify",
+      "exit_code": 0,
+      "elapsed_seconds": 26.836,
+      "output_excerpt": [
+        "{\"long\": 470, \"locomo\": 1527}",
+        "68 checkpoints x 10 policies verified",
+        "{\"clocks_checked\": 153041, \"histories\": 18521, \"variants\": 77553}",
+        "Correction-memory artifact verified"
+      ],
+      "raw_log": "memory-verify.log",
+      "raw_sha256": "ab7b541e38ee9b6d012c16f8c09eea3af21e53354399867c8c581273f65d8deb"
+    },
+    {
+      "command": "python -B -S reproduce.py --verify",
+      "exit_code": 0,
+      "elapsed_seconds": 22.128,
+      "output_excerpt": [
+        "{\"boundaries.jsonl\": 1997, \"ceilings.jsonl\": 406, \"certificates.jsonl\": 1997, \"continuous.jsonl\": 15, \"dense.jsonl\": 470, \"dev-grid.jsonl\": 91, \"dev-v0.jsonl\": 91, \"distilbert.jsonl\": 470, \"locomo.jsonl\": 1986, \"locomo_dense.jsonl\": 1527, \"main.jsonl\": 470, \"minilm.jsonl\": 470, \"sensitivity.jsonl\": 1997, \"stress.jsonl\": 470, \"windows.jsonl\": 96}",
+        "Verified [repo]\\memeval\\results\\TABLES.md 2026-12-14T14:45:57+08:00"
+      ],
+      "raw_log": "historical-verify.log",
+      "raw_sha256": "74cfd3f6013d30a402ebbea71f94a0d3e7a8fd2e7aee41cb0059ae02691ec921"
+    }
+  ],
+  "prior_attempts": [
+    {
+      "command": "go -C gateway test -mod=readonly -count=1 ./...",
+      "exit_code": 0,
+      "elapsed_seconds": 15.608,
+      "output_excerpt": [
+        "ok  \tgithub.com/maile456/cognivm/gateway/internal/cognivm\t3.846s"
+      ],
+      "raw_log": "go-test.log",
+      "raw_sha256": "76bc886eba654de45a652c21a0b7cf850b7f9d962b7b253fd5b67f5f6101eb96"
+    },
+    {
+      "command": "go -C gateway vet ./...",
+      "exit_code": 0,
+      "elapsed_seconds": 9.209,
+      "output_excerpt": [],
+      "raw_log": "go-vet.log",
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "go -C gateway test -mod=readonly -race -count=1 ./...",
+      "exit_code": 0,
+      "elapsed_seconds": 27.896,
+      "output_excerpt": [
+        "ok  \tgithub.com/maile456/cognivm/gateway/internal/cognivm\t8.841s"
+      ],
+      "raw_log": "go-race.log",
+      "raw_sha256": "d07155c575b4575d84aabbe6bb162fba5541050e577219fc68418ab334b7474d"
+    },
+    {
+      "command": "python -B gateway/check_shared_view.py",
+      "exit_code": 1,
+      "elapsed_seconds": 7.732,
+      "output_excerpt": [
+        "ConnectionResetError: [WinError 10054] 远程主机强迫关闭了一个现有的连接。"
+      ],
+      "raw_log": "go-browser.log",
+      "raw_sha256": "810fe1066f01283c134c59c1c00c93a5631228753399ce9a657a731f34a7bfac"
+    },
+    {
+      "command": "python -B gateway/check_shared_view.py",
+      "exit_code": 1,
+      "elapsed_seconds": 5.942,
+      "output_excerpt": [
+        "ConnectionResetError: [WinError 10054] 远程主机强迫关闭了一个现有的连接。"
+      ],
+      "raw_log": "go-browser-retry.log",
+      "raw_sha256": "810fe1066f01283c134c59c1c00c93a5631228753399ce9a657a731f34a7bfac"
+    }
+  ],
+  "change": "Discard a bounded small request body on forbidden shared-mode writes before sending HTTP 403. Prior attempts predate the change.",
+  "restricted_write_probe": {
+    "fixture": "Offline in-memory gateway. Twenty-four POST requests in each cell. normal: shared mode with body. empty: shared mode without body. ordinary: private-mode control with body.",
+    "before": {
+      "normal": {
+        "403": 18,
+        "ConnectionResetError": 6
+      },
+      "empty": {
+        "403": 24
+      },
+      "ordinary": {
+        "200": 24
+      }
+    },
+    "after": {
+      "normal": {
+        "403": 24
+      },
+      "empty": {
+        "403": 24
+      },
+      "ordinary": {
+        "200": 24
+      }
+    },
+    "rejected_payload_absent_from_final_snapshot": true
+  }
+}
