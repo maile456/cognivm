@@ -505,3 +505,13 @@ The managed reproduction ran on verified Qwen2.5-3B-Instruct Q4_K_M and llama.cp
 - 同一脚本分别在 f945a78 的 git archive 和新工作台临时 WAL 库上核对卡片、顺序、授权与公屏返回。每档独立统计 SQL，预热 2 次，再计时 25 次。1,000 来源 + 500 授权：私密列表 3,003 → 5 条 SQL，中位 68.085 → 45.488 ms；公屏饮食召回 2,003 → 4 条，中位 46.763 → 26.470 ms。公屏最大值反而从 53.170 升至 61.037 ms，不能保证每次更快。对照不是端到端或并发压测。
 - graduation/results/desk_scale/BENCHMARK.md 列出三个规模、上下界、复测命令和原始样本链接。新增测试从日志重建表格，在临时库实测读预算。工作台、说明文档、QA 与基准专项合计 23 passed（build/polish/release-preflight.log）。
 - 双语首页、README、工程报告和答辩演示入口一致；旧网关文档标注版本边界。Chrome 320/390/820/1024/1280 px 各两种语言、19 个链接与复制反馈通过（build/site-qa/report.json）。
+
+## 2026-12-14 · 工程复核 6：验收流程与 CI
+
+- 验收器逐项输出独立日志，原子更新状态及 SHA-256，记录超时、中断、未启动与失败，失败后继续收集其余结果。增加 --verify，只核对已保存记录。增设 Windows / Linux 安装包检查和 Linux 完整验收工作流，远端执行与本机验收分开。
+- tests/test_release_qa.py 在本机 7 passed。python -B -S -m graduation.qa --verify：5/5 退出 0（build/graduation/qa/20261214T093901-966774Z/summary.json）。归档的 3B 级联相对原服务仍有 14/135 个预测或路由变化，纯规则 0，工作流差异 0。此次未重新推理，不把日志可核验等同于模型稳定。盲审只核对编号与预测。
+
+## 2026-12-14 · 工程复核 7：拆分发布与远端自动化
+
+- 首次独立导出的候选源码包通过 14/14 项验收，Python 3.10.19 和 3.13.12 各 261 passed。GitHub 拒绝新增 Actions 工作流，原分支没有被修改。完整候选和配置留在本机 codex/desk-ci 分支，没有修改账户授权。
+- 对外分支不带工作流，也不声称有远端 CI 结果。保留完整本地验收器和贡献者说明。重新导出不含工作流的源码包进行验收。

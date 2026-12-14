@@ -1,6 +1,13 @@
 # Changelog
 
-All notable changes to **CogniVM** are documented in this file.
+## Unreleased · Python memory desk
+
+- Install the desk, HTML and command line as a single wheel. Try `python -m cognivm --demo --open` without opening a personal database. [Existing database instructions](README.md).
+- Search and filter private cards, review the approved suggestion, and revoke duplicate grants together. Ambiguous or negated preferences can now produce no proposal.
+- Restore confirmed SDK feedback only while its sources remain valid. Serialize event ordering across SQLite writers and batch governed reads. [Local benchmark](graduation/results/desk_scale/BENCHMARK.md).
+- Run `python -B -S -m graduation.qa --verify` for offline checks or follow the [full acceptance guide](CONTRIBUTING.md).
+
+The versioned entries below describe earlier gateway and research work, not the Python wheel version.
 
 ## [2.1.0] - 2026-12-12
 
