@@ -1,0 +1,16 @@
+Checking recorded sessions build\memory-20261214-194408-699904 against frozen archive
+memeval.public_study.verify {'long': 470, 'locomo': 1527}
+practical.trials.verify 68 rows; non-clock mismatches 0
+Checking recorded sessions build\memory-20261214-194544-223001 against frozen archive
+memeval.public_study.verify {'long': 470, 'locomo': 1527}
+practical.trials.verify 68 rows; non-clock mismatches 0
+Running practical.oracle
+{"clocks_checked": 153041, "histories": 18521, "variants": 77553}
+Running examples.procedural_demo
+After two confirmations            ['black']
+After correction                   ['ruff format']
+During temporary instruction       ['verbose']
+At expiry                          []
+After withdrawing correction       ['black']
+Local demo, including output: 0.333 ms
+All checks passed

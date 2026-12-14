@@ -164,3 +164,34 @@ def test_old_file_with_no_version_evidence_needs_owner_review(tmp_path):
         preview = d.dispatch({"op": "restore", "id": old["id"]})
         d.dispatch({"op": "consent", "nonce": preview["nonce"]})
         assert d.recall("咖啡", "food") == [OLD]
+
+
+def test_interrupted_edit_hides_old_grant_before_desk_restarts(tmp_path, monkeypatch):
+    db = tmp_path / "interrupt.db"
+    with closing(Desk(db)) as desk:
+        original = save(desk, "饮料少糖")
+        desk.dispatch({"op":"grant", "id":original["id"], "preview":original["hint"]})
+        def stop(_):
+            raise RuntimeError("after commit")
+        monkeypatch.setattr(desk, "remove", stop)
+        edit = desk.dispatch({"op":"inspect", "text":"晚饭少盐", "id":original["id"]})
+        with pytest.raises(RuntimeError):
+            desk.dispatch({"op":"consent","nonce":edit["nonce"]})
+        desk.dispatch({"op":"switch","context":PUBLIC})
+        assert not desk.recall("饮料","food")
+
+
+def test_confirming_non_desk_observation_never_mounts_a_desk_source():
+    with closing(CogniVM()) as vm:
+        with pytest.raises(ValueError):
+            vm.ingest("我喝美式咖啡", session_id="desk-incomplete")
+        assert not vm.consolidator.list_tentative()
+
+
+def test_clock_at_lease_boundary_does_not_hide_the_base():
+    with closing(Desk()) as d:
+        save(d, OLD)
+        temp = save(d, "这次改喝拿铁咖啡", temporary=True)
+        assert d.recall("咖啡","food",clock=temp["expires"]-1)==[temp["text"]]
+        assert d.recall("咖啡","food",clock=temp["expires"])==[OLD]
+        assert len(d.cards()) == 2

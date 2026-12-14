@@ -26,7 +26,7 @@ def select_memories(
 ):
     # No raw entry, identifier, match score or metadata crosses the response boundary.
     now = int(time.time() * 1000) if clock is None else clock
-    events = ledger.recall_index(session_prefix="desk-", domain=domain)
+    events = ledger.recall_index(session_prefix="desk-", domain=domain, now_ms=now)
     grants = (
         grants_by_source(ledger, events)
         if agent or (context == PUBLIC and abstract)
@@ -57,7 +57,7 @@ def select_memories(
     ids = list(dict.fromkeys(key for _, key in selected))
     contents = {
         event.event_id: event.content
-        for event in ledger.list_events(event_ids=ids, current_only=True)
+        for event in ledger.list_events(event_ids=ids, current_only=True, now_ms=now)
         if not event.shredded
     }
     a = _features(query)

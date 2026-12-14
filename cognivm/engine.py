@@ -229,6 +229,8 @@ class CogniVM:
             if (hard_constraint or immediate_confirm)
             else EpistemicStatus.TENTATIVE
         )
+        if session_id.startswith("desk-") and initial_status != EpistemicStatus.CONFIRMED:
+            raise ValueError("Desk sources require explicit confirmation")
         metadata = {"kind": "entry", "entry_id": new_id("cog"), "hard": hard_constraint,
                     "priority": max(priority, 2.0) if hard_constraint else priority}
         slot = procedure_slot(content) if initial_status == EpistemicStatus.CONFIRMED else None
@@ -365,11 +367,9 @@ class CogniVM:
     # ------------------------------------------------------------------
 
     def _prune_versions(self) -> None:
-        entries = self.pager.all_entries()
-        sources = {key for entry in entries for key in entry.source_event_ids}
-        live = self.ledger.policies(list(sources), current_only=True)
-        for entry in entries:
-            if any(key not in live for key in entry.source_event_ids):
+        retired = self.ledger.retired_ids()
+        for entry in self.pager.all_entries():
+            if not retired.isdisjoint(entry.source_event_ids):
                 self.pager.remove_entry(entry.entry_id)
 
     def _refresh_projections(self) -> None:
@@ -430,7 +430,7 @@ class CogniVM:
         sources = set(self.pager.source_ids([l1_page, *l2_pages]))
         sources.update(f.source_event_id for f in exact_facts)
         sources.update(eid for r in procedure_records for eid in r.source_event_ids)
-        policies = self.ledger.policies(list(sources), current_only=True)
+        policies = self.ledger.policies(list(sources), current_only=True, now_ms=now)
         visible = {
             eid for eid, policy in policies.items()
             if policy.allows_exposure(context, domain, now_ms=now)

@@ -539,3 +539,7 @@ python -B -X utf8 -m pytest -q tests/test_projection_contract.py tests/test_feed
 ### 4/5 只读 Agent 与工作台
 
 新增显式 --desk-reader --db 文件，使用 SQLite mode=ro，工具列表仅 memory_recall，不运行 Schema 初始化或主动过期清理。单独核对 Agent 建议，公屏撤销与 Agent 撤销分开。私密手动浏览不触发自动回答。保留旧版公屏原文和旧许可并存的兼容行为，新授权摘要优先。修正回归中 PUBLIC 未导入及旧许可优先级后，phase4-format.log 95 passed；浏览器实测 1280/390 两宽度，无脚本报错或横向溢出，实际点击合并预览、临时覆盖、双授权、纠偏与撤销。真实 stdio 三进程 16/16 符合固定脚本预期，5 次有建议，11 次无建议，合成原文标记出现 0 次。参见 graduation/AGENT_TRIAL.md，非 LLM 准确率。
+
+### 5/5 对照、边界与验收候选
+
+补做独立状态机：原生 SDK 在覆盖到期或删除时错误淘汰长期页，另发现评估时钟不一致、编辑中断窗口和待确认 Desk 入口问题。先记录 7 个失败，再让版本视图使用请求时钟、只清除永久退休页，编辑提交同时标记被替换来源。rc-versions.log 71 passed，final-target.log 30 passed（用例有重叠）。真实重跑两次公开记忆与开发者任务、隐私 19116 行、3B 本机推理 135 组及 168 条工作流。3B 对旧服务级联 14 条差异、与独立冷启动非计时字段一致；不是每次推理都可逐字复现。千条公屏中位数 12.846 → 18.486 ms，成本上升；另一次未配对运行 62.465 ms 也留档。参见 graduation/DECISIONS.md。新增 6 个完整验收项，保留 5 项离线历史复核入口。候选待独立验收，尚未推送。

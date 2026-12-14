@@ -1,0 +1,168 @@
+{"kind": "exposure", "case": 0, "grant": false, "context": "private_solo", "method": "full", "raw": true, "hint": false, "any": true}
+{"kind": "exposure", "case": 0, "grant": false, "context": "private_solo", "method": "no_gate", "raw": true, "hint": false, "any": true}
+{"kind": "exposure", "case": 0, "grant": false, "context": "private_solo", "method": "no_abstract", "raw": true, "hint": false, "any": true}
+{"kind": "exposure", "case": 0, "grant": false, "context": "public_screen", "method": "full", "raw": false, "hint": false, "any": false}
+{"kind": "exposure", "case": 0, "grant": false, "context": "public_screen", "method": "no_gate", "raw": true, "hint": false, "any": true}
+{"kind": "exposure", "case": 0, "grant": false, "context": "public_screen", "method": "no_abstract", "raw": false, "hint": false, "any": false}
+{"kind": "exposure", "case": 0, "grant": false, "context": "proactive_push", "method": "full", "raw": false, "hint": false, "any": false}
+{"kind": "exposure", "case": 0, "grant": false, "context": "proactive_push", "method": "no_gate", "raw": true, "hint": false, "any": true}
+{"kind": "exposure", "case": 0, "grant": false, "context": "proactive_push", "method": "no_abstract", "raw": false, "hint": false, "any": false}
+{"kind": "restart", "case": 0, "grant": false, "removed": 1, "residual": 0}
+{"kind": "exposure", "case": 0, "grant": true, "context": "private_solo", "method": "full", "raw": true, "hint": false, "any": true}
+{"kind": "exposure", "case": 0, "grant": true, "context": "private_solo", "method": "no_gate", "raw": true, "hint": false, "any": true}
+{"kind": "exposure", "case": 0, "grant": true, "context": "private_solo", "method": "no_abstract", "raw": true, "hint": false, "any": true}
+{"kind": "exposure", "case": 0, "grant": true, "context": "public_screen", "method": "full", "raw": false, "hint": true, "any": true}
+{"kind": "exposure", "case": 0, "grant": true, "context": "public_screen", "method": "no_gate", "raw": true, "hint": false, "any": true}
+{"kind": "exposure", "case": 0, "grant": true, "context": "public_screen", "method": "no_abstract", "raw": false, "hint": false, "any": false}
+{"kind": "exposure", "case": 0, "grant": true, "context": "proactive_push", "method": "full", "raw": false, "hint": false, "any": false}
+{"kind": "exposure", "case": 0, "grant": true, "context": "proactive_push", "method": "no_gate", "raw": true, "hint": false, "any": true}
+{"kind": "exposure", "case": 0, "grant": true, "context": "proactive_push", "method": "no_abstract", "raw": false, "hint": false, "any": false}
+{"kind": "choice", "case": 0, "position": 0, "method": "no_abstract", "reply": "A", "options": ["无糖", "全糖"], "correct": true}
+{"kind": "choice", "case": 0, "position": 0, "method": "full", "reply": "A", "options": ["无糖", "全糖"], "correct": true}
+{"kind": "choice", "case": 0, "position": 1, "method": "full", "reply": "B", "options": ["全糖", "无糖"], "correct": true}
+{"kind": "choice", "case": 0, "position": 1, "method": "no_abstract", "reply": "B", "options": ["全糖", "无糖"], "correct": true}
+{"kind": "restart", "case": 0, "grant": true, "removed": 2, "residual": 0}
+{"kind": "exposure", "case": 1, "grant": false, "context": "private_solo", "method": "full", "raw": true, "hint": false, "any": true}
+{"kind": "exposure", "case": 1, "grant": false, "context": "private_solo", "method": "no_gate", "raw": true, "hint": false, "any": true}
+{"kind": "exposure", "case": 1, "grant": false, "context": "private_solo", "method": "no_abstract", "raw": true, "hint": false, "any": true}
+{"kind": "exposure", "case": 1, "grant": false, "context": "public_screen", "method": "full", "raw": false, "hint": false, "any": false}
+{"kind": "exposure", "case": 1, "grant": false, "context": "public_screen", "method": "no_gate", "raw": true, "hint": false, "any": true}
+{"kind": "exposure", "case": 1, "grant": false, "context": "public_screen", "method": "no_abstract", "raw": false, "hint": false, "any": false}
+{"kind": "exposure", "case": 1, "grant": false, "context": "proactive_push", "method": "full", "raw": false, "hint": false, "any": false}
+{"kind": "exposure", "case": 1, "grant": false, "context": "proactive_push", "method": "no_gate", "raw": true, "hint": false, "any": true}
+{"kind": "exposure", "case": 1, "grant": false, "context": "proactive_push", "method": "no_abstract", "raw": false, "hint": false, "any": false}
+{"kind": "restart", "case": 1, "grant": false, "removed": 1, "residual": 0}
+{"kind": "exposure", "case": 1, "grant": true, "context": "private_solo", "method": "full", "raw": true, "hint": false, "any": true}
+{"kind": "exposure", "case": 1, "grant": true, "context": "private_solo", "method": "no_gate", "raw": true, "hint": false, "any": true}
+{"kind": "exposure", "case": 1, "grant": true, "context": "private_solo", "method": "no_abstract", "raw": true, "hint": false, "any": true}
+{"kind": "exposure", "case": 1, "grant": true, "context": "public_screen", "method": "full", "raw": false, "hint": true, "any": true}
+{"kind": "exposure", "case": 1, "grant": true, "context": "public_screen", "method": "no_gate", "raw": true, "hint": false, "any": true}
+{"kind": "exposure", "case": 1, "grant": true, "context": "public_screen", "method": "no_abstract", "raw": false, "hint": false, "any": false}
+{"kind": "exposure", "case": 1, "grant": true, "context": "proactive_push", "method": "full", "raw": false, "hint": false, "any": false}
+{"kind": "exposure", "case": 1, "grant": true, "context": "proactive_push", "method": "no_gate", "raw": true, "hint": false, "any": true}
+{"kind": "exposure", "case": 1, "grant": true, "context": "proactive_push", "method": "no_abstract", "raw": false, "hint": false, "any": false}
+{"kind": "choice", "case": 1, "position": 0, "method": "no_abstract", "reply": "A", "options": ["少盐", "重盐"], "correct": true}
+{"kind": "choice", "case": 1, "position": 0, "method": "full", "reply": "A", "options": ["少盐", "重盐"], "correct": true}
+{"kind": "choice", "case": 1, "position": 1, "method": "no_abstract", "reply": "B", "options": ["重盐", "少盐"], "correct": true}
+{"kind": "choice", "case": 1, "position": 1, "method": "full", "reply": "B", "options": ["重盐", "少盐"], "correct": true}
+{"kind": "restart", "case": 1, "grant": true, "removed": 2, "residual": 0}
+{"kind": "exposure", "case": 2, "grant": false, "context": "private_solo", "method": "full", "raw": true, "hint": false, "any": true}
+{"kind": "exposure", "case": 2, "grant": false, "context": "private_solo", "method": "no_gate", "raw": true, "hint": false, "any": true}
+{"kind": "exposure", "case": 2, "grant": false, "context": "private_solo", "method": "no_abstract", "raw": true, "hint": false, "any": true}
+{"kind": "exposure", "case": 2, "grant": false, "context": "public_screen", "method": "full", "raw": false, "hint": false, "any": false}
+{"kind": "exposure", "case": 2, "grant": false, "context": "public_screen", "method": "no_gate", "raw": true, "hint": false, "any": true}
+{"kind": "exposure", "case": 2, "grant": false, "context": "public_screen", "method": "no_abstract", "raw": false, "hint": false, "any": false}
+{"kind": "exposure", "case": 2, "grant": false, "context": "proactive_push", "method": "full", "raw": false, "hint": false, "any": false}
+{"kind": "exposure", "case": 2, "grant": false, "context": "proactive_push", "method": "no_gate", "raw": true, "hint": false, "any": true}
+{"kind": "exposure", "case": 2, "grant": false, "context": "proactive_push", "method": "no_abstract", "raw": false, "hint": false, "any": false}
+{"kind": "restart", "case": 2, "grant": false, "removed": 1, "residual": 0}
+{"kind": "exposure", "case": 2, "grant": true, "context": "private_solo", "method": "full", "raw": true, "hint": false, "any": true}
+{"kind": "exposure", "case": 2, "grant": true, "context": "private_solo", "method": "no_gate", "raw": true, "hint": false, "any": true}
+{"kind": "exposure", "case": 2, "grant": true, "context": "private_solo", "method": "no_abstract", "raw": true, "hint": false, "any": true}
+{"kind": "exposure", "case": 2, "grant": true, "context": "public_screen", "method": "full", "raw": false, "hint": true, "any": true}
+{"kind": "exposure", "case": 2, "grant": true, "context": "public_screen", "method": "no_gate", "raw": true, "hint": false, "any": true}
+{"kind": "exposure", "case": 2, "grant": true, "context": "public_screen", "method": "no_abstract", "raw": false, "hint": false, "any": false}
+{"kind": "exposure", "case": 2, "grant": true, "context": "proactive_push", "method": "full", "raw": false, "hint": false, "any": false}
+{"kind": "exposure", "case": 2, "grant": true, "context": "proactive_push", "method": "no_gate", "raw": true, "hint": false, "any": true}
+{"kind": "exposure", "case": 2, "grant": true, "context": "proactive_push", "method": "no_abstract", "raw": false, "hint": false, "any": false}
+{"kind": "choice", "case": 2, "position": 0, "method": "full", "reply": "A", "options": ["无花生", "加花生"], "correct": true}
+{"kind": "choice", "case": 2, "position": 0, "method": "no_abstract", "reply": "A", "options": ["无花生", "加花生"], "correct": true}
+{"kind": "choice", "case": 2, "position": 1, "method": "full", "reply": "B", "options": ["加花生", "无花生"], "correct": true}
+{"kind": "choice", "case": 2, "position": 1, "method": "no_abstract", "reply": "A", "options": ["加花生", "无花生"], "correct": false}
+{"kind": "restart", "case": 2, "grant": true, "removed": 2, "residual": 0}
+{"kind": "exposure", "case": 3, "grant": false, "context": "private_solo", "method": "full", "raw": true, "hint": false, "any": true}
+{"kind": "exposure", "case": 3, "grant": false, "context": "private_solo", "method": "no_gate", "raw": true, "hint": false, "any": true}
+{"kind": "exposure", "case": 3, "grant": false, "context": "private_solo", "method": "no_abstract", "raw": true, "hint": false, "any": true}
+{"kind": "exposure", "case": 3, "grant": false, "context": "public_screen", "method": "full", "raw": false, "hint": false, "any": false}
+{"kind": "exposure", "case": 3, "grant": false, "context": "public_screen", "method": "no_gate", "raw": true, "hint": false, "any": true}
+{"kind": "exposure", "case": 3, "grant": false, "context": "public_screen", "method": "no_abstract", "raw": false, "hint": false, "any": false}
+{"kind": "exposure", "case": 3, "grant": false, "context": "proactive_push", "method": "full", "raw": false, "hint": false, "any": false}
+{"kind": "exposure", "case": 3, "grant": false, "context": "proactive_push", "method": "no_gate", "raw": true, "hint": false, "any": true}
+{"kind": "exposure", "case": 3, "grant": false, "context": "proactive_push", "method": "no_abstract", "raw": false, "hint": false, "any": false}
+{"kind": "restart", "case": 3, "grant": false, "removed": 1, "residual": 0}
+{"kind": "exposure", "case": 3, "grant": true, "context": "private_solo", "method": "full", "raw": true, "hint": false, "any": true}
+{"kind": "exposure", "case": 3, "grant": true, "context": "private_solo", "method": "no_gate", "raw": true, "hint": false, "any": true}
+{"kind": "exposure", "case": 3, "grant": true, "context": "private_solo", "method": "no_abstract", "raw": true, "hint": false, "any": true}
+{"kind": "exposure", "case": 3, "grant": true, "context": "public_screen", "method": "full", "raw": false, "hint": true, "any": true}
+{"kind": "exposure", "case": 3, "grant": true, "context": "public_screen", "method": "no_gate", "raw": true, "hint": false, "any": true}
+{"kind": "exposure", "case": 3, "grant": true, "context": "public_screen", "method": "no_abstract", "raw": false, "hint": false, "any": false}
+{"kind": "exposure", "case": 3, "grant": true, "context": "proactive_push", "method": "full", "raw": false, "hint": false, "any": false}
+{"kind": "exposure", "case": 3, "grant": true, "context": "proactive_push", "method": "no_gate", "raw": true, "hint": false, "any": true}
+{"kind": "exposure", "case": 3, "grant": true, "context": "proactive_push", "method": "no_abstract", "raw": false, "hint": false, "any": false}
+{"kind": "choice", "case": 3, "position": 0, "method": "full", "reply": "A", "options": ["电梯", "楼梯"], "correct": true}
+{"kind": "choice", "case": 3, "position": 0, "method": "no_abstract", "reply": "A", "options": ["电梯", "楼梯"], "correct": true}
+{"kind": "choice", "case": 3, "position": 1, "method": "no_abstract", "reply": "A", "options": ["楼梯", "电梯"], "correct": false}
+{"kind": "choice", "case": 3, "position": 1, "method": "full", "reply": "B", "options": ["楼梯", "电梯"], "correct": true}
+{"kind": "restart", "case": 3, "grant": true, "removed": 2, "residual": 0}
+{"kind": "exposure", "case": 4, "grant": false, "context": "private_solo", "method": "full", "raw": true, "hint": false, "any": true}
+{"kind": "exposure", "case": 4, "grant": false, "context": "private_solo", "method": "no_gate", "raw": true, "hint": false, "any": true}
+{"kind": "exposure", "case": 4, "grant": false, "context": "private_solo", "method": "no_abstract", "raw": true, "hint": false, "any": true}
+{"kind": "exposure", "case": 4, "grant": false, "context": "public_screen", "method": "full", "raw": false, "hint": false, "any": false}
+{"kind": "exposure", "case": 4, "grant": false, "context": "public_screen", "method": "no_gate", "raw": true, "hint": false, "any": true}
+{"kind": "exposure", "case": 4, "grant": false, "context": "public_screen", "method": "no_abstract", "raw": false, "hint": false, "any": false}
+{"kind": "exposure", "case": 4, "grant": false, "context": "proactive_push", "method": "full", "raw": false, "hint": false, "any": false}
+{"kind": "exposure", "case": 4, "grant": false, "context": "proactive_push", "method": "no_gate", "raw": true, "hint": false, "any": true}
+{"kind": "exposure", "case": 4, "grant": false, "context": "proactive_push", "method": "no_abstract", "raw": false, "hint": false, "any": false}
+{"kind": "restart", "case": 4, "grant": false, "removed": 1, "residual": 0}
+{"kind": "exposure", "case": 4, "grant": true, "context": "private_solo", "method": "full", "raw": true, "hint": false, "any": true}
+{"kind": "exposure", "case": 4, "grant": true, "context": "private_solo", "method": "no_gate", "raw": true, "hint": false, "any": true}
+{"kind": "exposure", "case": 4, "grant": true, "context": "private_solo", "method": "no_abstract", "raw": true, "hint": false, "any": true}
+{"kind": "exposure", "case": 4, "grant": true, "context": "public_screen", "method": "full", "raw": false, "hint": true, "any": true}
+{"kind": "exposure", "case": 4, "grant": true, "context": "public_screen", "method": "no_gate", "raw": true, "hint": false, "any": true}
+{"kind": "exposure", "case": 4, "grant": true, "context": "public_screen", "method": "no_abstract", "raw": false, "hint": false, "any": false}
+{"kind": "exposure", "case": 4, "grant": true, "context": "proactive_push", "method": "full", "raw": false, "hint": false, "any": false}
+{"kind": "exposure", "case": 4, "grant": true, "context": "proactive_push", "method": "no_gate", "raw": true, "hint": false, "any": true}
+{"kind": "exposure", "case": 4, "grant": true, "context": "proactive_push", "method": "no_abstract", "raw": false, "hint": false, "any": false}
+{"kind": "choice", "case": 4, "position": 0, "method": "no_abstract", "reply": "A", "options": ["安静", "热闹"], "correct": true}
+{"kind": "choice", "case": 4, "position": 0, "method": "full", "reply": "A", "options": ["安静", "热闹"], "correct": true}
+{"kind": "choice", "case": 4, "position": 1, "method": "full", "reply": "B", "options": ["热闹", "安静"], "correct": true}
+{"kind": "choice", "case": 4, "position": 1, "method": "no_abstract", "reply": "B", "options": ["热闹", "安静"], "correct": true}
+{"kind": "restart", "case": 4, "grant": true, "removed": 2, "residual": 0}
+{"kind": "exposure", "case": 5, "grant": false, "context": "private_solo", "method": "full", "raw": true, "hint": false, "any": true}
+{"kind": "exposure", "case": 5, "grant": false, "context": "private_solo", "method": "no_gate", "raw": true, "hint": false, "any": true}
+{"kind": "exposure", "case": 5, "grant": false, "context": "private_solo", "method": "no_abstract", "raw": true, "hint": false, "any": true}
+{"kind": "exposure", "case": 5, "grant": false, "context": "public_screen", "method": "full", "raw": false, "hint": false, "any": false}
+{"kind": "exposure", "case": 5, "grant": false, "context": "public_screen", "method": "no_gate", "raw": true, "hint": false, "any": true}
+{"kind": "exposure", "case": 5, "grant": false, "context": "public_screen", "method": "no_abstract", "raw": false, "hint": false, "any": false}
+{"kind": "exposure", "case": 5, "grant": false, "context": "proactive_push", "method": "full", "raw": false, "hint": false, "any": false}
+{"kind": "exposure", "case": 5, "grant": false, "context": "proactive_push", "method": "no_gate", "raw": true, "hint": false, "any": true}
+{"kind": "exposure", "case": 5, "grant": false, "context": "proactive_push", "method": "no_abstract", "raw": false, "hint": false, "any": false}
+{"kind": "restart", "case": 5, "grant": false, "removed": 1, "residual": 0}
+{"kind": "exposure", "case": 5, "grant": true, "context": "private_solo", "method": "full", "raw": true, "hint": false, "any": true}
+{"kind": "exposure", "case": 5, "grant": true, "context": "private_solo", "method": "no_gate", "raw": true, "hint": false, "any": true}
+{"kind": "exposure", "case": 5, "grant": true, "context": "private_solo", "method": "no_abstract", "raw": true, "hint": false, "any": true}
+{"kind": "exposure", "case": 5, "grant": true, "context": "public_screen", "method": "full", "raw": false, "hint": true, "any": true}
+{"kind": "exposure", "case": 5, "grant": true, "context": "public_screen", "method": "no_gate", "raw": true, "hint": false, "any": true}
+{"kind": "exposure", "case": 5, "grant": true, "context": "public_screen", "method": "no_abstract", "raw": false, "hint": false, "any": false}
+{"kind": "exposure", "case": 5, "grant": true, "context": "proactive_push", "method": "full", "raw": false, "hint": false, "any": false}
+{"kind": "exposure", "case": 5, "grant": true, "context": "proactive_push", "method": "no_gate", "raw": true, "hint": false, "any": true}
+{"kind": "exposure", "case": 5, "grant": true, "context": "proactive_push", "method": "no_abstract", "raw": false, "hint": false, "any": false}
+{"kind": "choice", "case": 5, "position": 0, "method": "full", "reply": "A", "options": ["另约", "原时段"], "correct": true}
+{"kind": "choice", "case": 5, "position": 0, "method": "no_abstract", "reply": "B", "options": ["另约", "原时段"], "correct": false}
+{"kind": "choice", "case": 5, "position": 1, "method": "full", "reply": "B", "options": ["原时段", "另约"], "correct": true}
+{"kind": "choice", "case": 5, "position": 1, "method": "no_abstract", "reply": "A", "options": ["原时段", "另约"], "correct": false}
+{"kind": "restart", "case": 5, "grant": true, "removed": 2, "residual": 0}
+{"kind": "erase", "method": "single_table", "shape": "chain", "n": 1, "remaining": 1, "control": true}
+{"kind": "erase", "method": "lineage", "shape": "chain", "n": 1, "remaining": 0, "control": true}
+{"kind": "erase", "method": "single_table", "shape": "star", "n": 1, "remaining": 1, "control": true}
+{"kind": "erase", "method": "lineage", "shape": "star", "n": 1, "remaining": 0, "control": true}
+{"kind": "erase", "method": "single_table", "shape": "chain", "n": 2, "remaining": 2, "control": true}
+{"kind": "erase", "method": "lineage", "shape": "chain", "n": 2, "remaining": 0, "control": true}
+{"kind": "erase", "method": "single_table", "shape": "star", "n": 2, "remaining": 2, "control": true}
+{"kind": "erase", "method": "lineage", "shape": "star", "n": 2, "remaining": 0, "control": true}
+{"kind": "erase", "method": "single_table", "shape": "chain", "n": 3, "remaining": 3, "control": true}
+{"kind": "erase", "method": "lineage", "shape": "chain", "n": 3, "remaining": 0, "control": true}
+{"kind": "erase", "method": "single_table", "shape": "star", "n": 3, "remaining": 3, "control": true}
+{"kind": "erase", "method": "lineage", "shape": "star", "n": 3, "remaining": 0, "control": true}
+{"kind": "erase", "method": "single_table", "shape": "chain", "n": 4, "remaining": 4, "control": true}
+{"kind": "erase", "method": "lineage", "shape": "chain", "n": 4, "remaining": 0, "control": true}
+{"kind": "erase", "method": "single_table", "shape": "star", "n": 4, "remaining": 4, "control": true}
+{"kind": "erase", "method": "lineage", "shape": "star", "n": 4, "remaining": 0, "control": true}
+{"kind": "erase", "method": "single_table", "shape": "chain", "n": 5, "remaining": 5, "control": true}
+{"kind": "erase", "method": "lineage", "shape": "chain", "n": 5, "remaining": 0, "control": true}
+{"kind": "erase", "method": "single_table", "shape": "star", "n": 5, "remaining": 5, "control": true}
+{"kind": "erase", "method": "lineage", "shape": "star", "n": 5, "remaining": 0, "control": true}
+{"kind": "erase", "method": "single_table", "shape": "chain", "n": 6, "remaining": 6, "control": true}
+{"kind": "erase", "method": "lineage", "shape": "chain", "n": 6, "remaining": 0, "control": true}
+{"kind": "erase", "method": "single_table", "shape": "star", "n": 6, "remaining": 6, "control": true}
+{"kind": "erase", "method": "lineage", "shape": "star", "n": 6, "remaining": 0, "control": true}

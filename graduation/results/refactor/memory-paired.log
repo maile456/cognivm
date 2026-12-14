@@ -1,0 +1,10 @@
+long Register vs BM25 All@5 {"all": {"loss": 6, "tie": 449, "win": 15}, "knowledge-update": {"tie": 72}, "multi-session": {"loss": 1, "tie": 112, "win": 8}, "single-session-assistant": {"tie": 55, "win": 1}, "single-session-preference": {"loss": 1, "tie": 27, "win": 2}, "single-session-user": {"tie": 64}, "temporal-reasoning": {"loss": 4, "tie": 119, "win": 4}}
+long Register vs StemBM25 All@5 {"all": {"tie": 470}, "knowledge-update": {"tie": 72}, "multi-session": {"tie": 121}, "single-session-assistant": {"tie": 56}, "single-session-preference": {"tie": 30}, "single-session-user": {"tie": 64}, "temporal-reasoning": {"tie": 127}}
+long Register vs LatestCue All@5 {"all": {"tie": 470}, "knowledge-update": {"tie": 72}, "multi-session": {"tie": 121}, "single-session-assistant": {"tie": 56}, "single-session-preference": {"tie": 30}, "single-session-user": {"tie": 64}, "temporal-reasoning": {"tie": 127}}
+locomo Register vs BM25 All@5 {"1": {"loss": 13, "tie": 235, "win": 30}, "2": {"loss": 7, "tie": 306, "win": 7}, "3": {"tie": 83, "win": 6}, "4": {"loss": 13, "tie": 806, "win": 21}, "all": {"loss": 33, "tie": 1430, "win": 64}}
+locomo Register vs StemBM25 All@5 {"1": {"tie": 278}, "2": {"tie": 320}, "3": {"tie": 89}, "4": {"tie": 839, "win": 1}, "all": {"tie": 1526, "win": 1}}
+locomo Register vs LatestCue All@5 {"1": {"tie": 278}, "2": {"tie": 320}, "3": {"tie": 89}, "4": {"tie": 840}, "all": {"tie": 1527}}
+workflow Register vs NaiveRAG {"contaminated": {"tie": 22, "win": 26}, "exact": {"loss": 3, "tie": 19, "win": 26}}
+workflow Register vs Summary {"contaminated": {"loss": 1, "tie": 37, "win": 10}, "exact": {"loss": 4, "tie": 34, "win": 10}}
+workflow Register vs LastWrite {"contaminated": {"loss": 2, "tie": 37, "win": 9}, "exact": {"loss": 5, "tie": 34, "win": 9}}
+workflow Register vs Threshold1 {"contaminated": {"tie": 45, "win": 3}, "exact": {"loss": 3, "tie": 42, "win": 3}}

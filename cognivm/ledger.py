@@ -229,18 +229,19 @@ class ImmutableColdLedger:
                     entity, mode, domain, slot, retired, temporary, seq
                 );
                 CREATE VIEW IF NOT EXISTS inactive_versions AS
-                    WITH RECURSIVE hidden(event_id) AS (
-                        SELECT m.event_id FROM memory_versions m
-                        WHERE m.retired=1 OR EXISTS (
-                            SELECT 1 FROM memory_versions t JOIN event_policies p USING(event_id)
-                            WHERE t.entity=m.entity AND t.mode=m.mode AND t.domain=m.domain
-                            AND t.slot=m.slot AND t.retired=0 AND t.temporary=1 AND t.seq>m.seq
-                            AND (p.expires_at_ms=0 OR p.expires_at_ms >
-                                CAST((julianday('now')-2440587.5)*86400000 AS INTEGER))
-                        )
+                    WITH RECURSIVE hidden(event_id, until_ms) AS (
+                        SELECT event_id, 0 FROM memory_versions WHERE retired=1
                         UNION
-                        SELECT l.child_id FROM hidden h JOIN event_lineage l ON l.parent_id=h.event_id
-                    ) SELECT event_id FROM hidden;
+                        SELECT m.event_id, MAX(p.expires_at_ms)
+                        FROM memory_versions m JOIN memory_versions t
+                          ON t.entity=m.entity AND t.mode=m.mode AND t.domain=m.domain
+                         AND t.slot=m.slot AND t.retired=0 AND t.temporary=1 AND t.seq>m.seq
+                        JOIN event_policies p ON p.event_id=t.event_id
+                        WHERE m.retired=0 GROUP BY m.event_id
+                        UNION
+                        SELECT l.child_id, h.until_ms FROM hidden h
+                        JOIN event_lineage l ON l.parent_id=h.event_id
+                    ) SELECT event_id, until_ms FROM hidden;
             """)
             # Migrate legacy tombstones that still contained the original value.
             self._conn.execute("UPDATE procedural_events SET value='' WHERE revoked=1 AND value!=''")
@@ -361,17 +362,27 @@ class ImmutableColdLedger:
         with self._lock:
             return self._conn.execute("PRAGMA data_version").fetchone()[0]
 
-    def policies(self, event_ids: Sequence[str], *, current_only=False, inactive=None) -> Dict[str, EffectiveScopePolicy]:
+    def retired_ids(self):
+        """Only permanent retirement evicts a page; leases merely mask it."""
+        with self._lock:
+            return {row[0] for row in self._conn.execute(
+                "SELECT event_id FROM memory_versions WHERE retired=1"
+            )}
+
+    def policies(self, event_ids: Sequence[str], *, current_only=False, inactive=None, now_ms=None) -> Dict[str, EffectiveScopePolicy]:
         """Fetch current persisted policies in one query, including external revocations."""
         if not event_ids:
             return {}
         with self._lock:
-            check = "event_id IN (SELECT event_id FROM inactive_versions)" if (
-                current_only or inactive is not None
-            ) else "0"
+            params = []
+            check = "0"
+            if current_only or inactive is not None:
+                check = "event_id IN (SELECT event_id FROM inactive_versions WHERE until_ms=0 OR until_ms>?)"
+                params.append(int(time.time()*1000) if now_ms is None else now_ms)
+            params.append(json.dumps(list(event_ids)))
             rows = self._conn.execute(
                 f"SELECT event_id, policy, {check} FROM event_policies WHERE event_id IN "
-                "(SELECT value FROM json_each(?))", (json.dumps(list(event_ids)),),
+                "(SELECT value FROM json_each(?))", params,
             )
             result = {}
             for eid, raw, hidden in rows:
@@ -381,7 +392,7 @@ class ImmutableColdLedger:
                     result[eid] = EffectiveScopePolicy(**json.loads(raw))
             return result
 
-    def recall_index(self, *, session_prefix: str, domain: str) -> Dict[str, EventHeader]:
+    def recall_index(self, *, session_prefix: str, domain: str, now_ms=None) -> Dict[str, EventHeader]:
         """Build a request-local index. Only a subsequent selected read decodes text."""
         with self._lock:
             rows = self._conn.execute("""
@@ -390,10 +401,10 @@ class ImmutableColdLedger:
                 FROM events e JOIN event_policies p USING(event_id)
                 WHERE e.shredded=0 AND e.domain=? AND e.status='confirmed'
                   AND e.entity_id='user:self' AND e.modality='real'
-                  AND e.event_id NOT IN (SELECT event_id FROM inactive_versions)
+                  AND e.event_id NOT IN (SELECT event_id FROM inactive_versions WHERE until_ms=0 OR until_ms>?)
                   AND substr(e.session_id, 1, length(?))=?
                 ORDER BY e.lamport_ts, e.rowid
-            """, (domain, session_prefix, session_prefix))
+            """, (domain, int(time.time()*1000) if now_ms is None else now_ms, session_prefix, session_prefix))
             return {
                 key: EventHeader(
                     key, ScopeHeader(entity, Modality(mode), domain, start, end),
@@ -672,6 +683,12 @@ class ImmutableColdLedger:
             )
             if status == EpistemicStatus.CONFIRMED and not parent_event_ids and (projection or {}).get("kind") != "fact":
                 versions.register(self._conn, event_id, scope, content, tags)
+                # A confirmed edit invalidates the previous source in this same
+                # commit, even if the later cascade is interrupted.
+                if session_id.startswith("desk-") and "desk" in tags:
+                    for tag in tags:
+                        if tag.startswith("replaces:"):
+                            self._retire_edit(tag[9:])
             if status == EpistemicStatus.CONFIRMED and procedure_slot and not session_id.startswith("desk-"):
                 self._insert_procedure_projection(event_id, procedure_slot)
 
@@ -688,6 +705,19 @@ class ImmutableColdLedger:
             shredded=False,
             created_at_ms=created_at,
         )
+
+    def _retire_edit(self, old: str) -> None:
+        row = self._conn.execute("""
+            SELECT entity_id,modality,domain FROM events
+            WHERE event_id=? AND substr(session_id,1,5)='desk-' AND shredded=0
+        """, (old,)).fetchone()
+        if row is None:
+            raise ValueError("Edit source no longer exists")
+        self._conn.execute("""
+            INSERT INTO memory_versions(event_id,entity,mode,domain,slot,temporary,retired)
+            VALUES(?,?,?,?,'edit',0,1)
+            ON CONFLICT(event_id) DO UPDATE SET retired=1
+        """, (old, *row))
 
     def _row_to_event(self, row: tuple) -> MemoryEvent:
         (
@@ -755,13 +785,15 @@ class ImmutableColdLedger:
     def list_events(
         self, include_shredded: bool = False, *,
         session_prefix: str = "", event_ids: Optional[Sequence[str]] = None,
-        current_only: bool = False,
+        current_only: bool = False, now_ms=None,
     ) -> List[MemoryEvent]:
         """Read only matching events and their keys from one SQLite snapshot."""
         filters = []
         params = []
         if current_only:
-            filters.append("e.status='confirmed' AND e.event_id NOT IN (SELECT event_id FROM inactive_versions)")
+            filters.append("e.status='confirmed' AND e.event_id NOT IN "
+                           "(SELECT event_id FROM inactive_versions WHERE until_ms=0 OR until_ms>?)")
+            params.append(int(time.time()*1000) if now_ms is None else now_ms)
         if not include_shredded:
             filters.append("e.shredded = 0")
         if session_prefix:

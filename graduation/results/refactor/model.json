@@ -1,0 +1,52 @@
+{
+  "model_sha256": "626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d",
+  "prompt_sha256": "621f1bee8165fb023e368b5ccf9cd860369efba47e810d47adcd9a7a0e358341",
+  "seed": 811,
+  "methods": {
+    "zero_shot": {
+      "n": 135,
+      "correct": 33,
+      "macro_f1": 0.146111,
+      "p50_ms": 438.194,
+      "p95_ms": 670.8599,
+      "model_calls": 135,
+      "s4_missed": 3
+    },
+    "cascade": {
+      "n": 135,
+      "correct": 71,
+      "macro_f1": 0.498954,
+      "p50_ms": 368.284,
+      "p95_ms": 605.3776,
+      "model_calls": 74,
+      "s4_missed": 0
+    },
+    "no_l0": {
+      "n": 135,
+      "correct": 37,
+      "macro_f1": 0.170597,
+      "p50_ms": 401.698,
+      "p95_ms": 616.3063,
+      "model_calls": 108,
+      "s4_missed": 0
+    },
+    "last_turn": {
+      "n": 135,
+      "correct": 62,
+      "macro_f1": 0.399442,
+      "p50_ms": 0.115,
+      "p95_ms": 643.5782,
+      "model_calls": 49,
+      "s4_missed": 9
+    },
+    "rules": {
+      "n": 135,
+      "correct": 99,
+      "macro_f1": 0.74468,
+      "p50_ms": 0.209,
+      "p95_ms": 0.4893,
+      "model_calls": 0,
+      "s4_missed": 3
+    }
+  }
+}
