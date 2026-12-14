@@ -16,10 +16,9 @@ keywords = [
     "llm",
     "memory",
     "ai-agents",
-    "virtual-memory",
-    "kv-cache",
-    "cognitive-architecture",
-    "unlearning",
+    "sqlite",
+    "local-first",
+    "consent",
     "privacy",
 ]
 classifiers = [
@@ -38,6 +37,9 @@ classifiers = [
 [project.optional-dependencies]
 dev = ["pytest>=8.0", "numpy", "opencv-python-headless", "Pillow", "imageio-ffmpeg"]
 
+[project.scripts]
+cognivm-desk = "cognivm.cli:main"
+
 [project.urls]
 Homepage = "https://maile456.github.io/cognivm/"
 Repository = "https://github.com/maile456/cognivm"
@@ -45,6 +47,9 @@ Issues = "https://github.com/maile456/cognivm/issues"
 
 [tool.setuptools.packages.find]
 include = ["cognivm*"]
+
+[tool.setuptools.package-data]
+cognivm = ["desk.html"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

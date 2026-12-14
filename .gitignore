@@ -17,6 +17,11 @@ Thumbs.db
 *.sqlite3-shm
 *.db-wal
 *.db-shm
+*.db-journal
+*.sqlite
+*.sqlite-*
+*.sqlite3-journal
+.ruff_cache/
 *.gguf
 ~$*.docx
 ~$*.pptx

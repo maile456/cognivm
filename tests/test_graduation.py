@@ -231,6 +231,10 @@ def test_http_origin_nonce_and_same_host_required(desk):
                 return status, json.loads(data)
 
             assert post()[1]["cards"] == []
+            assert post(op="consent", expected_context=PRIVATE, draft="仅供测试",
+                        draft_domain="food", id="", nonce="expired") == (
+                400, {"error": "确认已失效，请重新检测"}
+            )
             assert post(op="state", expected_context=PRIVATE)[1]["cards"][0]["id"] == card["id"]
             for op in ("state", "query", "clear", "delete"):
                 code, body = post(op=op, expected_context=PUBLIC, id=card["id"], text="饮料")

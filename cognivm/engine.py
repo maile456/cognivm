@@ -57,7 +57,6 @@ class CogniVM:
         confirmation_threshold: int = 2,
         impact_analyzer: Optional[ImpactAnalyzer] = None,
     ) -> None:
-        self.ledger = ImmutableColdLedger(db_path=db_path)
         self.detector = OnDevicePrivacyDetector()
         self.symbolic = ExactSymbolicStore()
         self.scratchpad = WorkspaceScratchpad()
@@ -72,6 +71,14 @@ class CogniVM:
         # Explicit ingestion keeps structured preferences separate from chat logs.
         self.preferences = PreferenceMemory()
         self.corrections = CorrectionRegister(support_threshold=2)
+        self.ledger = ImmutableColdLedger(db_path=db_path)
+        try:
+            self._restore()
+        except BaseException:
+            self.ledger.close()
+            raise
+
+    def _restore(self) -> None:
         self.unlearner = ZeroRippleUnlearner(
             ledger=self.ledger,
             symbolic=self.symbolic,

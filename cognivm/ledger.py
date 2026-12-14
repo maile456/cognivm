@@ -102,6 +102,13 @@ class ImmutableColdLedger:
         self._db_path = db_path
         self._lock = threading.RLock()
         self._conn = sqlite3.connect(db_path, check_same_thread=False)
+        try:
+            self._configure(db_path)
+        except BaseException:
+            self._conn.close()
+            raise
+
+    def _configure(self, db_path: str) -> None:
         if db_path != ":memory:":
             # The ledger and procedural register share this connection. WAL
             # keeps readers available during a writer transaction, while the
@@ -214,6 +221,33 @@ class ImmutableColdLedger:
             return [r[0] for r in self._conn.execute(
                 "SELECT parent_id FROM event_lineage WHERE child_id=? ORDER BY parent_id", (event_id,)
             )]
+
+    def children(self, event_id: str) -> List[str]:
+        """Direct dependencies only; never promote a transitive edge to a grant."""
+        with self._lock:
+            return [r[0] for r in self._conn.execute(
+                "SELECT child_id FROM event_lineage WHERE parent_id=? ORDER BY child_id", (event_id,)
+            )]
+
+    def pending_replacements(self, *, session_prefix: str, marker: str) -> List[str]:
+        """Live predecessors referenced by committed edits, including expired edits.
+
+        Both ends must be in the same namespace. Read only control metadata:
+        recovery must not decrypt every record in the owner's other sessions.
+        """
+        with self._lock:
+            rows = self._conn.execute("""
+                SELECT DISTINCT prior.event_id
+                FROM events AS edit, json_each(edit.impact_tags) AS tag
+                JOIN events AS prior ON prior.event_id = substr(tag.value, 10)
+                WHERE substr(tag.value, 1, 9) = 'replaces:'
+                  AND prior.shredded = 0
+                  AND substr(edit.session_id, 1, length(?1)) = ?1
+                  AND substr(prior.session_id, 1, length(?1)) = ?1
+                  AND EXISTS (SELECT 1 FROM json_each(edit.impact_tags) WHERE value = ?2)
+                ORDER BY prior.event_id
+            """, (session_prefix, marker))
+            return [row[0] for row in rows]
 
     def parents_by_child(self, event_ids: Sequence[str]) -> Dict[str, List[str]]:
         """Direct parents only, grouped for a batch of view authorizations."""

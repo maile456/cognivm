@@ -1,8 +1,10 @@
 """Closed-vocabulary, consent-bound views. Never copy source text into a public hint."""
 
 from __future__ import annotations
+
 import re
 from dataclasses import dataclass
+
 from .privacy import ExposureContext
 
 
@@ -36,11 +38,44 @@ HINTS = (
 )
 
 
-def suggest(text, domain):
-    """A proposal needs an explicit user preview and grant before use."""
-    return next(
-        (h for h in HINTS if h.domain == domain and re.search(h.match, text)), None
-    )
+# A view represents *one* instruction. Don't let the order of the vocabulary
+# decide between two different proposals, or silently invert a correction.
+_BEFORE = re.compile(
+    r"(?:不再|不要|不想|不必|不需要|不用|无需|没有|不是|并非|别|取消|撤销|以前|曾经|是否|没对|不打算)"
+    r"[^，。！？；,;!?\n]{0,12}$|(?:不|没|非|不对|不吃|拒绝|不喜欢)$"
+)
+_AFTER = re.compile(
+    r"^(?:已经|已|就|也|又|的要求|的安排|[，,]){0,3}"
+    r"(?:取消|撤销|作废|过期|结束|不算|不必|不用|不要|不需要|改成|改为|吗|[？?])"
+)
+_CONTRADICTION = {
+    "less_sugar": re.compile(r"全糖|多加糖|正常糖"),
+    "less_salt": re.compile(r"重盐|多放盐|多加盐"),
+    "busy": re.compile(r"取消|改期|撤销|作废|没约上"),
+}
+
+
+def suggest(text: str, domain: str) -> Hint | None:
+    """Propose a single unambiguous code. Never reinterpret a stored grant."""
+    candidate = None
+    for hint in HINTS:
+        if hint.domain != domain:
+            continue
+        for match in re.finditer(hint.match, text):
+            if candidate is not None and candidate != hint:
+                return None
+            # Check outside the matched span: 不加糖 and 不爬楼 are positive
+            # matches in their own right. Keep the original text untouched.
+            before = text[max(0, match.start() - 20) : match.start()].rstrip()
+            after = text[match.end() :].lstrip()
+            if _BEFORE.search(before) or _AFTER.search(after):
+                return None
+            candidate = hint
+    if candidate:
+        conflict = _CONTRADICTION.get(candidate.code)
+        if conflict and conflict.search(text):
+            return None
+    return candidate
 
 
 def disclose(code, context, domain, approved):

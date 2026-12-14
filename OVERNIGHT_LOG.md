@@ -493,3 +493,9 @@ The managed reproduction ran on verified Qwen2.5-3B-Instruct Q4_K_M and llama.cp
 - 复现：SDK 正反馈只更新内存；下次启动没有恢复确认过的条目。改为先在写事务核对所有来源、状态与期限，再更新确认投影；失败不会提前增加票数。保留待确认与负反馈的会话范围。多来源条目不降格为单来源精确事实重建。
 - 同样的字面内容在不同实体、任务域、现实或虚构语境下不合并、不互相替换。延迟确认按投影写入顺序重放。
 - tests/test_feedback_replay.py 新增 10 个回归检查；与 SDK、工作台、程序记忆、MCP 等八个文件合计 92 passed（build/polish/feedback-test.log）。
+
+## 2026-12-14 · 工程复核 4：装得上，也能安全切换新旧库
+
+- 修复源码可用、安装后没有工作台的问题。拆出 cognivm.cli / desk / server，随 wheel 分发 desk.html；保留 graduation.desk 的旧库语义。临时演示不读个人库，新入口遇到旧库要求明确选择。损坏库、重放失败、端口冲突和中断均有资源回收回归。
+- “我不要少糖，要全糖”、取消预约、同域多条不同候选不再按词表顺序给出新授权。保留“不加糖”等正向要求。只做有限措辞判断。单次撤销覆盖同来源同域的重复直接授权，编辑中断恢复只查控制元数据；本机模型返回空白时展示真实筛选结果。
+- python -B -m pytest -W error 运行工作台、建议、规模、CLI、反馈五组测试 87 passed。Windows Python 3.10.19、3.13.12 的空虚拟环境分别安装同一个非 editable wheel，python -I scripts/smoke_wheel.py 实启 HTTP、校验内置页面并重开带授权的临时 SQLite，均通过；console --help 均为 0。日志：build/polish/install-20261214173356/smoke.log 和 build/polish/desk-regression.log。

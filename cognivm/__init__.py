@@ -1,4 +1,4 @@
-"""CogniVM — Cognitive Virtual Memory OS for LLMs."""
+"""CogniVM: local, user-controlled memory for personal assistants."""
 
 from .action_index import DefaultImpactAnalyzer, ImpactAnalyzer
 from .engine import CogniVM
