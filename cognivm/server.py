@@ -10,8 +10,10 @@ from importlib.resources import files
 from .desk import DeskInputError
 
 
-def make_server(desk, port=8766):
-    html = files("cognivm").joinpath("desk.html").read_text(encoding="utf8")
+def make_server(desk, port=8766, *, html=None):
+    """Serve a fixed local page. Only the embedding application chooses it."""
+    if html is None:
+        html = files("cognivm").joinpath("desk.html").read_text(encoding="utf8")
     token = secrets.token_urlsafe(32)
 
     class Handler(BaseHTTPRequestHandler):

@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>八日记忆提示体验 · CogniVM</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#14372f;background:#f0f2eb;font:16px/1.65 system-ui,"Microsoft YaHei",sans-serif}
+main{width:min(100%,760px);margin:auto;padding:40px 24px 64px;overflow-wrap:anywhere}
+header,.line{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+header{font-weight:650;color:#42645c} h1{font-size:clamp(28px,5vw,40px);line-height:1.25;margin:32px 0 16px;letter-spacing:-.03em}
+h2{font-size:20px;margin:0 0 12px} p{margin:12px 0 20px;color:#38574e}
+section,details{background:white;border:1px solid #cedcd1;border-radius:16px;padding:24px;margin:18px 0}
+summary,button,select,input{cursor:pointer}summary{font-weight:650}
+button,select,textarea{font:inherit;border-radius:8px;padding:10px 14px;min-height:44px;border:1px solid #a1b7ad;color:#174a3b;background:white}
+button.primary{background:#0b5a44;color:white;border-color:#0b5a44}
+button:disabled{cursor:default;opacity:.5}button.danger{color:#973c28}
+button:hover:enabled{box-shadow:0 0 0 2px #73ad9c}
+textarea,select{display:block;margin:6px 0 18px;width:100%}textarea{resize:vertical}
+label,legend{font-weight:600}
+fieldset{border:0;padding:0;margin:12px 0 20px;min-width:0}
+fieldset label{display:inline-block;margin-right:16px;padding-top:8px;font-weight:400}
+input{width:18px;height:18px;accent-color:#155948;vertical-align:-3px}
+hr{border:none;border-top:1px solid #d1dbd3;margin:24px 0}
+#message{background:#ffebd9;color:#773306;padding:12px;border-radius:8px;position:sticky;top:12px;z-index:1}
+#message:empty{display:none}
+#outcome:not(:empty),#preview:not(:empty){background:#e4f3ea;padding:14px;margin:12px 0;border-radius:8px;white-space:pre-line}
+#cards>div{border-top:1px solid #d1dbd3;padding:14px 0;display:grid;grid-template-columns:1fr auto;gap:8px}
+footer,small{font-size:14px;color:#496259}
+@media(max-width:500px){main{padding:24px 16px 40px}section,details{padding:16px}}
+</style>
+</head>
+<body>
+<main>
+<header><span>CogniVM　／　八日体验</span><span id="progress">仅在本机运行</span></header>
+<h1 id="title">记忆提示能帮你省事吗？</h1>
+<div id="message" role="alert"></div>
+<section id="invite" hidden>
+<h2>每天一件真实小事</h2>
+<p>连续 8 个自然日，每天用一项自己的任务，先判断需不需要个性化，再完成任务、记录感受。程序随机安排有提示和无提示的日期，各 4 天。这里只显示可能相关的记忆，不生成答案。</p>
+<p>可自愿填写普通偏好。问题不写入试用记录，偏好仅存本机专用目录。不要输入敏感信息或他人资料。请独享此设备并避免录屏或云同步。</p>
+<p>手动导出仅包含随机编号、相对日序、是否需要或显示记忆、任务反馈和校验信息，不含原文和日期。研究仅分析这些记录。可跳过某天或随时退出，无须说明理由。已交回的记录需要另发撤回回执。</p>
+<p><label><input type="checkbox" id="agree"> 我已向组织者了解用途、保存期限和撤回方式，自愿参加。</label></p>
+<button id="join" disabled class="primary">参加并开始第 1 天</button>
+</section>
+
+<div id="active" hidden>
+<details id="preferences">
+<summary>我的本机偏好 · 可选</summary>
+<p>如有习惯希望系统记住，可先保存。只写普通偏好，如“我一般喜欢靠窗坐”。不必为试用改变日常安排。请勿填写敏感信息。</p>
+<div id="editor">
+<label>适用任务<select id="scope"></select></label>
+<label>一句偏好<textarea id="draft" rows="2" maxlength="1024" autocomplete="off"></textarea></label>
+<div id="preview" role="status"></div>
+<div class="line"><button id="prepare">检查这条偏好</button><button id="confirm" class="primary" hidden>只保存在本机试用库</button></div>
+</div>
+<div id="cards"></div>
+</details>
+<section id="ready" hidden>
+<h2>今天想完成什么？</h2>
+<p>选择实际任务，不必特意提及偏好。提交后本日不能重试；没有合适任务可以今天不填。</p>
+<label>任务类别<select id="domain"></select></label>
+<label>今天的问题<textarea id="question" rows="2" maxlength="1024" placeholder="只写任务，不要粘贴聊天记录" autocomplete="off"></textarea></label>
+<fieldset><legend>在看到提示之前，你觉得这件事需要参考个人偏好吗？</legend>
+<label><input type="radio" name="need" value="yes">需要</label>
+<label><input type="radio" name="need" value="no">不需要</label></fieldset>
+<button id="ask" class="primary">查看今天的提示</button>
+</section>
+
+<section id="pending" hidden>
+<h2>完成实际任务后再填写</h2>
+<div id="outcome" role="status"></div>
+<p>按照平日的方式自行完成任务。不必为得到提示而重复操作。若未完成也请如实记录。</p>
+<fieldset><legend>任务完成了吗？</legend>
+<label><input type="radio" name="completed" value="yes">完成</label>
+<label><input type="radio" name="completed" value="no">未完成</label></fieldset>
+<fieldset><legend>过程中需要重复交代或纠正偏好吗？</legend>
+<label><input type="radio" name="repeat" value="yes">需要</label>
+<label><input type="radio" name="repeat" value="no">不需要</label></fieldset>
+<fieldset id="relevance"><legend>显示的记忆中有无关内容吗？</legend>
+<label><input type="radio" name="irrelevant" value="yes">有</label>
+<label><input type="radio" name="irrelevant" value="no">没有</label></fieldset>
+<fieldset><legend>完成或尝试这件事有多费力？</legend><small>1 很轻松　·　5 很费力</small><br>
+<label><input type="radio" name="friction" value="1">1</label>
+<label><input type="radio" name="friction" value="2">2</label>
+<label><input type="radio" name="friction" value="3">3</label>
+<label><input type="radio" name="friction" value="4">4</label>
+<label><input type="radio" name="friction" value="5">5</label></fieldset>
+<button id="rate" class="primary">提交今日反馈</button>
+</section>
+<p id="thanks" role="status"></p>
+</div>
+
+<section id="manage" hidden>
+<h2 id="returnTitle">交回答卷与退出</h2>
+<p id="notice">仅把最终下载的 JSON 文件交给组织者。请勿发送数据库或试用目录。退出会清除本机试用库中的活动记忆和反馈，并生成撤回回执。关掉程序后可自行移除整个目录及下载记录。</p>
+<div class="line"><button id="export">下载去标识答卷</button><button class="danger" id="withdraw">退出并清除本机记录</button></div>
+<p id="saved" role="status"></p>
+</section>
+<footer>本机独立试用 · 只开一个窗口 · 停止服务请在终端按 Ctrl+C</footer>
+</main>
+<script nonce="__NONCE__">
+'use strict';
+const $=id=>document.getElementById(id);
+const names={food:"饮食",travel:"出行",schedule:"日程",general:"其他"};
+for(const select of [$("domain"),$("scope")])for(const [v,label] of Object.entries(names))select.add(new Option(label,v));
+let busy=false, day, preview=null;
+function resetPreview() {preview=null;$("preview").textContent="";$("confirm").hidden=true}
+function bool(name){const v=document.querySelector('input[name="'+name+'"]:checked');return v?v.value==="yes":null}
+function download(data) {
+ const a=document.createElement("a");
+ const url=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:"application/json"}));
+ a.href=url;a.download="field-"+(data.withdrawn?"withdrawn-":"return-")+data.participant.slice(0,10)+".json";
+ a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+ $("saved").textContent="已请求下载，请检查浏览器下载目录。";
+}
+function paint(s){
+ day=s.day;
+ $("invite").hidden=s.status!=="invited";$("active").hidden=s.status!=="active";$("manage").hidden=s.status==="invited";
+ if(s.status==="withdrawn"){
+  $("active").replaceChildren();
+  $("title").textContent="已退出体验";$("progress").textContent="已停止记录";
+  $("returnTitle").textContent="撤回回执";
+  $("notice").textContent="若已提交过记录，请将撤回回执交给组织者并要求确认。可关闭程序，移除试用目录和下载文件。设备备份可能仍有副本。";
+  $("withdraw").hidden=true;$("export").textContent="重新下载撤回回执";return
+ }
+ if(s.status!=="active")return;
+ const end=s.phase==="closed"||(day===8&&s.phase==="rated");
+ $("progress").textContent="已反馈 "+s.done+" / 8 天";
+ $("title").textContent=end?"请导出最终答卷":"第 "+day+" 天";
+ $("ready").hidden=$("editor").hidden=s.phase!=="ready";
+ $("pending").hidden=s.phase!=="pending";
+ $("preferences").hidden=s.phase==="pending";
+ $("thanks").textContent=end?"请核对设备日期。若已结束，感谢参与！下载答卷并交回后请保留撤回渠道。":s.phase==="rated"?"今天已完成。明天请在同一文件夹再次运行。":"";
+ $("cards").replaceChildren();
+ for(const c of s.cards){
+  const line=document.createElement("div"),txt=document.createElement("span"),b=document.createElement("button");
+  txt.textContent=names[c.domain]+(c.inactive?" · 已停用":"")+"｜"+c.text;b.textContent="删除";
+  b.onclick=()=>{if(confirm("从本机试用库删除这条记忆？"))request("remove",{id:c.id})};
+  line.append(txt,b);$("cards").append(line)
+ }
+ if(s.phase==="pending"){
+  $("relevance").hidden=!s.shown;
+  $("outcome").textContent=!s.shown?"今天没有显示记忆提示。":s.visible?s.visible.join("\n"):"此前已显示提示，页面重载后不再展示。请依据实际体验评价，无法回忆可跳过。";
+ }
+}
+async function request(op,fields={}) {
+ if(busy)return;
+ busy=true;$("message").textContent="";$("saved").textContent="";
+ try{
+  const r=await fetch("/api",{method:"POST",headers:{"Content-Type":"application/json","X-Desk":"__NONCE__"},body:JSON.stringify({op,expected_context:"__INITIAL_CONTEXT__",...fields})});
+  const s=await r.json();if(!r.ok)throw Error(s.error||"请刷新页面后再试。");
+  if(op==="export"||op==="withdraw"){if(s.withdrawn)paint({status:"withdrawn"});download(s);return}
+  if(op==="prepare"){
+   resetPreview();
+   if(fields.text!==$("draft").value||fields.domain!==$("scope").value)throw Error("内容已变，请重新检查。");
+   preview=s.nonce;$("confirm").hidden=!preview;
+   $("preview").textContent=s.level+(preview?" · 请核对原文。确认后只存至私密试用库。":" · 该内容不适合保存，请使用普通偏好。");return
+  }
+  if(op==="confirm"||op==="ask"){$("draft").value="";resetPreview()}
+  if(op==="confirm")$("preview").textContent="已保存到本机，可在下方随时删除。";
+  if(op==="ask"){$("question").value="";$("preferences").open=false}
+  paint(s)
+ }catch(err){$("message").textContent=err.message;$("message").scrollIntoView({block:"nearest"})}
+ finally{busy=false}
+}
+$("agree").onchange=e=>$("join").disabled=!e.target.checked;
+$("join").onclick=()=>request("join",{agree:$("agree").checked});
+$("draft").oninput=$("scope").onchange=resetPreview;
+for(const op of ["prepare","confirm"])$(op).onclick=()=>request(op,{text:$("draft").value,domain:$("scope").value,nonce:preview});
+$("ask").onclick=()=>request("ask",{text:$("question").value,domain:$("domain").value,need:bool("need"),day});
+$("rate").onclick=()=>request("rate",{completed:bool("completed"),repeat:bool("repeat"),irrelevant:$("relevance").hidden?false:bool("irrelevant"),friction:Number(document.querySelector('input[name="friction"]:checked')?.value),day});
+$("export").onclick=()=>request("export");
+$("withdraw").onclick=()=>{if(confirm("确认永久退出、清除本机试用记录并下载撤回回执？已经交回的数据仍需联系组织者撤回。"))request("withdraw",{confirm:true})};
+request("state");
+</script>
+</body>
+</html>

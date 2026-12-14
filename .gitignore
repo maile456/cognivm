@@ -31,3 +31,10 @@ Thumbs.db
 /adjudication*.csv
 /judge*.csv
 /consensus.jsonl
+field-*.json
+field-*.csv
+consensus.jsonl
+consensus.agreement.json
+review-*.zip
+participants.zip
+fieldwork.lock
