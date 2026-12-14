@@ -1,0 +1,10 @@
+{
+  "sessions": 3,
+  "calls": 16,
+  "passed": 16,
+  "hints": 5,
+  "silent": 11,
+  "raw_markers": 0,
+  "answerer": "fixed rule, no LLM",
+  "trace_sha256": "1b9a9f06b44f39ba28b7d28eea9a7c1ab252281c3920d62b4fe5649c380a6c02"
+}

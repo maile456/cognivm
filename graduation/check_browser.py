@@ -7,6 +7,39 @@ from playwright.sync_api import sync_playwright
 from .desk import Desk, make_server
 
 
+def check_decisions(page, click):
+    """Use visible controls, not direct dispatch, for new consent paths."""
+    page.fill("#text", "饮料甜度我选少")
+    click("#observe")
+    page.fill("#text", "糖。")
+    click("#inspect")
+    assert not click("#combine")["cards"]
+    assert page.input_value("#text") == "饮料甜度我选少糖。"
+    card = click("#consent")["cards"][0]
+    assert card["hint"]
+    click('button:has-text("授权公屏摘要")')
+    assert click("#browse")["suggestions"] == [card["hint"]]
+    assert click('button:has-text("授权只读 Agent")')["cards"][0]["agent_granted"]
+    click('button:has-text("撤销 Agent")')
+    page.fill("#text", "这次饮料全糖")
+    click("#inspect")
+    page.check("#temporary")
+    temp, base = click("#consent")["cards"]
+    assert temp["temporary"] and base["inactive"]
+    click('#cards article:first-child button:has-text("级联删除")')
+    assert click("#browse")["suggestions"] == [card["hint"]]
+    click('button:has-text("级联删除")')
+    page.fill("#text", "我周末去上的陶艺课")
+    click("#inspect")
+    page.check("#remember")
+    [rule] = click("#correct")["boundaries"]
+    assert rule["id"][:8] in page.inner_text("#boundaries")
+    click("[data-mode=public_screen]")
+    assert not page.text_content("#boundaries")
+    click("[data-mode=private_solo]")
+    assert not click('button:has-text("撤销纠偏")')["boundaries"]
+
+
 def check_library(page, desk, click):
     """Filter a mixed library on-device without triggering a recall or a write."""
     page.click("#query")
@@ -196,6 +229,7 @@ def run(out):
                 assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
                 return response.value.json()
 
+            check_decisions(page, click)
             check_library(page, d, click)
             page.click("#example")
             assert click("#inspect")["decision"]["level"] == "S3"
@@ -235,6 +269,7 @@ def run(out):
                     local_filters=True,
                     private_search_cleared=True,
                     keyboard_preview=True,
+                    decisions=True,
                 )
             )
             server.shutdown()

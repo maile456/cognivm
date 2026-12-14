@@ -14,6 +14,7 @@ import secrets
 import sqlite3
 import threading
 import time
+from pathlib import Path
 from dataclasses import asdict, dataclass
 from typing import Dict, List, Mapping, Optional, Sequence
 
@@ -108,6 +109,22 @@ class ImmutableColdLedger:
         except BaseException:
             self._conn.close()
             raise
+
+    @classmethod
+    def open_reader(cls, db_path):
+        """Open an existing upgraded file without schema changes or write services."""
+        reader = cls.__new__(cls)
+        reader._db_path = str(db_path)
+        reader._lock = threading.RLock()
+        uri = Path(db_path).expanduser().resolve(strict=True).as_uri() + "?mode=ro"
+        reader._conn = sqlite3.connect(uri, uri=True, check_same_thread=False)
+        try:
+            reader._conn.execute("PRAGMA query_only=ON")
+            reader._conn.execute("SELECT event_id FROM inactive_versions LIMIT 0")
+        except BaseException:
+            reader.close()
+            raise
+        return reader
 
     def _configure(self, db_path: str) -> None:
         if db_path != ":memory:":

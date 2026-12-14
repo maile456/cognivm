@@ -93,7 +93,8 @@ class Desk:
         cards = []
         for key in reversed(sources):
             e = events[key]
-            grant = grants.get((key, e.scope.domain))
+            grant = grants.get((key, e.scope.domain, False))
+            agent_grant = grants.get((key, e.scope.domain, True))
             if grant:
                 # A rule change must not silently change what the owner approved.
                 hint = disclose(grant.content, PUBLIC, e.scope.domain, True)
@@ -112,22 +113,42 @@ class Desk:
                     "created": e.created_at_ms,
                     "hint": hint or "",
                     "granted": grant is not None,
+                    **({"agent_granted": True} if agent_grant else {}),
+                    **(
+                        {"prefer_view": True}
+                        if grant and "prefer_view" in grant.impact_tags
+                        else {}
+                    ),
                     "children": [x for x in children.get(key, ()) if x in events],
                     "source": e.session_id[-8:],
                     **({"inactive": True} if key in inactive else {}),
                     **({"temporary": True} if "temporary" in e.impact_tags else {}),
-                    **({"subject": "other"} if e.scope.entity_id != "user:self" else {}),
+                    **(
+                        {"subject": "other"} if e.scope.entity_id != "user:self" else {}
+                    ),
                 }
             )
         return cards
 
     def recall(self, query, domain, *, abstract=True, clock=None):
         self.vm.purge_expired()
-        return select_memories(self.vm.ledger, query, domain, self.context,
-                               abstract=abstract, clock=clock)
+        return select_memories(
+            self.vm.ledger, query, domain, self.context, abstract=abstract, clock=clock
+        )
 
-    def _save(self, text, domain, decision, *, old="", public=False, proactive=False,
-              temporary=False, subject="self", restore=False):
+    def _save(
+        self,
+        text,
+        domain,
+        decision,
+        *,
+        old="",
+        public=False,
+        proactive=False,
+        temporary=False,
+        subject="self",
+        restore=False,
+    ):
         if subject not in ("self", "other"):
             raise DeskInputError("请选择本人或他人")
         if subject == "other":
@@ -150,7 +171,7 @@ class Desk:
             allow_contexts=[PRIVATE, PUBLIC] if public else [PRIVATE],
             allow_proactive=proactive,
             allowed_domains=[domain],
-            expires_at_ms=int(time.time()*1000)+86400000 if temporary else 0,
+            expires_at_ms=int(time.time() * 1000) + 86400000 if temporary else 0,
         )
         result = self.vm.ingest(
             text,
@@ -294,11 +315,17 @@ class Desk:
                     p["text"], body.get("level"), domain=p["domain"], remember=remember
                 )
             except ValueError as exc:
-                raise DeskInputError("长期纠偏仅支持 S3；请检查等级或清理已满的规则。") from exc
+                raise DeskInputError(
+                    "长期纠偏仅支持 S3；请检查等级或清理已满的规则。"
+                ) from exc
             if not accepted:
                 self._clear_session()
             result["notice"] = (
-                ("已保存本机同域 S3 纠偏，可在私密模式撤销。" if remember else "本次会话已学习你的边界，请再次检测。")
+                (
+                    "已保存本机同域 S3 纠偏，可在私密模式撤销。"
+                    if remember
+                    else "本次会话已学习你的边界，请再次检测。"
+                )
                 if accepted
                 else "已清除纠偏记录，本轮未保存。"
             )
@@ -311,8 +338,8 @@ class Desk:
                 public=body.get("public") is True,
                 proactive=body.get("proactive") is True,
                 temporary=body.get("temporary") is True,
-                subject=p.get("subject", body.get("subject","self")),
-                restore=p.get("restore",False),
+                subject=p.get("subject", body.get("subject", "self")),
+                restore=p.get("restore", False),
             )
             result["notice"] = "已保存，按隐私等级与所选范围中较严格的一项执行。"
         else:
@@ -331,7 +358,9 @@ class Desk:
             result = self._inspect("inspect", {}, event.content, self.domain)
             if self.pending:
                 self.pending["restore"] = True
-                self.pending["subject"] = "self" if event.scope.entity_id == "user:self" else "other"
+                self.pending["subject"] = (
+                    "self" if event.scope.entity_id == "user:self" else "other"
+                )
             return result
         if op == "delete":
             return self._forget([key])
@@ -342,17 +371,22 @@ class Desk:
         children = ledger.list_events(
             session_prefix="desk-", event_ids=ledger.children(key)
         )
+        agent = op in ("grant_agent", "revoke_agent")
         grants = [
             child.event_id
             for child in children
-            if "view" in child.impact_tags and child.scope.domain == event.scope.domain
+            if "view" in child.impact_tags
+            and child.scope.domain == event.scope.domain
+            and ("agent" in child.impact_tags) == agent
         ]
-        if op == "revoke":
+        if op in ("revoke", "revoke_agent"):
             return self._forget(grants) if grants else {"notice": "该摘要已撤销。"}
-        if event.scope.entity_id != "user:self" or key not in ledger.policies([key], current_only=True):
+        if event.scope.entity_id != "user:self" or key not in ledger.policies(
+            [key], current_only=True
+        ):
             raise DeskInputError("仅可授权本人当前有效的记录")
         if grants:
-            return {"notice": "该记忆已有公屏摘要。如需更改，请先撤销。"}
+            return {"notice": "该接收方已有摘要。如需更改，请先撤销。"}
         hint = suggest(event.content, event.scope.domain)
         if not hint or body.get("preview") != hint.text:
             raise DeskInputError("请先核对公开摘要")
@@ -361,13 +395,14 @@ class Desk:
             session_id="desk-" + self.session,
             domain=event.scope.domain,
             parent_event_ids=[key],
-            impact_tags=["view"],
+            impact_tags=["view", "agent"] if agent else ["view", "prefer_view"],
             immediate_confirm=True,
             explicit_opt_in=True,
         )
         if not saved.get("stored"):
             raise DeskInputError("摘要未保存，请刷新后检查原记录")
-        return {"notice": "仅允许在该任务的公屏查询中使用已确认的摘要。"}
+        audience = "只读 Agent" if agent else "公屏"
+        return {"notice": f"仅允许在该任务的{audience}查询中使用已确认的摘要。"}
 
     def dispatch(self, body):
         if not isinstance(body, dict):
@@ -408,13 +443,35 @@ class Desk:
                 raise DeskInputError("规则不存在或已撤销")
             self._clear_session()
             result["notice"] = "已撤销纠偏并清空本次会话。"
-        elif op in ("grant", "revoke", "delete", "restore"):
+        elif op == "browse":
+            pass  # Render from the same private snapshot as management cards.
+        elif op in (
+            "grant",
+            "revoke",
+            "grant_agent",
+            "revoke_agent",
+            "delete",
+            "restore",
+        ):
             result = self._manage(op, body)
         else:
             raise DeskInputError("未知操作")
+        cards = self.cards()
+        if op == "browse":
+            result["suggestions"] = list(
+                dict.fromkeys(
+                    c["hint"]
+                    for c in cards
+                    if c["domain"] == domain
+                    and c["granted"]
+                    and c["hint"]
+                    and not c.get("inactive")
+                    and not c.get("subject")
+                )
+            )
         return dict(
             result,
-            cards=self.cards(),
+            cards=cards,
             boundaries=self.boundaries.list() if self.context == PRIVATE else [],
             context=self.context,
             model=bool(self.model),

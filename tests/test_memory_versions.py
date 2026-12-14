@@ -55,7 +55,9 @@ def test_change_must_hide_previous_public_hint_without_inheriting_it(tmp_path):
         save(d, "以后饮料改成全糖")
         d.dispatch({"op": "switch", "context": PUBLIC})
         assert d.recall("饮料怎么选", "food") == []
-        assert not d.vm.recall("饮料怎么选", domain_override="food", exposure_context=PUBLIC).render_system_prefix()
+        assert not d.vm.recall(
+            "饮料怎么选", domain_override="food", exposure_context=PUBLIC
+        ).render_system_prefix()
     with closing(Desk(db)) as d:
         assert d.recall("饮料怎么选", "food") == ["以后饮料改成全糖"]
 
@@ -65,8 +67,12 @@ def test_public_authorized_hint_is_the_same_in_sdk_and_desk():
         card = save(d, "请保密，我需要少糖")
         d.dispatch({"op": "grant", "id": card["id"], "preview": card["hint"]})
         d.dispatch({"op": "switch", "context": PUBLIC})
+
         def prefix():
-            return d.vm.recall("饮料", domain_override="food", exposure_context=PUBLIC).render_system_prefix()
+            return d.vm.recall(
+                "饮料", domain_override="food", exposure_context=PUBLIC
+            ).render_system_prefix()
+
         assert d.recall("饮料", "food") == [card["hint"]]
         assert card["hint"] in prefix() and card["text"] not in prefix()
         assert "less_sugar" not in prefix()
@@ -106,38 +112,42 @@ def test_temporary_choice_never_leaks_to_someone_else():
 def test_combined_draft_requires_explicit_preview_and_confirmation():
     with closing(Desk()) as d:
         d.dispatch({"op": "observe", "text": "饮料甜度我选少"})
-        draft = d.dispatch({"op":"inspect", "text":"糖。"})
+        draft = d.dispatch({"op": "inspect", "text": "糖。"})
         assert draft["combined"] == "饮料甜度我选少糖。"
         assert not d.cards()
         with pytest.raises(ValueError):
-            d.dispatch({"op":"consent", "nonce":draft["nonce"], "draft":draft["combined"]})
+            d.dispatch(
+                {"op": "consent", "nonce": draft["nonce"], "draft": draft["combined"]}
+            )
         assert not d.cards()
-        checked = d.dispatch({"op":"inspect", "text":draft["combined"], "fresh_input":True})
-        card = d.dispatch({"op":"consent","nonce":checked["nonce"]})["cards"][0]
+        checked = d.dispatch(
+            {"op": "inspect", "text": draft["combined"], "fresh_input": True}
+        )
+        card = d.dispatch({"op": "consent", "nonce": checked["nonce"]})["cards"][0]
         assert card["hint"] and card["text"] == draft["combined"]
 
 
 def test_manual_reconfirmation_is_a_new_version_without_old_grants(tmp_path):
     with closing(Desk(tmp_path / "restore.db")) as d:
         old = save(d, "饮料少糖")
-        d.dispatch({"op":"grant", "id":old["id"], "preview":old["hint"]})
+        d.dispatch({"op": "grant", "id": old["id"], "preview": old["hint"]})
         save(d, "以后饮料改成全糖")
         assert d.cards()[-1]["inactive"]
-        preview = d.dispatch({"op":"restore", "id":old["id"]})
+        preview = d.dispatch({"op": "restore", "id": old["id"]})
         assert d.recall("饮料", "food") == ["以后饮料改成全糖"]
-        new = d.dispatch({"op":"consent","nonce":preview["nonce"]})["cards"][0]
+        new = d.dispatch({"op": "consent", "nonce": preview["nonce"]})["cards"][0]
         assert new["id"] != old["id"] and not new["granted"]
         assert d.recall("饮料", "food") == ["饮料少糖"]
-        d.dispatch({"op":"switch", "context":PUBLIC})
+        d.dispatch({"op": "switch", "context": PUBLIC})
         assert d.recall("饮料", "food") == []
 
 
 def test_temporary_edit_must_not_destroy_the_base():
     with closing(Desk()) as d:
         old = save(d, OLD)
-        p = d.dispatch({"op":"inspect","id":old["id"], "text":"这次喝拿铁咖啡"})
+        p = d.dispatch({"op": "inspect", "id": old["id"], "text": "这次喝拿铁咖啡"})
         with pytest.raises(ValueError):
-            d.dispatch({"op":"consent", "nonce":p["nonce"], "temporary":True})
+            d.dispatch({"op": "consent", "nonce": p["nonce"], "temporary": True})
         assert d.recall("咖啡", "food") == [OLD]
 
 
@@ -150,7 +160,7 @@ def test_old_file_with_no_version_evidence_needs_owner_review(tmp_path):
             sql.execute("DROP TABLE memory_versions")
     with closing(Desk(db)) as d:
         assert d.cards()[0]["id"] == old["id"]
-        assert d.cards()[0]["inactive"] and not d.recall("咖啡","food")
-        preview = d.dispatch({"op":"restore","id":old["id"]})
-        d.dispatch({"op":"consent","nonce":preview["nonce"]})
-        assert d.recall("咖啡","food")==[OLD]
+        assert d.cards()[0]["inactive"] and not d.recall("咖啡", "food")
+        preview = d.dispatch({"op": "restore", "id": old["id"]})
+        d.dispatch({"op": "consent", "nonce": preview["nonce"]})
+        assert d.recall("咖啡", "food") == [OLD]

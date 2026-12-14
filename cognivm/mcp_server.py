@@ -15,6 +15,8 @@ import sys
 from typing import Any, Dict, List, Optional
 
 from .engine import CogniVM
+from .ledger import ImmutableColdLedger
+from .selection import PUBLIC, select_memories
 from .privacy import OnDevicePrivacyDetector, PrivacyLevel
 from .types import TrustTier
 
@@ -116,6 +118,21 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
 ]
 
 
+READER_DOMAINS = ("food", "travel", "schedule")
+READER_TOOL = {
+    "name": "memory_recall",
+    "description": "Return only explicitly approved, relevant fixed suggestions. Never writes.",
+    "inputSchema": {
+        "type": "object", "additionalProperties": False,
+        "properties": {
+            "query": {"type": "string", "minLength": 1, "maxLength": 1024},
+            "domain_override": {"type": "string", "enum": list(READER_DOMAINS)},
+        },
+        "required": ["query", "domain_override"],
+    },
+}
+
+
 class CogniVMMCPServer:
     """Pure-stdlib JSON-RPC 2.0 MCP Server wrapping CogniVM + SPCS v1.0."""
 
@@ -123,9 +140,14 @@ class CogniVMMCPServer:
         self,
         *,
         db_path: str = ":memory:",
+        desk_reader: bool = False,
         local_7b_url: Optional[str] = None,
         local_7b_model: str = "qwen2.5:7b",
     ) -> None:
+        self.reader = None
+        if desk_reader:
+            self.reader = ImmutableColdLedger.open_reader(db_path)
+            return
         if db_path != ":memory:":
             expanded = os.path.expanduser(db_path)
             parent = os.path.dirname(expanded)
@@ -139,11 +161,15 @@ class CogniVMMCPServer:
         )
 
     def handle_request(self, req: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+        if not isinstance(req, dict) or not isinstance(req.get("method"), str):
+            return self._err(None, -32600, "Invalid request")
         method = req.get("method", "")
         req_id = req.get("id")
         params = req.get("params") or {}
 
         # Notifications have no id and expect no response
+        if not isinstance(params, dict):
+            return self._err(req_id, -32602, "Invalid params")
         if req_id is None and method.startswith("notifications/"):
             return None
 
@@ -159,7 +185,7 @@ class CogniVMMCPServer:
         if method == "ping":
             return self._ok(req_id, {})
         if method == "tools/list":
-            return self._ok(req_id, {"tools": TOOLS_SCHEMA})
+            return self._ok(req_id, {"tools": [READER_TOOL] if self.reader else TOOLS_SCHEMA})
         if method == "tools/call":
             return self._handle_tool_call(req_id, params)
 
@@ -168,6 +194,21 @@ class CogniVMMCPServer:
     def _handle_tool_call(self, req_id: Any, params: Dict[str, Any]) -> Dict[str, Any]:
         name = params.get("name", "")
         args = params.get("arguments") or {}
+
+        if self.reader:
+            if (name != "memory_recall" or not isinstance(args, dict)
+                    or set(args) != {"query", "domain_override"}
+                    or not isinstance(args["query"], str) or not args["query"].strip()
+                    or len(args["query"]) > 1024 or args["domain_override"] not in READER_DOMAINS):
+                return self._err(req_id, -32602, "Expected memory_recall(query, domain_override)")
+            try:
+                hints = select_memories(
+                    self.reader, args["query"], args["domain_override"], PUBLIC, agent=True
+                )
+            except Exception:
+                return self._err(req_id, -32603, "Read unavailable")
+            text = json.dumps({"suggestions": hints}, ensure_ascii=False)
+            return self._ok(req_id, {"content": [{"type": "text", "text": text}]})
 
         try:
             if name == "memory_recall":
@@ -300,7 +341,7 @@ class CogniVMMCPServer:
                 sys.stdout.flush()
 
     def close(self) -> None:
-        self.vm.close()
+        (self.reader or self.vm).close()
 
 
 def main() -> None:
@@ -308,10 +349,15 @@ def main() -> None:
     parser.add_argument("--db", default=":memory:", help="SQLite Cold Ledger path (default: in-memory)")
     parser.add_argument("--local-7b-url", default=None, help="Optional local 7B OpenAI-compatible base URL")
     parser.add_argument("--local-7b-model", default="qwen2.5:7b", help="Local 7B model name")
+    parser.add_argument("--desk-reader", action="store_true",
+                        help="Read approved Desk suggestions only (requires an existing --db)")
     args = parser.parse_args()
+    if args.desk_reader and args.db == ":memory:":
+        parser.error("--desk-reader requires an existing --db")
 
     srv = CogniVMMCPServer(
         db_path=args.db,
+        desk_reader=args.desk_reader,
         local_7b_url=args.local_7b_url,
         local_7b_model=args.local_7b_model,
     )

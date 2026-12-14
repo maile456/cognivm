@@ -1,4 +1,5 @@
 """Consent-aware projection shared by the desk and trusted application SDK."""
+
 import time
 import math
 
@@ -16,26 +17,40 @@ def grants_by_source(ledger, events):
     grants = {}
     for e in views:
         for parent in parents.get(e.event_id, ()):
-            grants[(parent, e.scope.domain)] = e
+            grants[(parent, e.scope.domain, "agent" in e.impact_tags)] = e
     return grants
 
 
-def select_memories(ledger, query, domain, context, *, abstract=True, clock=None):
+def select_memories(
+    ledger, query, domain, context, *, abstract=True, clock=None, agent=False
+):
     # No raw entry, identifier, match score or metadata crosses the response boundary.
     now = int(time.time() * 1000) if clock is None else clock
     events = ledger.recall_index(session_prefix="desk-", domain=domain)
-    grants = grants_by_source(ledger,events) if context == PUBLIC and abstract else {}
+    grants = (
+        grants_by_source(ledger, events)
+        if agent or (context == PUBLIC and abstract)
+        else {}
+    )
     context = ExposureContext(context)
     selected = []
     for key, source in events.items():
         if "view" in source.impact_tags or source.policy.is_expired(now):
             continue
-        if source.policy.allows_exposure(context, domain, now_ms=now):
-            selected.append((source, key))
-        elif (grant := grants.get((key, domain))) and not grant.policy.is_expired(
-            now
+        grant = grants.get((key, domain, agent))
+        # Legacy public grants did not supersede separately approved raw text.
+        # New explicit public views opt into the smaller representation.
+        raw_allowed = not agent and source.policy.allows_exposure(
+            context, domain, now_ms=now
+        )
+        if (
+            grant
+            and not grant.policy.is_expired(now)
+            and (not raw_allowed or "prefer_view" in grant.impact_tags)
         ):
             selected.append((source, grant.event_id))
+        elif raw_allowed:
+            selected.append((source, key))
 
     # The final read skips records revoked since selection. A restricted
     # source contributes only its timestamp to ranking an authorized view.

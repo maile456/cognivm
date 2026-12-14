@@ -1,4 +1,5 @@
 """Conservative versioning of explicit, single-slot changes."""
+
 from __future__ import annotations
 
 import re
@@ -13,7 +14,8 @@ _SLOTS = {
 }
 _CHANGE = re.compile(
     "不再|改口|改成|改为|改喝|改用|更正|搬到|定居|刚换了|全面转向|现在开始|以后都|"
-    "不需要再|不要再|moved to|switched to|no longer|now use", re.I
+    "不需要再|不要再|moved to|switched to|no longer|now use",
+    re.I,
 )
 
 
@@ -36,11 +38,17 @@ def register(conn, event_id, scope, text, tags):
     key = scope.entity_id, scope.modality.value, scope.domain, slot
     temporary = "temporary" in tags
     if not temporary and (is_change(text) or "restore" in tags):
-        conn.execute("""
+        conn.execute(
+            """
             UPDATE memory_versions SET retired=1
             WHERE entity=? AND mode=? AND domain=? AND slot=? AND retired=0
-        """, key)
-    conn.execute("""
+        """,
+            key,
+        )
+    conn.execute(
+        """
         INSERT INTO memory_versions(event_id, entity, mode, domain, slot, temporary)
         VALUES(?,?,?,?,?,?)
-    """, (event_id, *key, int(temporary)))
+    """,
+        (event_id, *key, int(temporary)),
+    )

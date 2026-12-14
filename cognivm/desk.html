@@ -218,6 +218,7 @@ footer {border-top:1px solid var(--line); padding:20px 0; margin:28px 0}
         <h2 id="library">我的记忆</h2>
         <span class="count" id="count" role="status"></span>
       </div>
+      <button id="browse" class="link">查看当前任务已授权的公屏建议</button>
       <div id="boundaries"></div>
       <div class="filters" role="search" aria-label="筛选已保存的记忆">
         <div class="search">
@@ -257,7 +258,7 @@ for (const option of $('domain').options) {
   $('filterDomain').add(option.cloneNode(true));
 }
 const scopes = {
-  private: c => !c.public && !c.granted && !c.proactive,
+  private: c => !c.public && !c.granted && !c.proactive && !c.agent_granted,
   granted: c => c.granted,
   public: c => c.public,
   proactive: c => c.proactive
@@ -358,7 +359,10 @@ function makeCard(c) {
   if (c.hint) {
     const hint = node('div', '', c.granted && !c.public ? 'hint granted' : 'hint');
     hint.append(node('b', c.granted ? '已授权公屏摘要' : '公屏摘要预览'), c.hint);
-    if (c.public) {
+    if (c.agent_granted) hint.append(node('small', '已单独授权本机只读 Agent'));
+    if (c.prefer_view && c.public) {
+      hint.append(node('small', '优先使用摘要。撤销摘要后仍有公屏原文许可，可编辑取消。'));
+    } else if (c.public) {
       hint.append(node('small', '公屏优先显示原文。若只想展示摘要，请先编辑并取消「公屏可用原文」，保存后再授权摘要。'));
     }
     card.append(hint);
@@ -376,6 +380,14 @@ function makeCard(c) {
     control(actions, '撤销摘要', () => send('revoke', {id:c.id}), 'primary');
   } else if (c.hint && !c.public && !c.inactive && !c.subject) {
     control(actions, '授权公屏摘要', () => send('grant', {id:c.id, preview:c.hint}), 'primary');
+  }
+  if (c.agent_granted) {
+    control(actions, '撤销 Agent', () => send('revoke_agent', {id:c.id}));
+  } else if (c.hint && !c.inactive && !c.subject) {
+    control(actions, '授权只读 Agent', () => {
+      if (confirm('允许连接此库的只读 Agent 在相关任务中获得以下建议？客户端可能转发给模型。\n' + c.hint))
+        send('grant_agent', {id:c.id, preview:c.hint});
+    });
   }
   if (c.inactive) {
     control(actions, '重新核对为新版本', () => {
@@ -536,6 +548,10 @@ async function send(op, extra = {}) {
     if (op === 'consent') clearFilters();
     render(r);
     if (r.decision) showDecision(r);
+    if (r.suggestions) {
+      $('answer').hidden = false;
+      put('reply', '手动查看 · ' + (r.suggestions.join(' ') || '当前任务没有有效的公屏建议。'));
+    }
     if (r.reply) {
       $('answer').hidden = false;
       put('reply', r.reply);
@@ -557,7 +573,7 @@ async function send(op, extra = {}) {
     if (ticket === requestNumber) busy(false);
   }
 }
-for (const op of ['inspect', 'query', 'observe', 'clear', 'cancel']) $(op).onclick = () => send(op);
+for (const op of ['inspect', 'query', 'observe', 'clear', 'cancel','browse']) $(op).onclick = () => send(op);
 $('consent').onclick = () => send('consent', {
   draft:$('text').value.trim(), draft_domain:$('domain').value,
   temporary:$('temporary').checked, subject:$('other').checked ? 'other' : 'self',

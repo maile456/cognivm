@@ -535,3 +535,7 @@ python -B -X utf8 -m pytest -q tests/test_projection_contract.py tests/test_feed
 
 在 86b13cc 独立归档的 Desk 跑 288 行，在新 Desk 跑 864 行。48 对开发探针（非盲测、非官方分数），原版/域内全开、字面重合、用途约束成对正确 0/48、5/48、44/48；无关触发 48、6、0；相关包含目标 48、11、44，4 个漏例见 graduation/PURPOSE.md。用途约束 P95 407.9 μs，域内全开 373.7 μs，不宣称更快。python -B -S -m graduation.purpose_trial --verify 复算通过；本机 s3.log 90 passed。
 纠偏专项 python -B -S -m graduation.boundary_trial --check 复跑对齐 1560 行（不含耗时）。重启后近表达明示 10/10 对默认 0/10，远改写 0/10，撤销重启 0/10。原始记录与脚本同存 graduation/，详见 BOUNDARIES.md。
+
+### 4/5 只读 Agent 与工作台
+
+新增显式 --desk-reader --db 文件，使用 SQLite mode=ro，工具列表仅 memory_recall，不运行 Schema 初始化或主动过期清理。单独核对 Agent 建议，公屏撤销与 Agent 撤销分开。私密手动浏览不触发自动回答。保留旧版公屏原文和旧许可并存的兼容行为，新授权摘要优先。修正回归中 PUBLIC 未导入及旧许可优先级后，phase4-format.log 95 passed；浏览器实测 1280/390 两宽度，无脚本报错或横向溢出，实际点击合并预览、临时覆盖、双授权、纠偏与撤销。真实 stdio 三进程 16/16 符合固定脚本预期，5 次有建议，11 次无建议，合成原文标记出现 0 次。参见 graduation/AGENT_TRIAL.md，非 LLM 准确率。
