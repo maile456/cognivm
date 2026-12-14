@@ -16,7 +16,7 @@ python -m graduation.desk
 
 Open [the local workspace](http://127.0.0.1:8766/). For a demonstration with an empty, temporary database, run `python -m graduation.desk --db ":memory:" --port 0` and open the address printed by the command. The default database is `build/personal.sqlite3`.
 
-![The local workspace showing a fictional private record and a separate low-sugar suggestion](docs/assets/desk.png)
+![The local workspace showing a fictional private record and a separate low-sugar suggestion](docs/assets/desk-workspace.png)
 
 ### Try a change of audience
 

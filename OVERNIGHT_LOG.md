@@ -481,3 +481,9 @@ The managed reproduction ran on verified Qwen2.5-3B-Instruct Q4_K_M and llama.cp
 - 基线 f945a78：两个提前打开的 SQLite 连接依次提交 A、B、C，逻辑时钟为 1、2、1，卡片逆序错误为 B、C、A。现在持有写锁后读取索引最大值，保留撤回行的时钟；交错写入、并行写入与重启均有回归用例。已有历史时钟不重写，同值按 rowid 排序。
 - 先按策略选择本次查询需要的 ID，再批量读内容；卡片批量取来源与后代。无到期待清理项的临时库（1000 条来源、500 个授权）实测卡片查询 3003→5 条 SQL，公屏查询 2003→4。初测和复测的卡片中位耗时有显著波动，未以其中最快值作为稳定承诺。脚本：python -B -S -m scripts.bench_desk。
 - python -B -m pytest -p no:cacheprovider -q tests/test_desk_scale.py tests/test_cognivm.py tests/test_governed_memory.py tests/test_graduation.py：58 passed。工作台旧、新读取逻辑与同一版存储的配对走查：142 张卡片相符，192 个查询差异为 0。临时原始记录 build/polish/desk-{before,second,final,compare}.json。
+
+## 2026-12-14 · 工程复核 2：私密卡片管理与实拍演示
+
+- 私密库新增本地搜索、任务/范围筛选、每批 12 条的渲染和键盘预览。切场景清空筛选、草稿及列表。区分临时库与持久库，明确授权原文和建议的区别。
+- python -B -m graduation.check_browser：1280、390 两档实测均无脚本错误和横向溢出，旧页冲突、迟到响应、组合筛选、13 卡分页、删除探针均通过。python -B -m privacy_study.check_site：双语官网 320/390/820/1024/1280 通过。保留论文原截图，另存 docs/assets/desk-workspace.png。
+- python -B promo/build_privacy_video.py --output-dir build/polish/promo 录制真实临时库，复用原配音和字幕。python -B -S -m graduation.check_media 验证替换后的 50 秒视频：1200 帧、10 段字幕及声音信号、完整解码通过。旧成片由 Git 保留。

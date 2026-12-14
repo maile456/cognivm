@@ -16,7 +16,7 @@ python -m graduation.desk
 
 打开[本机工作台](http://127.0.0.1:8766/)。默认数据库位于 `build/personal.sqlite3`。现场演示可用 `python -m graduation.desk --db ":memory:" --port 0` 启动空白临时库，再打开终端打印的地址。关闭进程后，临时库中的内容随之消失。
 
-![本机工作台实拍，虚构的病史原文和已授权的少糖建议分开显示](docs/assets/desk.png)
+![本机工作台实拍，虚构的病史原文和已授权的少糖建议分开显示](docs/assets/desk-workspace.png)
 
 ### 试试同一条记忆在三个场景中的变化
 

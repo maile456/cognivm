@@ -7,6 +7,72 @@ from playwright.sync_api import sync_playwright
 from .desk import Desk, make_server
 
 
+def check_library(page, desk, click):
+    """Filter a mixed library on-device without triggering a recall or a write."""
+    page.click("#query")
+    assert "请输入" in page.inner_text("#notice")
+    assert page.evaluate("document.activeElement.id") == "text"
+    page.fill("#text", "我喜欢少糖饮料")
+    with page.expect_response("**/api") as response:
+        page.press("#text", "Control+Enter")
+    assert response.value.json()["decision"]["level"] == "S1"
+    page.locator("#consent:enabled").wait_for()
+    assert not desk.cards()
+    page.check("#public")
+    click("#consent")
+    assert "优先显示原文" in page.inner_text("#cards")
+    assert not page.locator("#cards button.primary").count()
+
+    # Fixture setup outside the browser keeps the test fast and deterministic.
+    for i in range(12):
+        item = desk.dispatch(dict(op="inspect", text=f"演示路线 Route-{i}", domain="travel"))
+        desk.dispatch(dict(op="consent", nonce=item["nonce"]))
+    page.reload()
+    page.wait_for_selector("#cards article")
+    assert page.locator("#cards article").count() == 12
+    requests = []
+
+    def record(request):
+        requests.append(request.url)
+
+    page.on("request", record)
+    try:
+        page.click("#more")
+        assert page.locator("#cards article").count() == 13
+        assert not page.is_visible("#more")
+        page.fill("#search", "route-11")
+        assert "Route-11" in page.inner_text("#cards")
+        assert page.inner_text("#count") == "1 / 13 条"
+        page.select_option("#filterDomain", "food")
+        assert page.inner_text("#count") == "0 / 13 条"
+        assert page.is_visible("#cards .empty")
+        page.fill("#search", "无糖")  # Only the proposed summary contains 无糖.
+        page.select_option("#filterScope", "public")
+        assert page.inner_text("#count") == "1 / 13 条"
+        page.select_option("#filterScope", "granted")
+        assert page.inner_text("#count") == "0 / 13 条"
+        page.click("#resetFilters")
+        assert page.inner_text("#count") == "13 条"
+        page.fill("#search", "Route-11")
+        page.select_option("#filterDomain", "travel")
+        page.select_option("#filterScope", "private")
+        assert page.inner_text("#count") == "1 / 13 条"
+        assert not requests
+    finally:
+        page.remove_listener("request", record)
+    click("[data-mode=public_screen]")
+    assert not page.locator("#cards article").count()
+    for selector in ("#search", "#filterDomain", "#filterScope"):
+        assert not page.is_visible(selector) and not page.input_value(selector)
+    assert not page.inner_text("#count")
+    click("[data-mode=private_solo]")
+    assert page.inner_text("#count") == "13 条"
+    for card in desk.cards():
+        desk.remove(card["id"])
+    page.reload()
+    page.wait_for_selector("#cards .empty")
+
+
 def check_boundaries(page, desk, click):
     """Use isolated fictional content to exercise stale tabs and edited drafts."""
     page.select_option("#domain", "travel")
@@ -120,6 +186,7 @@ def run(out):
             page.on("dialog", lambda dialog: dialog.accept())
             page.goto(f"http://127.0.0.1:{server.server_port}/")
             page.wait_for_selector("#cards .empty")
+            assert page.inner_text("#storage") == "临时库"
 
             def click(selector):
                 with page.expect_response("**/api") as response:
@@ -129,6 +196,7 @@ def run(out):
                 assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
                 return response.value.json()
 
+            check_library(page, d, click)
             page.click("#example")
             assert click("#inspect")["decision"]["level"] == "S3"
             assert not d.cards()
@@ -164,6 +232,9 @@ def run(out):
                     stale_tab_blocked=True,
                     independent_draft=True,
                     late_reply_hidden=True,
+                    local_filters=True,
+                    private_search_cleared=True,
+                    keyboard_preview=True,
                 )
             )
             server.shutdown()

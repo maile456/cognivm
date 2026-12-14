@@ -21,7 +21,7 @@ import build_audio
 
 PROMO = Path(__file__).resolve().parent
 ROOT = PROMO.parent
-WORK = ROOT / "build" / "privacy_video"
+DEFAULT_WORK = ROOT / "build" / "privacy_video"
 FPS, W, H, FOOT = 24, 1920, 1080, 136
 WIDTH, HEIGHT, DPR = 1560, 1010, 1.5
 VOICE = PROMO / "privacy_voiceover.wav"
@@ -42,13 +42,17 @@ CUES = (
 SECONDS = 5 * len(CUES)
 
 
-def narration(force=False):
+def narration(output, work, force=False):
+    voice = output / VOICE.name
+    subtitles = output / SRT.name
     if force or not VOICE.exists():
         # Use the existing per-cue SAPI alignment and silence checks.
         build_audio.SEGMENTS = [(5*i, 5*i+5, "", line) for i, line in enumerate(CUES)]
-        build_audio.synthesize(WORK / VOICE.name)
-        build_audio.publish(WORK / VOICE.name, VOICE)
-    with wave.open(str(VOICE), "rb") as stream:
+        build_audio.synthesize(work / VOICE.name)
+        build_audio.publish(work / VOICE.name, voice)
+    elif voice != VOICE:
+        build_audio.publish(VOICE, voice)
+    with wave.open(str(voice), "rb") as stream:
         rate = stream.getframerate()
         assert stream.getnchannels() == 1 and stream.getsampwidth() == 2
         assert stream.getnframes() == rate * SECONDS
@@ -59,7 +63,7 @@ def narration(force=False):
         assert min(levels) > -45, levels
     print("Per-cue voice RMS (dBFS)", levels)
     stamp = build_audio.srt_timestamp
-    SRT.write_text("".join(f"{i+1}\n{stamp(i*5)} --> {stamp(i*5+4.9)}\n{line}\n\n"
+    subtitles.write_text("".join(f"{i+1}\n{stamp(i*5)} --> {stamp(i*5+4.9)}\n{line}\n\n"
                            for i, line in enumerate(CUES)).rstrip()+"\n", encoding="utf8", newline="\n")
     return levels
 
@@ -70,7 +74,7 @@ class Shot:
     path: Path
 
 
-def capture():
+def capture(work):
     browser_path = next((x for x in [os.getenv("CHROMIUM_PATH"), shutil.which("chromium"),
                                     shutil.which("google-chrome"),
                                     r"C:\Program Files\Google\Chrome\Application\chrome.exe",
@@ -95,7 +99,7 @@ def capture():
 
             def take(at):
                 assert not shots or shots[-1].time < at
-                path = WORK / f"screen-{len(shots):03d}.png"
+                path = work / f"screen-{len(shots):03d}.png"
                 page.screenshot(path=path, caret="hide", animations="disabled")
                 shots.append(Shot(at, path))
 
@@ -108,7 +112,9 @@ def capture():
                     el.click()
                 r = response.value.json()
                 assert response.value.ok, selector
-                page.wait_for_function("!pending")
+                # Wait for the application to apply the response, not just
+                # for the network to complete. No eval is needed by the desk.
+                page.locator("#query:enabled").wait_for()
                 trace.append({"at": at, "action": selector, "context": r["context"], "count": len(r["cards"]),
                               "level": r.get("decision", {}).get("level"), "visible": r.get("visible"),
                               "removed": r.get("removed"), "residual": r.get("residual")})
@@ -155,9 +161,15 @@ def capture():
     finally:
         service.terminate()
         service.wait(timeout=10)
+    # Detect camera drift when control positions change in a future layout.
+    for at, px, py in clicks:
+        x0, y0, width, height = viewport(at)
+        if not (x0 <= px < x0 + width and y0 <= py < y0 + height):
+            raise ValueError(f"Control at {at}s falls outside the recording")
     record = {"db": ":memory:", "mode": "local_rules", "calls": trace, "clicks": clicks,
-              "screens": len(shots), "browser_errors": errors}
-    (WORK / "capture.json").write_text(json.dumps(record, indent=2, ensure_ascii=False), encoding="utf8")
+              "screens": len(shots), "timestamps": [shot.time for shot in shots],
+              "browser_errors": errors}
+    (work / "capture.json").write_text(json.dumps(record, indent=2, ensure_ascii=False), encoding="utf8")
     print("Captured", len(shots), "real browser states. All workflow assertions passed.", flush=True)
     return shots, clicks
 
@@ -166,20 +178,19 @@ def capture():
 # rather than asking a viewer at the back of the room to read a full desktop.
 CAMERA = (
     (0, 780, 347, 1470), (.5, 780, 347, 1470),
-    (2.4, 493, 424, 614), (5.9, 493, 424, 608),
-    (7.3, 493, 583, 615), (10.9, 493, 600, 612),
-    (11.75, 493, 602, 612), (12.75, 780, 330, 1420),
-    (13.45, 780, 330, 1420), (15.2, 1080, 508, 610),
-    (18.2, 1080, 512, 596), (21.1, 1080, 514, 602),
-    (23.75, 1080, 514, 620), (25.65, 780, 325, 1350),
-    (27.75, 780, 330, 1430), (30.1, 780, 477, 910),
-    (32.8, 780, 480, 896), (34.5, 780, 516, 985),
-    (36, 780, 516, 980), (38.5, 780, 516, 968),
-    (40.3, 780, 340, 1400), (40.8, 780, 340, 1400),
-    (42.6, 1080, 512, 635), (43.3, 1080, 512, 635),
-    (44.1, 780, 334, 1395), (45.0, 493, 499, 612),
-    (46.05, 493, 499, 612), (47, 780, 346, 1430),
-    (47.8, 780, 480, 912), (48.6, 780, 516, 985), (50, 780, 516, 970),
+    (2.4, 493, 424, 578), (6.1, 493, 424, 570),
+    (7.5, 493, 605, 612), (11.75, 493, 602, 612),
+    (12.75, 780, 330, 1420), (13.45, 780, 330, 1420),
+    (15.2, 1087, 505, 604), (21.8, 1087, 505, 604),
+    (24.0, 1087, 505, 604), (25.65, 780, 325, 1440),
+    (28.4, 780, 330, 1430), (30.1, 780, 397, 842),
+    (33.0, 780, 397, 842), (34.5, 780, 500, 875),
+    (38.5, 780, 500, 875), (40.3, 780, 340, 1450),
+    (40.8, 780, 340, 1450), (42.6, 1087, 505, 604),
+    (43.3, 1087, 505, 604), (44.1, 780, 334, 1395),
+    (45.0, 493, 500, 612), (46.05, 493, 500, 612),
+    (47, 780, 346, 1430), (47.8, 780, 397, 842),
+    (48.6, 780, 500, 875), (50, 780, 500, 875),
 )
 
 
@@ -197,11 +208,16 @@ def follow(keys, t, duration=None):
     return keys[-1][1:]
 
 
-def compose(screen, t, clicks):
+def viewport(t):
     cx, cy, width = follow(CAMERA, t)
     height = width*(H-FOOT)/W
     x0 = min(max(0, cx-width/2), WIDTH-width)
     y0 = min(max(0, cy-height/2), HEIGHT-height)
+    return x0, y0, width, height
+
+
+def compose(screen, t, clicks):
+    x0, y0, width, height = viewport(t)
     crop = screen[round(DPR*y0):round(DPR*(y0+height)), round(DPR*x0):round(DPR*(x0+width))]
     frame = np.empty((H, W, 3), dtype="uint8")
     cv2.resize(crop, (W, H-FOOT), dst=frame[:H-FOOT], interpolation=cv2.INTER_LINEAR)
@@ -226,13 +242,13 @@ def compose(screen, t, clicks):
     return frame
 
 
-def produce(levels, shots, clicks):
+def produce(output, work, levels, shots, clicks):
     ffmpeg = shutil.which("ffmpeg") or build_audio.ffmpeg_exe()
     style = ("FontName=Microsoft YaHei UI,FontSize=12,PrimaryColour=&H00FFFFFF,"
              "BorderStyle=1,Outline=0,Shadow=0,Alignment=2,MarginV=11")
-    out = WORK / VIDEO.name
+    out = work / VIDEO.name
     cmd = [ffmpeg, "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}",
-           "-r", str(FPS), "-i", "pipe:0", "-i", str(VOICE), "-i", str(SRT),
+           "-r", str(FPS), "-i", "pipe:0", "-i", VOICE.name, "-i", SRT.name,
            "-map", "0:v", "-map", "1:a", "-map", "2:s",
            "-vf", f"subtitles={SRT.name}:force_style='{style}'",
            "-c:v", "libx264", "-crf", "16", "-preset", "veryfast", "-pix_fmt", "yuv420p",
@@ -240,7 +256,7 @@ def produce(levels, shots, clicks):
            "-c:a", "aac", "-b:a", "128k", "-metadata:s:a:0", "language=zho",
            "-c:s", "mov_text", "-metadata:s:s:0", "language=zho", "-disposition:s:0", "0",
            "-movflags", "+faststart", str(out)]
-    with subprocess.Popen(cmd, stdin=subprocess.PIPE, cwd=PROMO) as encoder:
+    with subprocess.Popen(cmd, stdin=subprocess.PIPE, cwd=output) as encoder:
         index = -1
         for frame in range(FPS*SECONDS):
             t = frame/FPS
@@ -264,23 +280,24 @@ def produce(levels, shots, clicks):
     cap = cv2.VideoCapture(str(out))
     try:
         samples = []
-        for sec in (0.1, 3.5, 8.5, 13, 17, 22.7, 27, 31.7, 34.5, 37, 42.8, 45.5, 49):
+        for sec in (0.1, 3.5, 8.5, 11.5, 13, 17, 22.7, 27, 31.7, 34.5, 37, 42.8, 45.5, 49):
             cap.set(cv2.CAP_PROP_POS_FRAMES, int(sec*FPS))
             ok, image = cap.read()
             assert ok
             assert (image[H-FOOT+15:, 270:1650, 1] > 190).sum() > 1000, "Missing hard subtitles"
-            cv2.imwrite(str(WORK/f"frame-{sec}.png"), image)
+            cv2.imwrite(str(work/f"frame-{sec}.png"), image)
             samples.append(cv2.resize(image, (600, 338), interpolation=cv2.INTER_AREA))
         samples += [np.zeros_like(samples[-1])]*(len(samples)%2)
-        cv2.imwrite(str(WORK/"contact.jpg"), np.vstack([np.hstack(samples[i:i+2]) for i in range(0, len(samples), 2)]))
+        cv2.imwrite(str(work/"contact.jpg"), np.vstack([np.hstack(samples[i:i+2]) for i in range(0, len(samples), 2)]))
     finally:
         cap.release()
-    build_audio.publish(out, VIDEO)
+    video = output / VIDEO.name
+    build_audio.publish(out, video)
     result = {"streams": stream_info, "source_voice_dbfs": levels, "decode": "pass",
-              "video_sha256": hashlib.sha256(VIDEO.read_bytes()).hexdigest(),
-              "workflow": json.loads((WORK/"capture.json").read_text(encoding="utf8"))}
-    (PROMO / "privacy_validation.json").write_text(json.dumps(result, indent=2, ensure_ascii=False)+"\n", encoding="utf8")
-    print("Verified H.264, Mandarin AAC, embedded and burned-in subtitles.", VIDEO, VIDEO.stat().st_size)
+              "video_sha256": hashlib.sha256(video.read_bytes()).hexdigest(),
+              "workflow": json.loads((work/"capture.json").read_text(encoding="utf8"))}
+    (output / "privacy_validation.json").write_text(json.dumps(result, indent=2, ensure_ascii=False)+"\n", encoding="utf8")
+    print("Verified H.264, Mandarin AAC, embedded and burned-in subtitles.", video, video.stat().st_size)
 
 
 def main():
@@ -288,14 +305,20 @@ def main():
     parser.add_argument("--voice", action="store_true", help="Re-synthesize Mandarin cues with Windows SAPI")
     parser.add_argument("--voice-only", action="store_true")
     parser.add_argument("--capture-only", action="store_true")
+    parser.add_argument("--output-dir", type=Path,
+                        help="Stage audio, subtitles, video and QA in a separate directory")
     args = parser.parse_args()
-    WORK.mkdir(exist_ok=True, parents=True)
-    levels = narration(args.voice)
+    output = args.output_dir.resolve() if args.output_dir else PROMO
+    work = DEFAULT_WORK if output == PROMO else output / "frames"
+    work.mkdir(exist_ok=True, parents=True)
+    if args.capture_only:
+        capture(work)
+        return
+    levels = narration(output, work, args.voice)
     if args.voice_only:
         return
-    shots, clicks = capture()
-    if not args.capture_only:
-        produce(levels, shots, clicks)
+    shots, clicks = capture(work)
+    produce(output, work, levels, shots, clicks)
 
 
 if __name__ == "__main__":
