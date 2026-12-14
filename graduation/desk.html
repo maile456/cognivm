@@ -1,12 +1,12 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CogniVM · 个人记忆工作台</title><style>
 *{box-sizing:border-box}body{margin:0;background:#f3f5ef;color:#193933;font:16px/1.65 'Microsoft YaHei UI','PingFang SC',sans-serif}header,main{max-width:1220px;margin:auto;padding:24px 32px}header,.row,.tabs,.actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,.row{justify-content:space-between}header{border-bottom:1px solid #cfdbd2}b.brand{font:700 26px/1.2 'Segoe UI',sans-serif;letter-spacing:-1px}b.brand:before{content:'◈';color:#008064;margin-right:10px}button,select,input,textarea{font:inherit;color:inherit}button,select{cursor:pointer;background:#fff;border:1px solid #cbd6cd;border-radius:9px;padding:8px 14px}button:hover{border-color:#16745c}button:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #ad8132}button.primary,.tabs button[aria-pressed=true]{background:#105747;color:white;border-color:#105747}button.danger{color:#a02e26}button:disabled{opacity:.55}.tabs{background:#e6ece4;border-radius:12px;padding:5px;gap:5px}.tabs button{border-color:transparent;background:none;padding:7px 18px;font-weight:600}.intro{margin:12px 0 26px}h1{font-size:clamp(28px,3vw,42px);letter-spacing:-1px;margin:6px 0;font-weight:650}h2{font-size:21px;margin:0}p{margin:6px 0}small,.muted{font-size:14px;color:#4c665f}.kicker{font:600 13px 'Segoe UI',sans-serif;letter-spacing:2px;color:#427465}section{background:#fff;border:1px solid #d6dfd6;border-radius:18px;padding:26px;min-width:0;box-shadow:0 4px 12px #092c1d04}.grid{display:grid;grid-template-columns:1.06fr 1fr;gap:20px;align-items:start}textarea{display:block;width:100%;resize:vertical;min-height:108px;padding:16px;margin:20px 0 14px;border:1px solid #bbcfc3;border-radius:10px;background:#fafcf9;line-height:1.65}button.link{color:#17634b;background:none;padding:3px 0;border:0;text-decoration:underline;text-underline-offset:4px}.result,.card,.empty{margin-top:18px;border-top:1px solid #dae3dc;padding-top:18px;overflow-wrap:anywhere}.empty{padding:32px 0;color:#597168}.accent,.tag{display:inline-block;color:#0a6045;background:#e1f2e8;padding:3px 9px;border-radius:6px;font-size:14px}.tag{background:#fff0d6;color:#864919}.hint{border-left:3px solid #1a896c;background:#eef7ef;padding:12px 16px;margin:14px 0;font-size:16px}.actions{margin-top:14px;gap:8px}.actions button{font-size:14px;padding:7px 12px}.card p{font-size:17px;margin:12px 0}summary{cursor:pointer;color:#395f55;font-size:14px}#notice{padding:14px 0;color:#0d6049;min-height:46px}#reply{font-size:19px;white-space:pre-line}#review{margin-top:14px}label{display:inline-flex;align-items:center;gap:6px;font-size:14px}input{accent-color:#135b46}footer{font-size:13px;color:#4c665f;padding:20px 0;border-top:1px solid #d4ddd6}body.shared .grid{grid-template-columns:1fr}body.shared section{max-width:850px;width:100%;margin:auto}body.shared .private,[hidden]{display:none!important}body.shared #answer{padding:20px;background:#e5f4ea;border-radius:14px}body.shared #reply{font-size:25px}.shared #empty{display:none}.spread{flex:1}#links{margin-top:9px}#example{font-size:14px}.bad{color:#9b372a!important}
 @media(max-width:820px){header,main{padding:16px}.grid{grid-template-columns:1fr}section{padding:18px}header{justify-content:center}.tabs{width:100%}.tabs button{flex:1;padding:8px 4px;font-size:14px}.intro{margin:4px 0 18px}select{max-width:100%}.row{gap:6px}.actions{gap:8px}#reply{font-size:17px}}
-</style></head><body><header><b class="brand">CogniVM</b><nav class="tabs" aria-label="使用场景"><button data-mode="private_solo" aria-pressed="true">私密单人</button><button data-mode="public_screen">公共屏幕</button><button data-mode="proactive_push">主动提醒</button></nav><span class="muted" id="model">本机运行</span></header><main>
+</style></head><body class="shared"><header><b class="brand">CogniVM</b><nav class="tabs" aria-label="使用场景"><button data-mode="private_solo" aria-pressed="true">私密单人</button><button data-mode="public_screen">公共屏幕</button><button data-mode="proactive_push">主动提醒</button></nav><span class="muted" id="model">本机运行</span></header><main>
 <div class="intro"><div class="kicker">PERSONAL MEMORY &nbsp; / &nbsp; LOCAL</div><h1 id="heading">你决定助手能记住什么</h1><p class="muted" id="explain">先检测再保存。敏感原文只在私密场景使用，公开摘要需要单独授权。</p></div>
 <div class="grid"><section><div class="row"><h2 id="compose">对话与检测</h2><select aria-label="任务范围" id="domain"><option value="food">饮食推荐</option><option value="schedule">日程安排</option><option value="travel">出行计划</option><option value="general">日常交流</option></select></div>
-<textarea id="text" maxlength="1024" aria-label="输入对话" placeholder="写下一条偏好，或提出一个问题"></textarea>
+<textarea autocomplete="off" id="text" maxlength="1024" aria-label="输入对话" placeholder="写下一条偏好，或提出一个问题"></textarea>
 <div class="actions"><button class="primary private" id="inspect">检测并预览</button><button id="query">查询记忆</button><button class="private" id="observe">仅作上文</button><button id="clear">新会话</button></div>
-<div id="links" class="row"><button id="example" class="link">填入饮料示例</button><small id="turns"></small></div>
+<div id="links" class="row"><button id="example" class="link">填入饮料示例</button><button id="stopEdit" class="link private" hidden>退出编辑</button><small id="turns"></small></div>
 <div id="review" hidden class="private result"><span id="grade" class="tag"></span><p id="reason"></p><div id="approve"><div class="actions" id="scopes"><label><input type="checkbox" id="public">公屏可用原文</label><label><input type="checkbox" id="proactive">允许提醒</label></div>
 <div class="actions"><button id="consent" class="primary">确认保存</button><button id="cancel">不保存</button><select id="correction" aria-label="纠偏等级"><option>S1</option><option>S2</option><option selected>S3</option><option>S4</option></select><button id="correct">纠正分级</button></div></div></div>
 <div class="result" id="answer" hidden><small>本次可见的回复</small><div id="reply"></div></div>
@@ -15,26 +15,97 @@
 <footer>数据保存在当前设备。公屏模式仅用于控制展示，切换前请先停止共享私密窗口。请勿在共用设备上录入真实敏感信息。</footer></main>
 <script nonce="__NONCE__">
 const $=x=>document.getElementById(x), put=(k,t)=>$(k).textContent=t;
-let mode='private_solo',editing='',nonce='',pending=false,turns=0;
+let mode=sessionStorage.getItem('desk-context')||'__INITIAL_CONTEXT__';
+let editing='',nonce='',pending=false,requestNumber=0,freshInput=false;
+const editWarning='正在编辑旧记忆。保存后将替换原文并撤销原有摘要。';
 const labels={food:'饮食推荐',travel:'出行计划',schedule:'日程安排',general:'日常交流'};
 function node(tag,text,cls){const el=document.createElement(tag); el.textContent=text;if(cls)el.className=cls;return el}
 function control(box,label,fn,cls){const el=node('button',label,cls);el.onclick=fn;box.append(el)}
-function reset(){editing='';nonce='';$('review').hidden=true;$('answer').hidden=true;put('reply','');put('notice','');put('reason','');put('grade','');$('text').value='';$('public').checked=$('proactive').checked=false;turns=0;put('turns','')}
+function clearPreview(){
+  nonce='';$('review').hidden=true;$('answer').hidden=true;
+  $('stopEdit').hidden=!editing;
+  $('public').checked=$('proactive').checked=false;
+  for(const key of ['reply','reason','grade'])put(key,'');
+  put('notice',editing?editWarning:'');
+}
+function reset(){editing='';clearPreview();$('text').value='';$('correction').value='S3'}
+function cover(){
+  reset();$('cards').replaceChildren();put('count','');put('turns','');
+  document.body.classList.add('shared');put('heading','请选择展示场景');put('explain','已隐藏记忆和上一次的回复。');
+  document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed','false'));
+}
+function busy(waiting){
+  pending=waiting;
+  document.querySelectorAll('main button,main select,main textarea,main input').forEach(el=>el.disabled=waiting);
+}
+function edit(c){
+  reset();editing=c.id;$('text').value=c.text;$('domain').value=c.domain;
+  $('stopEdit').hidden=false;
+  $('public').checked=c.public;$('proactive').checked=c.proactive;
+  put('notice',editWarning);$('text').focus();
+}
 function render(r){mode=r.context;const priv=mode==='private_solo';document.body.classList.toggle('shared',!priv);document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode)));put('model',r.model?'本机模型已配置':'本机规则模式');put('compose',priv?'对话与检测':'查询当前任务');put('heading',priv?'你决定助手能记住什么':mode==='public_screen'?'公屏只显示获准的内容':'只查看允许主动提醒的内容');put('explain',priv?'先检测再保存。敏感原文只在私密场景使用，公开摘要需要单独授权。':'私密原文和管理面板已隐藏。切换到其他任务时，授权范围会重新检查。');put('example',priv?'填入饮料示例':'填入查询示例');put('count',r.cards.length+' 条');const box=$('cards');box.replaceChildren();
 if(priv&&!r.cards.length)box.append(node('div','还没有保存的记忆。试试左侧的饮料示例，查看分级和授权过程。','empty'));
 for(const c of r.cards){const card=node('article','','card');card.append(node('span',c.level+' · '+labels[c.domain],'tag'),node('p',c.text),node('small',(c.public?'公屏允许原文':'仅私密原文')+'　'+(c.proactive?'可主动提醒':'禁止主动提醒')+(c.expires?'　到期 '+new Date(c.expires).toLocaleDateString():'')));
 if(c.hint)card.append(node('div',(c.granted?'已授权公屏摘要　':'公屏摘要预览　')+c.hint,'hint'));
 const detail=node('details','');detail.append(node('summary','查看来源与派生记录'),node('small',`会话 ${c.source}　${new Date(c.created).toLocaleString()}　来源 ${c.id}　派生 ${c.children.length} 条 ${c.children.join(' ')}`));card.append(detail);
-const actions=node('div','','actions');if(c.hint)control(actions,c.granted?'撤销摘要':'授权公屏摘要',()=>send(c.granted?'revoke':'grant',{id:c.id,preview:c.hint}),'primary');control(actions,'编辑与范围',()=>{reset();editing=c.id;$('text').value=c.text;$('domain').value=c.domain;$('public').checked=c.public;$('proactive').checked=c.proactive;put('notice','保存新版本后会清除旧版本及其摘要。');$('text').focus()});control(actions,'级联删除',()=>{if(confirm('同时删除该来源及 '+c.children.length+' 条派生记录？'))send('delete',{id:c.id})},'danger');card.append(actions);box.append(card)}
+const actions=node('div','','actions');if(c.hint)control(actions,c.granted?'撤销摘要':'授权公屏摘要',()=>send(c.granted?'revoke':'grant',{id:c.id,preview:c.hint}),'primary');control(actions,'编辑与范围',()=>edit(c));control(actions,'级联删除',()=>{if(confirm('同时删除该来源及 '+c.children.length+' 条派生记录？'))send('delete',{id:c.id})},'danger');card.append(actions);box.append(card)}
 }
-async function send(op,extra={}){if(pending)return;pending=true;const data={op,text:['inspect','query','observe'].includes(op)?$('text').value:'',domain:$('domain').value,nonce,id:editing,...extra};if(op==='switch'||op==='clear'){reset();$('cards').replaceChildren();document.body.classList.add('shared')}
-try{const response=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json','X-Desk':'__NONCE__'},body:JSON.stringify(data)});const r=await response.json();if(!response.ok)throw Error(r.error||'请求失败');if(!['inspect','observe','query','state'].includes(op))reset();render(r);
-if(r.decision){$('answer').hidden=true;nonce=r.nonce||'';const d=r.decision;put('grade',d.level+' · '+(d.level==='S4'?'禁止保存':d.ask?'需明确授权':d.level==='S2'?'短期记忆':'请确认'));put('reason',d.reason);$('review').hidden=false;$('approve').hidden=!nonce;$('scopes').hidden=d.level>='S2';if(!nonce){$('text').value='';if(d.level==='S4'){turns=0;put('turns','');put('reply','')}if(op==='observe'&&d.level!=='S4')put('turns','已暂存 '+Math.min(++turns,3)+' 轮上文')}}
-if(r.reply){$('text').value='';$('review').hidden=true;nonce='';$('answer').hidden=false;put('reply',r.reply)}put('notice',r.removed!==undefined?`已删除 ${r.removed} 条记录，探针发现 ${r.residual} 条残留。`:r.notice||'')
-}catch(e){put('notice',e.message)}finally{pending=false}}
+async function send(op,extra={}){
+  // A mode change hides the page immediately. Ignore any older response, even if
+  // a slow private model finishes after the user has chosen a shared screen.
+  if(pending && op!=='switch')return;
+  const ticket=++requestNumber;
+  const target=op==='switch'?extra.context:mode;
+  const input=['inspect','query','observe'].includes(op);
+  const data={op,expected_context:mode,text:input?$('text').value:'',domain:$('domain').value,
+              fresh_input:freshInput,nonce,id:editing,...extra};
+  if(op==='switch'||op==='clear'){
+    cover();freshInput=false;
+    if(op==='switch'){mode=target;sessionStorage.setItem('desk-context',target)}
+  }
+  if(op==='query'||op==='observe'){editing='';clearPreview();data.id=''}
+  busy(true);
+  try{
+    const response=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json','X-Desk':'__NONCE__'},body:JSON.stringify(data)});
+    const r=await response.json();
+    if(ticket!==requestNumber)return;
+    if(response.status===409 || (response.ok && r.context!==target)){
+      cover();put('notice','其他页面已切换场景。请重新选择当前展示场景。');return;
+    }
+    if(!response.ok)throw Error(r.error||'请求失败，请刷新页面。');
+    sessionStorage.setItem('desk-context',target);
+    if(input)freshInput=false;
+    if(!['inspect','state'].includes(op)||r.decision?.level==='S4')reset();
+    render(r);
+    put('turns',r.turn_count&&r.turn_domain===$('domain').value?'已暂存 '+r.turn_count+' 轮上文':'');
+    if(r.decision){
+      $('answer').hidden=true;nonce=r.nonce||'';const d=r.decision;
+      put('grade',d.level+' · '+(d.level==='S4'?'禁止保存':d.ask?'需明确授权':d.level==='S2'?'短期记忆':'请确认'));
+      put('reason',d.reason);$('review').hidden=false;$('approve').hidden=!nonce;$('scopes').hidden=d.level>='S2';
+      if($('scopes').hidden){$('public').checked=$('proactive').checked=false}
+    }
+    if(r.reply){$('answer').hidden=false;put('reply',r.reply)}
+    put('notice',r.removed!==undefined?`已删除 ${r.removed} 条记录，探针发现 ${r.residual} 条残留。`:r.notice||(editing?editWarning:''));
+  }catch(e){
+    if(ticket!==requestNumber)return;
+    if(op==='switch'||op==='state'||op==='clear')cover();else clearPreview();
+    put('notice',e.message+(editing?' '+editWarning:''));
+  }finally{if(ticket===requestNumber)busy(false)}
+}
 for(const op of ['inspect','query','observe','clear','cancel'])$(op).onclick=()=>send(op);
-$('consent').onclick=()=>send('consent',{public:$('public').checked,proactive:$('proactive').checked});$('correct').onclick=()=>send('correct',{level:$('correction').value});
-$('example').onclick=()=>{reset();$('text').value=mode==='private_solo'?'我确诊了糖尿病，请帮我选择少糖饮料。':'下午喝什么？'};
-$('domain').addEventListener('change',()=>{turns=0;put('turns','')});$('text').oninput=$('domain').onchange=()=>{$('review').hidden=true;$('answer').hidden=true;nonce='';put('notice','')};
-document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>send('switch',{context:b.dataset.mode}));send('state');
+$('consent').onclick=()=>send('consent',{draft:$('text').value.trim(),draft_domain:$('domain').value,
+  public:$('public').checked,proactive:$('proactive').checked});
+$('correct').onclick=()=>send('correct',{level:$('correction').value});
+$('example').onclick=()=>{
+  reset();freshInput=true;put('turns','');$('domain').value='food';
+  $('text').value=mode==='private_solo'?'我确诊了糖尿病，请帮我选择少糖饮料。':'下午喝什么？';
+};
+$('domain').onchange=()=>{freshInput=true;put('turns','');clearPreview()};
+$('text').oninput=clearPreview;
+$('stopEdit').onclick=reset;
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>send('switch',{context:b.dataset.mode}));
+window.addEventListener('pagehide',()=>{++requestNumber;cover();busy(false)});
+window.addEventListener('pageshow',event=>{if(event.persisted)send('state')});
+send('state');
 </script></body></html>

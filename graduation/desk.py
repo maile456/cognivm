@@ -220,14 +220,15 @@ class Desk:
         if self.pending and time.monotonic() > self.pending["deadline"]:
             self.pending = None
         if op in ("inspect", "observe", "query"):
-            if domain != self.domain:
+            if domain != self.domain or body.get("fresh_input") is True:
                 self.turns.clear()
                 self.questions.clear()
                 self.domain = domain
             self.pending = None
         result = {}
         if op in ("switch", "clear"):
-            self.context = ExposureContext(body.get("context", self.context)).value
+            if op == "switch":
+                self.context = ExposureContext(body.get("context", self.context)).value
             self._clear_session()
         elif op == "state":
             pass
@@ -316,6 +317,11 @@ class Desk:
                     else "已清除纠偏记录，本轮未保存。"
                 )
             elif op == "consent":
+                # A stale browser must not apply a checkbox intended for a different draft.
+                if (body.get("draft", p["text"]) != p["text"] or
+                        body.get("draft_domain", p["domain"]) != p["domain"] or
+                        body.get("id", p["old"]) != p["old"]):
+                    raise ValueError("待保存内容已改变，请重新检测")
                 self._save(
                     p["text"],
                     p["domain"],
@@ -356,7 +362,9 @@ class Desk:
         else:
             raise ValueError("未知操作")
         return dict(
-            result, cards=self.cards(), context=self.context, model=bool(self.model)
+            result, cards=self.cards(), context=self.context, model=bool(self.model),
+            turn_count=len(self.turns) if self.context == PRIVATE else 0,
+            turn_domain=self.domain if self.context == PRIVATE and self.turns else None,
         )
 
 
@@ -364,6 +372,8 @@ def make_server(desk, port=8766):
     token = secrets.token_urlsafe(32)
 
     class Handler(BaseHTTPRequestHandler):
+        timeout = 5
+
         def log_message(self, *args):
             pass
 
@@ -391,7 +401,10 @@ def make_server(desk, port=8766):
                 return self.send({}, status=404)
             html = Path(__file__).with_name("desk.html").read_text(encoding="utf8")
             self.send(
-                html.replace("__NONCE__", token).encode(), "text/html; charset=utf-8"
+                html.replace("__NONCE__", token)
+                .replace("__INITIAL_CONTEXT__", desk.context)
+                .encode(),
+                "text/html; charset=utf-8",
             )
 
         def do_POST(self):
@@ -401,12 +414,48 @@ def make_server(desk, port=8766):
                 or self.headers.get("X-Desk") != token
                 or self.headers.get("Origin") != "http://" + self.headers["Host"]
             ):
+                # On Windows, closing with a pending POST body can reset the TCP
+                # connection before the browser sees 403. Never parse this data.
+                try:
+                    remaining = int(self.headers.get("Content-Length", "0"))
+                    deadline = time.monotonic() + 0.5
+                    while 0 < remaining <= 32768:
+                        wait = deadline - time.monotonic()
+                        if wait <= 0:
+                            break
+                        self.connection.settimeout(wait)
+                        chunk = self.rfile.read1(remaining)
+                        if not chunk:
+                            break
+                        remaining -= len(chunk)
+                except (OSError, ValueError):
+                    pass
+                finally:
+                    self.connection.settimeout(self.timeout)
                 return self.send({}, status=403)
             try:
                 n = int(self.headers["Content-Length"])
                 if not 0 < n <= 32768:
                     raise ValueError("请求过长")
-                result = desk.dispatch(json.loads(self.rfile.read(n)))
+                body = json.loads(self.rfile.read(n))
+                if not isinstance(body, dict):
+                    raise ValueError("请求格式错误")
+                op = body.get("op", "state")
+                # HTTPServer processes one request at a time. A tab may explicitly
+                # switch, but a stale tab must never read a more permissive view.
+                if op == "state" and "expected_context" not in body:
+                    # Retain the original connectivity probe without returning private cards.
+                    return self.send({"context": desk.context, "model": bool(desk.model), "cards": []})
+                if op == "switch" and "context" not in body:
+                    raise ValueError("请选择展示场景")
+                if op != "switch" and body.get("expected_context") != desk.context:
+                    return self.send(
+                        {"error": "其他页面已切换场景。请重新选择当前展示场景。"},
+                        status=409,
+                    )
+                if op == "consent" and not {"draft", "draft_domain", "id"} <= body.keys():
+                    raise ValueError("缺少待保存内容")
+                result = desk.dispatch(body)
             except (ValueError, KeyError, TypeError, AttributeError):
                 return self.send({"error": "请检查输入或重新确认操作。"}, status=400)
             except sqlite3.Error:

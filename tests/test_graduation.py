@@ -6,6 +6,7 @@ import json
 import re
 import sqlite3
 import threading
+import time
 
 import pytest
 
@@ -207,15 +208,17 @@ def test_invalid_requests(desk, body):
 
 
 def test_http_origin_nonce_and_same_host_required(desk):
+    card = save(desk, "请保密，我的饮料少糖")
     with make_server(desk, 0) as srv:
         thread = threading.Thread(target=srv.serve_forever, daemon=True)
         thread.start()
         try:
             host = f"127.0.0.1:{srv.server_port}"
 
-            def send(method, path, **headers):
+            def send(method, path, payload=None, **headers):
                 with closing(http.client.HTTPConnection(host, timeout=3)) as c:
-                    c.request(method, path, body=b"{}", headers=headers)
+                    raw = None if method == "GET" else json.dumps(payload or {}).encode()
+                    c.request(method, path, body=raw, headers=headers)
                     res = c.getresponse()
                     return res.status, res.read(), res.headers
 
@@ -223,12 +226,64 @@ def test_http_origin_nonce_and_same_host_required(desk):
             assert status == 200 and h["Cache-Control"] == "no-store"
             token = re.search(rb'<script nonce="([^"]+)"', body)[1].decode()
             valid = {"X-Desk": token, "Origin": "http://" + host}
-            assert send("POST", "/api", **valid)[0] == 200
+            def post(**payload):
+                status, data, _ = send("POST", "/api", payload, **valid)
+                return status, json.loads(data)
+
+            assert post()[1]["cards"] == []
+            assert post(op="state", expected_context=PRIVATE)[1]["cards"][0]["id"] == card["id"]
+            for op in ("state", "query", "clear", "delete"):
+                code, body = post(op=op, expected_context=PUBLIC, id=card["id"], text="饮料")
+                assert code == 409 and set(body) == {"error"}
+            assert post(op="query", text="饮料")[0] == 409
+            assert post(op="switch")[0] == 400
+            assert post(op="switch", context=PUBLIC)[1]["cards"] == []
+            assert post(op="clear", context=PRIVATE, expected_context=PUBLIC)[1]["context"] == PUBLIC
+            assert post(op="delete", id=card["id"], expected_context=PUBLIC)[0] == 400
+            assert post(op="switch", context=PRIVATE)[1]["cards"][0]["id"] == card["id"]
+            preview = post(op="inspect", text="温水", expected_context=PRIVATE)[1]
+            assert post(op="consent", nonce=preview["nonce"], expected_context=PRIVATE)[0] == 400
             for extra in [{"Origin": "null"}, {"Host": "not.local"}, {"X-Desk": "bad"}]:
                 assert send("POST", "/api", **(valid | extra))[0] == 403
+            # Split a rejected write across packets. A premature close may
+            # reset the connection on Windows, losing the denial response.
+            raw = json.dumps(dict(op="delete", expected_context=PRIVATE, id=card["id"])).encode()
+            with closing(http.client.HTTPConnection(host, timeout=3)) as c:
+                c.putrequest("POST", "/api")
+                c.putheader("Content-Length", str(len(raw)))
+                c.putheader("Origin", valid["Origin"])
+                c.putheader("X-Desk", "invalid")
+                c.endheaders(raw[:1])
+                time.sleep(0.03)
+                c.send(raw[1:])
+                denied = c.getresponse()
+                assert denied.status == 403 and denied.read() == b"{}"
+            assert post(op="state", expected_context=PRIVATE)[1]["cards"][0]["id"] == card["id"]
         finally:
             srv.shutdown()
             thread.join()
+
+
+@pytest.mark.parametrize("change", [{"draft": "更换输入"}, {"draft_domain": "travel"}, {"id": ""}])
+def test_edited_draft_consent_is_specific_and_single_use(desk, change):
+    prior = save(desk, "请保密，饮料少糖")
+    proposal = command(desk, "inspect", text="常温饮料", id=prior["id"])
+    fields = dict(nonce=proposal["nonce"], draft="常温饮料", draft_domain="food", id=prior["id"])
+    with pytest.raises(ValueError):
+        command(desk, "consent", public=True, **(fields | change))
+    with pytest.raises(ValueError):
+        command(desk, "consent", **fields)
+    assert desk.cards() == [prior]
+
+
+def test_example_resets_recent_turns_but_preserves_saved_memory(desk):
+    saved = save(desk, "我喜欢喝温水")
+    command(desk, "query", text="喝什么？")
+    view = command(desk, "observe", text="请保密")
+    assert view["turn_count"] == 1 and view["turn_domain"] == "food"
+    result = command(desk, "inspect", text="常温饮料", fresh_input=True)
+    assert result["turn_count"] == 0 and not desk.questions
+    assert result["decision"]["level"] != "S3" and desk.cards() == [saved]
 
 
 def test_replay_evidence():

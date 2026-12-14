@@ -457,3 +457,9 @@ The managed reproduction ran on verified Qwen2.5-3B-Instruct Q4_K_M and llama.cp
 ## 2026-12-14 · Shared-view transport regression
 
 `python -B gateway/check_shared_view.py` twice observed Windows error 10054 on a deliberately rejected POST. A split-body probe reproduced six resets in 24 requests. The shared-view handler now drains a bounded body under a deadline before returning 403. The rerun returned 24/24 denials for each shared-mode body condition and 24/24 successes for the private control. Rejected content was absent from the final snapshot. All seven compatibility checks passed after the change, including Go vet, race, 10 runs of the split POST test, four browser cases and both historical offline checks. `graduation/results/compatibility.json` retains the original failures and exact commands.
+
+## 2026-12-14 · 工作台跨标签页与编辑回归
+
+场景切换后，旧标签页的读取和修改请求现在必须携带与服务端一致的 `expected_context`。不一致时只返回 409 和提示。前端在切换时清空显示并忽略迟到的回答。查询、编辑和新输入各自重置草稿或授权，样例重置上文及任务域。已经显示在另一窗口的内容仍需所有者主动清除。
+
+首轮专项检查有 12 项因旧临时目录访问受限而未开始，另有一次 Windows 拒绝 POST 时提前断开。改用独立临时目录。工作台在返回 403 前限时读取并丢弃小请求体，不解析或执行被拒请求。补充分包拒写后原记录仍存在的断言。`python -B -m pytest -p no:cacheprovider -q tests/test_graduation.py tests/test_privacy_study.py tests/test_governed_memory.py` 修复后 39 项通过，耗时 4.73 秒。`python -B -m graduation.check_browser` 在 1280 和 390 像素均通过旧页拦截、草稿隔离与迟到回答隐藏，删除 2 项、残留 0 项，未见脚本错误或横向溢出。原始日志在本机 `build/graduation/qa/desk-*.log` 与 `build/desk-qa/browser.json`。
