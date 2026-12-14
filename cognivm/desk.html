@@ -266,7 +266,7 @@ const scopes = {
 const batchSize = 12;
 let mode = sessionStorage.getItem('desk-context') || '__INITIAL_CONTEXT__';
 let editing = '', nonce = '', pending = false, requestNumber = 0, freshInput = false;
-let cards = [], filtered = [], shown = 0;
+let cards = [], filtered = [], shown = 0, cardsRevision = '';
 
 function node(tag, text, cls) {
   const el = document.createElement(tag);
@@ -314,6 +314,7 @@ function cover() {
   reset();
   clearFilters();
   cards = [];
+  cardsRevision = '';
   filtered = [];
   $('cards').replaceChildren();
   $('boundaries').replaceChildren();
@@ -471,8 +472,11 @@ function render(r) {
       control(row, '撤销纠偏', () => send('revoke_boundary', {id:rule.id}));
       rules.append(row);
     }
-    cards = r.cards;
-    filterCards();
+    if (Array.isArray(r.cards)) {
+      cards = r.cards;
+      cardsRevision = r.cards_revision || '';
+      filterCards();
+    }
   }
   put('turns', r.turn_count && r.turn_domain === $('domain').value ? '已暂存 ' + r.turn_count + ' 轮上文' : '');
 }
@@ -520,6 +524,7 @@ async function send(op, extra = {}) {
       sessionStorage.setItem('desk-context', target);
     }
   }
+  if (target === 'private_solo') data.cards_revision = cardsRevision;
   if (op === 'query' || op === 'observe') {
     editing = '';
     clearPreview();

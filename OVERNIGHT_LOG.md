@@ -548,3 +548,7 @@ python -B -X utf8 -m pytest -q tests/test_projection_contract.py tests/test_feed
 
 独立 git archive 解压后 python -B -X utf8 -m graduation.qa，20/20 项退出 0。Python 3.13.12：341 passed（81.86s）；3.10.19：同批 341 passed（93.61s）。Go test、vet、race 通过。实测 1280/390 工作台和共享页，320–1280 五宽度双语官网；50s 视频 1200 帧、10 条字幕时段均有音频、完整解码通过。两版隔离 wheel 安装和只读 MCP 查询撤销通过；最初额外安装探针写成字面换行导致空响应，修正探针后复测，两版均通过。用途实跑 864 行、纠偏 1560 行仅计时字段不同。
 核对 20 项日志哈希、263 处本地链接、27 个 wheel 文件、25 项基准代码摘要、归档受测文件逐字节未变。见 graduation/results/refactor/acceptance.json 和 graduation/TEST_REPORT.md。本地 dist/decisions-5c6a99a/ 放置干净源码、wheel、checks.zip 和 SHA256SUMS。预留用户论文及调研文件不纳入提交；评分边界、4 个用途漏例、升版时旧卡需复核、耗时上升与未完成人工盲审见 graduation/DECISIONS.md。最后提交仅追加验收凭据和文档，发布目标仅 product-polish。
+
+### 2026-12-14 · 读取路径回归与修复（3995051 后）
+- 先跑 tests/test_read_paths.py：3 failed、2 passed（重复解密、无条件重发、相同授权重复计算）。修改后含版本、撤销、并发、用途等七套测试 75 passed。浏览器 1280 / 390 两档通过，无页面异常或横向溢出；测试日志 build/next/read-{red,green}.log 和 browser-read.log。
+- 私密卡片按连接写计数与跨连接提交版本失效；返回副本，退出私密、清空、关闭即释放。客户端显式提交随机修订号，未变才返回 null，旧调用方照常获取列表。查询只复用一份无正文的索引，每次重新检查授权、读取选中内容与判断用途。相同表示只计最新一条；过期、回拨和事务内绕开旧快照。耗时另用同机前后对照测量。

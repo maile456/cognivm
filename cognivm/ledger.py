@@ -32,6 +32,7 @@ class EventHeader:
     created_at_ms: int
     impact_tags: List[str]
     policy: EffectiveScopePolicy
+    parents: tuple[str, ...] = ()
 
 
 def _xor_keystream(data: bytes, key: bytes, nonce: bytes) -> bytes:
@@ -101,6 +102,7 @@ class ImmutableColdLedger:
     """Append-only encrypted event log backed by SQLite (in-memory or disk)."""
 
     def __init__(self, db_path: str = ":memory:") -> None:
+        self._recall_cache = None
         self._db_path = db_path
         self._lock = threading.RLock()
         self._conn = sqlite3.connect(db_path, check_same_thread=False)
@@ -114,6 +116,7 @@ class ImmutableColdLedger:
     def open_reader(cls, db_path):
         """Open an existing upgraded file without schema changes or write services."""
         reader = cls.__new__(cls)
+        reader._recall_cache = None
         reader._db_path = str(db_path)
         reader._lock = threading.RLock()
         uri = Path(db_path).expanduser().resolve(strict=True).as_uri() + "?mode=ro"
@@ -362,6 +365,40 @@ class ImmutableColdLedger:
         with self._lock:
             return self._conn.execute("PRAGMA data_version").fetchone()[0]
 
+    def read_stamp(self):
+        """Local DML (even rolled back) + commits from other connections.
+
+        Take before a read, never after it. A transaction can observe a stale
+        snapshot or an intermediate write: never reuse/store one in that case.
+        """
+        with self._lock:
+            if self._conn.in_transaction:
+                return None
+            return self._conn.total_changes, self.data_version()
+
+    def management_rows(self, prefix: str):
+        """Private card inputs, with policy and visibility in the same SQL snapshot."""
+        events, policies, inactive = {}, {}, set()
+        with self._lock:
+            rows = self._conn.execute("""
+                SELECT e.*, k.key_material, p.policy, e.event_id IN (
+                    SELECT event_id FROM inactive_versions WHERE until_ms=0 OR until_ms>?
+                )
+                FROM events e LEFT JOIN key_vault k ON k.key_id=e.encryption_key_id
+                LEFT JOIN event_policies p ON p.event_id=e.event_id
+                WHERE e.shredded=0 AND substr(e.session_id,1,length(?))=?
+                ORDER BY e.lamport_ts, e.rowid
+            """, (int(time.time()*1000), prefix, prefix))
+            for row in rows:
+                event = self._row_to_event(row[:-2])
+                key = event.event_id
+                events[key] = event
+                if row[-2] is not None:
+                    policies[key] = EffectiveScopePolicy(**json.loads(row[-2]))
+                if row[-1]:
+                    inactive.add(key)
+        return events, policies, inactive
+
     def retired_ids(self):
         """Only permanent retirement evicts a page; leases merely mask it."""
         with self._lock:
@@ -392,26 +429,50 @@ class ImmutableColdLedger:
                     result[eid] = EffectiveScopePolicy(**json.loads(raw))
             return result
 
-    def recall_index(self, *, session_prefix: str, domain: str, now_ms=None) -> Dict[str, EventHeader]:
-        """Build a request-local index. Only a subsequent selected read decodes text."""
+    def recall_index(self, **kwargs):
+        """Independent public snapshot; cached policy objects stay internal."""
+        from copy import deepcopy
+        return deepcopy(self._recall_index(**kwargs))
+
+    def _recall_index(self, *, session_prefix: str, domain: str, now_ms=None) -> Dict[str, EventHeader]:
+        """One bounded metadata snapshot. Never retain keys, text or query results.
+
+        The earliest lease anywhere may unmask an older version, even if that
+        lease itself is absent from this index. Also handle clocks going back.
+        """
         with self._lock:
+            now = int(time.time()*1000) if now_ms is None else now_ms
+            stamp = self.read_stamp()
+            key = (stamp, session_prefix, domain)
+            if stamp is not None and self._recall_cache is not None:
+                previous, start, until, index = self._recall_cache
+                if key == previous and start <= now and (until is None or now < until):
+                    return index
+            self._recall_cache = None
             rows = self._conn.execute("""
                 SELECT e.event_id, e.entity_id, e.modality, e.valid_from_ms, e.valid_until_ms,
-                       e.created_at_ms, e.impact_tags, p.policy
+                       e.created_at_ms, e.impact_tags, p.policy,
+                       (SELECT json_group_array(parent_id) FROM event_lineage
+                        WHERE child_id=e.event_id),
+                       (SELECT min(expires_at_ms) FROM event_policies WHERE expires_at_ms>?)
                 FROM events e JOIN event_policies p USING(event_id)
                 WHERE e.shredded=0 AND e.domain=? AND e.status='confirmed'
                   AND e.entity_id='user:self' AND e.modality='real'
                   AND e.event_id NOT IN (SELECT event_id FROM inactive_versions WHERE until_ms=0 OR until_ms>?)
                   AND substr(e.session_id, 1, length(?))=?
                 ORDER BY e.lamport_ts, e.rowid
-            """, (domain, int(time.time()*1000) if now_ms is None else now_ms, session_prefix, session_prefix))
-            return {
-                key: EventHeader(
-                    key, ScopeHeader(entity, Modality(mode), domain, start, end),
+            """, (now, domain, now, session_prefix, session_prefix))
+            index = {}
+            until = None
+            for eid, entity, mode, start, end, created, tags, raw, parents, until in rows:
+                index[eid] = EventHeader(
+                    eid, ScopeHeader(entity, Modality(mode), domain, start, end),
                     created, json.loads(tags), EffectiveScopePolicy(**json.loads(raw)),
+                    tuple(json.loads(parents)),
                 )
-                for key, entity, mode, start, end, created, tags, raw in rows
-            }
+            if stamp is not None and index:
+                self._recall_cache = key, now, until, index
+            return index
 
     def confirm_entry(
         self, entry: CognitiveEntry, *, hard: bool, procedure_slot: Optional[str] = None,
@@ -857,4 +918,5 @@ class ImmutableColdLedger:
 
     def close(self) -> None:
         with self._lock:
+            self._recall_cache = None
             self._conn.close()

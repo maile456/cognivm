@@ -11,12 +11,12 @@ from .purpose import applicable, raw_applicable
 PUBLIC = ExposureContext.PUBLIC_SCREEN.value
 
 
-def grants_by_source(ledger, events):
+def grants_by_source(ledger, events, *, indexed=False):
     views = [e for e in events.values() if "view" in e.impact_tags]
-    parents = ledger.parents_by_child([e.event_id for e in views])
+    parents = {} if indexed else ledger.parents_by_child([e.event_id for e in views])
     grants = {}
     for e in views:
-        for parent in parents.get(e.event_id, ()):
+        for parent in (e.parents if indexed else parents.get(e.event_id, ())):
             grants[(parent, e.scope.domain, "agent" in e.impact_tags)] = e
     return grants
 
@@ -26,9 +26,9 @@ def select_memories(
 ):
     # No raw entry, identifier, match score or metadata crosses the response boundary.
     now = int(time.time() * 1000) if clock is None else clock
-    events = ledger.recall_index(session_prefix="desk-", domain=domain, now_ms=now)
+    events = ledger._recall_index(session_prefix="desk-", domain=domain, now_ms=now)
     grants = (
-        grants_by_source(ledger, events)
+        grants_by_source(ledger, events, indexed=True)
         if agent or (context == PUBLIC and abstract)
         else {}
     )
@@ -60,13 +60,17 @@ def select_memories(
         for event in ledger.list_events(event_ids=ids, current_only=True, now_ms=now)
         if not event.shredded
     }
+    # For equal text and representation, overlap is identical and freshness
+    # is monotone. A dominated copy can never change the top distinct texts.
+    latest = {}
+    for source, key in selected:
+        if key in contents:
+            group = (key != source.event_id, contents[key])
+            latest[group] = max(latest.get(group, source.created_at_ms), source.created_at_ms)
+
     a = _features(query)
     candidates = []
-    for source, key in selected:
-        if key not in contents:
-            continue
-        text = contents[key]
-        from_grant = key != source.event_id
+    for (from_grant, text), created in latest.items():
         if from_grant:
             if not applicable(text, query, domain):
                 continue
@@ -77,6 +81,6 @@ def select_memories(
         overlap = len(a & b) / math.sqrt(len(a) * len(b))
         if not from_grant and not raw_applicable(text, query, domain, overlap):
             continue
-        freshness = 2 ** (-max(0, now - source.created_at_ms) / (30 * 86400_000))
+        freshness = 2 ** (-max(0, now - created) / (30 * 86400_000))
         candidates.append((overlap + 0.2 * freshness, text))
     return list(dict.fromkeys(v for _, v in sorted(candidates, reverse=True)))[:3]

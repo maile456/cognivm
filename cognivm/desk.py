@@ -41,6 +41,7 @@ class Desk:
         self.domain = None
         self.pending = None
         self.context = PRIVATE
+        self._snapshot = None
         self.session = secrets.token_hex(8)
         # The new, committed version carries a redo marker. Retire its predecessor
         # before serving any request, including after a crash between commits.
@@ -61,28 +62,42 @@ class Desk:
         self.pending = None
         self.detector.reset()
         self.domain = None
+        self._snapshot = None
         self.session = secrets.token_hex(8)
 
     def close(self):
         self._clear_session()
         self.vm.close()
 
-    def _events(self):
-        self.vm.purge_expired()
-        return {
-            e.event_id: e for e in self.vm.ledger.list_events(session_prefix="desk-")
-        }
-
     @staticmethod
     def _grade(e):
         return next((t[6:] for t in e.impact_tags if t.startswith("grade:")), "S3")
 
+    @staticmethod
+    def _copy_cards(cards):
+        # All other fields are immutable values. Callers may edit their copy.
+        return [dict(c, children=c["children"].copy()) for c in cards]
+
     def cards(self):
+        return self._copy_cards(self._card_snapshot()[1])
+
+    def _card_snapshot(self):
         if self.context != PRIVATE:
-            return []
-        events = self._events()
-        inactive = set()
-        policies = self.vm.ledger.policies(list(events), inactive=inactive)
+            self._snapshot = None
+            return None, []
+        self.vm.purge_expired()
+        stamp = self.vm.ledger.read_stamp()
+        if self._snapshot is not None and self._snapshot[0] == stamp:
+            return self._snapshot[1:]
+        self._snapshot = None
+        cards = self._project_cards()
+        revision = secrets.token_hex(16)
+        if stamp is not None:
+            self._snapshot = (stamp, revision, cards)
+        return revision, cards
+
+    def _project_cards(self):
+        events, policies, inactive = self.vm.ledger.management_rows("desk-")
         grants = grants_by_source(self.vm.ledger, events)
         sources = [
             key
@@ -456,7 +471,7 @@ class Desk:
             result = self._manage(op, body)
         else:
             raise DeskInputError("未知操作")
-        cards = self.cards()
+        revision, cards = self._card_snapshot()
         if op == "browse":
             result["suggestions"] = list(
                 dict.fromkeys(
@@ -469,9 +484,15 @@ class Desk:
                     and not c.get("subject")
                 )
             )
+        # Null is an explicit "unchanged" only for clients with the same
+        # private snapshot. A context transition always supplies a full list.
+        unchanged = False
+        if revision and "cards_revision" in body:
+            result["cards_revision"] = revision
+            unchanged = body["cards_revision"] == revision
         return dict(
             result,
-            cards=cards,
+            cards=None if unchanged else self._copy_cards(cards),
             boundaries=self.boundaries.list() if self.context == PRIVATE else [],
             context=self.context,
             model=bool(self.model),
