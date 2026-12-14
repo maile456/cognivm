@@ -515,3 +515,8 @@ The managed reproduction ran on verified Qwen2.5-3B-Instruct Q4_K_M and llama.cp
 
 - 首次独立导出的候选源码包通过 14/14 项验收，Python 3.10.19 和 3.13.12 各 261 passed。GitHub 拒绝新增 Actions 工作流，原分支没有被修改。完整候选和配置留在本机 codex/desk-ci 分支，没有修改账户授权。
 - 对外分支不带工作流，也不声称有远端 CI 结果。保留完整本地验收器和贡献者说明。重新导出不含工作流的源码包进行验收。
+
+## 2026-12-14 · 工程复核 8：发布包复验
+
+- 对不含工作流的 26683f7 执行 git archive 并独立解压。Python 3.10.19 下 261 passed / 22.90s；3.13.12 下 261 passed / 25.56s。python -X utf8 -B -m graduation.qa 的 14/14 项通过，包括 Go test、vet、race，168 条存储与策略复核、浏览器和音视频。逐项重算 14 份日志哈希，校验测试后归档源文件字节均未改变。实测值与边界见 graduation/TEST_REPORT.md、graduation/results/polish_qa.json。
+- 本机 dist/polish-26683f7/ 内含实测源码 ZIP、安装 wheel、检查原始日志和 SHA256SUMS。另核对 23 个安装包文件、基准 21 个源码摘要和 190 处文档本地链接。验收完成后仅追加本段、报告和结果 JSON，文档/表格专项 8 项通过。原始日志留本机，主干及原有论文改动、未跟踪调研文档与学校个人材料均未纳入本次变更。
