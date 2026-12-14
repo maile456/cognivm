@@ -66,6 +66,11 @@ def main(argv=None, *, default_db=None) -> int:
     parser.add_argument(
         "--model-url", help="Optional local model, e.g. http://127.0.0.1:18089/v1"
     )
+    parser.add_argument(
+        "--semantic-model",
+        metavar="DIR",
+        help="Local pinned encoder for separately approved S3 corrections (no downloads)",
+    )
     args = parser.parse_args(argv)
     port = args.port if args.port is not None else (0 if args.demo else 8766)
     if not 0 <= port <= 65535:
@@ -74,7 +79,12 @@ def main(argv=None, *, default_db=None) -> int:
         model = LocalModel(args.model_url) if args.model_url is not None else None
         selected = args.db if args.db is not None else default_db
         db = resolve_db(":memory:" if args.demo else selected)
-        desk = Desk(db, model)
+        if args.semantic_model is None:
+            desk = Desk(db, model)
+        else:
+            from .semantic import LocalEncoder
+
+            desk = Desk(db, model, semantic=LocalEncoder(args.semantic_model))
     except (OSError, ValueError, sqlite3.Error) as exc:
         parser.error(f"Cannot start workspace: {exc}")
     with closing(desk):

@@ -111,7 +111,14 @@ class AdaptiveDetector:
         self.prototypes = {}
 
     def correct(
-        self, text: str, level: str, *, user="local", domain="general", remember=False
+        self,
+        text: str,
+        level: str,
+        *,
+        user="local",
+        domain="general",
+        remember=False,
+        semantic=False,
     ):
         if (
             level not in LEVELS
@@ -128,12 +135,16 @@ class AdaptiveDetector:
             self.reset(user)
             return False
         key = (domain, _features(text))
+        if semantic is True and remember is not True:
+            raise ValueError("语义纠偏需同时同意长期纠偏")
         if remember is True:
             if level != "S3" or self.boundaries is None:
                 raise ValueError(
                     "Only S3 corrections on a configured store can persist"
                 )
-            self.boundaries._remember(text, user=user, domain=domain)
+            self.boundaries._remember(
+                text, user=user, domain=domain, semantic=semantic is True
+            )
             # Never cache a durable rule here: a different desk may revoke it.
             self.prototypes.get(user, {}).pop(key, None)
             return True
@@ -258,10 +269,24 @@ class AdaptiveDetector:
                 reason += "，匹配你的纠偏记录"
         if adapt and grade != "S4" and self.boundaries is not None:
             score, rule = self.boundaries.match(last, user=user, domain=domain)
+            path = "+boundary"
+            if not rule and grade < "S3":
+                try:
+                    score, rule = self.boundaries.semantic_match(
+                        last, user=user, domain=domain
+                    )
+                    path = "+semantic"
+                except ValueError:
+                    score, rule = self.boundaries.match(
+                        last, user=user, domain=domain, fallback=True
+                    )
+                    stage += "+semantic_error"
+                    reason += "，语义纠偏暂不可用，等待确认"
+                    uncertain = True
             if rule:
                 grade = max(grade, "S3")
                 best = score
-                stage += "+boundary"
+                stage += path
                 reason += f"，匹配长期纠偏 {rule[:8]}"
         ask = grade != "S4" and (grade == "S3" or uncertain)
         action = _policy_from_level(PrivacyLevel(grade))[0].value

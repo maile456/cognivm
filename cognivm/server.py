@@ -7,7 +7,7 @@ import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from importlib.resources import files
 
-from .desk import DeskInputError
+from .desk import DeskInputError, StaleMemory
 
 
 def make_server(desk, port=8766, *, html=None):
@@ -109,6 +109,8 @@ def make_server(desk, port=8766, *, html=None):
                 ):
                     raise ValueError("缺少待保存内容")
                 result = desk.dispatch(body)
+            except StaleMemory as exc:
+                return self.send({"error": str(exc), "stale_card": True}, status=400)
             except DeskInputError as exc:
                 return self.send({"error": str(exc)}, status=400)
             except (ValueError, KeyError, TypeError, AttributeError):

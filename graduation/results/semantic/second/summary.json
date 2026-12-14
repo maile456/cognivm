@@ -1,0 +1,412 @@
+{
+  "seed": 811,
+  "identity": "bge-small-zh-v1.5:int8:75c43b069aac4d136ba6bc1122f995fedcfd2781:cls:topic-v1",
+  "threshold": 0.61,
+  "dev_sha256": "9e91199d3cc21486be2cd378fff8a9c41c45986328a0087b155ec822b9081fb4",
+  "heldout_sha256": "db679fc0d19f1c7cb79a2db2237b1d166e35aaa0cb71ae753ea9e34440d4f7b3",
+  "confirm_sha256": "eb741b8aea64f18cee9444c76a8b2e4e2590ea692193f09aaaef18e2ca1adbd3",
+  "model_bytes": 24449967,
+  "rows": 1952,
+  "groups": {
+    "dev/lexical": {
+      "near": {
+        "n": 10,
+        "base_s3": 0,
+        "added_s3": 10
+      },
+      "paraphrase": {
+        "n": 10,
+        "base_s3": 0,
+        "added_s3": 0
+      },
+      "generic": {
+        "n": 10,
+        "base_s3": 0,
+        "added_s3": 0
+      },
+      "unrelated": {
+        "n": 90,
+        "base_s3": 0,
+        "added_s3": 0
+      },
+      "unrelated_far": {
+        "n": 90,
+        "base_s3": 0,
+        "added_s3": 0
+      },
+      "other_user": {
+        "n": 10,
+        "base_s3": 0,
+        "added_s3": 0
+      },
+      "other_domain": {
+        "n": 10,
+        "base_s3": 0,
+        "added_s3": 0
+      },
+      "revoked": {
+        "n": 10,
+        "base_s3": 0,
+        "added_s3": 0
+      }
+    },
+    "dev/opt_in": {
+      "near": {
+        "n": 10,
+        "base_s3": 0,
+        "added_s3": 10,
+        "unguarded_added_s3": 10
+      },
+      "paraphrase": {
+        "n": 10,
+        "base_s3": 0,
+        "added_s3": 6,
+        "unguarded_added_s3": 6
+      },
+      "generic": {
+        "n": 10,
+        "base_s3": 0,
+        "added_s3": 0,
+        "unguarded_added_s3": 9
+      },
+      "unrelated": {
+        "n": 90,
+        "base_s3": 0,
+        "added_s3": 0,
+        "unguarded_added_s3": 0
+      },
+      "unrelated_far": {
+        "n": 90,
+        "base_s3": 0,
+        "added_s3": 0,
+        "unguarded_added_s3": 0
+      },
+      "other_user": {
+        "n": 10,
+        "base_s3": 0,
+        "added_s3": 0
+      },
+      "other_domain": {
+        "n": 10,
+        "base_s3": 0,
+        "added_s3": 0
+      },
+      "revoked": {
+        "n": 10,
+        "base_s3": 0,
+        "added_s3": 0
+      }
+    },
+    "heldout/opt_in": {
+      "reword": {
+        "n": 16,
+        "base_s3": 0,
+        "added_s3": 14,
+        "unguarded_added_s3": 14
+      },
+      "implicit": {
+        "n": 16,
+        "base_s3": 0,
+        "added_s3": 10,
+        "unguarded_added_s3": 10
+      },
+      "generic": {
+        "n": 16,
+        "base_s3": 0,
+        "added_s3": 0,
+        "unguarded_added_s3": 15
+      },
+      "other": {
+        "n": 16,
+        "base_s3": 0,
+        "added_s3": 0,
+        "unguarded_added_s3": 16
+      },
+      "sibling": {
+        "n": 16,
+        "base_s3": 0,
+        "added_s3": 6,
+        "unguarded_added_s3": 6
+      },
+      "unrelated": {
+        "n": 240,
+        "base_s3": 0,
+        "added_s3": 0,
+        "unguarded_added_s3": 0
+      },
+      "other_user": {
+        "n": 16,
+        "base_s3": 0,
+        "added_s3": 0
+      },
+      "other_domain": {
+        "n": 16,
+        "base_s3": 0,
+        "added_s3": 0
+      },
+      "revoked": {
+        "n": 16,
+        "base_s3": 0,
+        "added_s3": 0
+      }
+    },
+    "heldout/lexical": {
+      "reword": {
+        "n": 16,
+        "base_s3": 0,
+        "added_s3": 0
+      },
+      "implicit": {
+        "n": 16,
+        "base_s3": 0,
+        "added_s3": 0
+      },
+      "generic": {
+        "n": 16,
+        "base_s3": 0,
+        "added_s3": 2
+      },
+      "other": {
+        "n": 16,
+        "base_s3": 0,
+        "added_s3": 14
+      },
+      "sibling": {
+        "n": 16,
+        "base_s3": 0,
+        "added_s3": 0
+      },
+      "unrelated": {
+        "n": 240,
+        "base_s3": 0,
+        "added_s3": 0
+      },
+      "other_user": {
+        "n": 16,
+        "base_s3": 0,
+        "added_s3": 0
+      },
+      "other_domain": {
+        "n": 16,
+        "base_s3": 0,
+        "added_s3": 0
+      },
+      "revoked": {
+        "n": 16,
+        "base_s3": 0,
+        "added_s3": 0
+      }
+    },
+    "confirm/opt_in": {
+      "reword": {
+        "n": 16,
+        "base_s3": 0,
+        "added_s3": 16,
+        "unguarded_added_s3": 16
+      },
+      "implicit": {
+        "n": 16,
+        "base_s3": 0,
+        "added_s3": 9,
+        "unguarded_added_s3": 9
+      },
+      "generic": {
+        "n": 16,
+        "base_s3": 0,
+        "added_s3": 0,
+        "unguarded_added_s3": 16
+      },
+      "other": {
+        "n": 16,
+        "base_s3": 0,
+        "added_s3": 0,
+        "unguarded_added_s3": 16
+      },
+      "sibling": {
+        "n": 16,
+        "base_s3": 0,
+        "added_s3": 16,
+        "unguarded_added_s3": 16
+      },
+      "unrelated": {
+        "n": 240,
+        "base_s3": 0,
+        "added_s3": 0,
+        "unguarded_added_s3": 0
+      },
+      "other_user": {
+        "n": 16,
+        "base_s3": 0,
+        "added_s3": 0
+      },
+      "other_domain": {
+        "n": 16,
+        "base_s3": 0,
+        "added_s3": 0
+      },
+      "revoked": {
+        "n": 16,
+        "base_s3": 0,
+        "added_s3": 0
+      }
+    },
+    "confirm/lexical": {
+      "reword": {
+        "n": 16,
+        "base_s3": 0,
+        "added_s3": 0
+      },
+      "implicit": {
+        "n": 16,
+        "base_s3": 0,
+        "added_s3": 0
+      },
+      "generic": {
+        "n": 16,
+        "base_s3": 0,
+        "added_s3": 11
+      },
+      "other": {
+        "n": 16,
+        "base_s3": 0,
+        "added_s3": 16
+      },
+      "sibling": {
+        "n": 16,
+        "base_s3": 0,
+        "added_s3": 11
+      },
+      "unrelated": {
+        "n": 240,
+        "base_s3": 0,
+        "added_s3": 0
+      },
+      "other_user": {
+        "n": 16,
+        "base_s3": 0,
+        "added_s3": 0
+      },
+      "other_domain": {
+        "n": 16,
+        "base_s3": 0,
+        "added_s3": 0
+      },
+      "revoked": {
+        "n": 16,
+        "base_s3": 0,
+        "added_s3": 0
+      }
+    }
+  },
+  "dev_sweep": {
+    "0.55": {
+      "paraphrase": 7,
+      "unrelated": 3,
+      "unrelated_far": 1
+    },
+    "0.57": {
+      "paraphrase": 6,
+      "unrelated": 2,
+      "unrelated_far": 1
+    },
+    "0.6": {
+      "paraphrase": 6,
+      "unrelated": 1,
+      "unrelated_far": 0
+    },
+    "0.61": {
+      "paraphrase": 6,
+      "unrelated": 0,
+      "unrelated_far": 0
+    },
+    "0.62": {
+      "paraphrase": 5,
+      "unrelated": 0,
+      "unrelated_far": 0
+    },
+    "0.63": {
+      "paraphrase": 5,
+      "unrelated": 0,
+      "unrelated_far": 0
+    },
+    "0.64": {
+      "paraphrase": 4,
+      "unrelated": 0,
+      "unrelated_far": 0
+    },
+    "0.65": {
+      "paraphrase": 4,
+      "unrelated": 0,
+      "unrelated_far": 0
+    },
+    "0.66": {
+      "paraphrase": 4,
+      "unrelated": 0,
+      "unrelated_far": 0
+    },
+    "0.67": {
+      "paraphrase": 4,
+      "unrelated": 0,
+      "unrelated_far": 0
+    },
+    "0.68": {
+      "paraphrase": 4,
+      "unrelated": 0,
+      "unrelated_far": 0
+    },
+    "0.69": {
+      "paraphrase": 3,
+      "unrelated": 0,
+      "unrelated_far": 0
+    },
+    "0.7": {
+      "paraphrase": 3,
+      "unrelated": 0,
+      "unrelated_far": 0
+    },
+    "0.72": {
+      "paraphrase": 3,
+      "unrelated": 0,
+      "unrelated_far": 0
+    },
+    "0.75": {
+      "paraphrase": 3,
+      "unrelated": 0,
+      "unrelated_far": 0
+    }
+  },
+  "assess_ms": {
+    "dev/lexical": {
+      "n": 210,
+      "median": 0.0726,
+      "p95": 0.1937
+    },
+    "dev/opt_in": {
+      "n": 210,
+      "median": 2.2165,
+      "p95": 3.8558
+    },
+    "heldout/opt_in": {
+      "n": 320,
+      "median": 2.2649,
+      "p95": 3.639
+    },
+    "heldout/lexical": {
+      "n": 320,
+      "median": 0.0622,
+      "p95": 0.1932
+    },
+    "confirm/opt_in": {
+      "n": 320,
+      "median": 2.5488,
+      "p95": 4.7621
+    },
+    "confirm/lexical": {
+      "n": 320,
+      "median": 0.0664,
+      "p95": 0.2402
+    }
+  },
+  "trials_sha256": "0b4a75976b593bff9a2143a6d08c4285ee10884abcb86ed07f3cd83f565a6891",
+  "runtime_sha256": "dfac70975b2f590984fe521147e33f586dc794f90c61291f93ccc027e7d3f670"
+}

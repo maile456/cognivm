@@ -175,6 +175,9 @@ footer {border-top:1px solid var(--line); padding:20px 0; margin:28px 0}
         <button id="stopEdit" class="link private" hidden>退出编辑</button>
         <span id="length">0 / 1024</span>
       </div>
+      <label id="taskChoice" hidden>仅本次
+        <select id="publicTask" aria-label="公屏记忆使用方式"></select>
+      </label>
       <div id="writeActions" class="actions">
         <button class="primary private" id="inspect">检测并预览</button>
         <button id="query">查询记忆</button>
@@ -197,6 +200,7 @@ footer {border-top:1px solid var(--line); padding:20px 0; margin:28px 0}
             <label><input type="checkbox" id="proactive">允许提醒</label>
           </div>
           <label id="learn"><input id="remember" type="checkbox">仅纠正分级时，记住同任务的相似表达为 S3</label>
+          <label id="expand" hidden><input id="semantic" type="checkbox">也识别我换说法的表达。额外在本机保存语义向量，可能透露含义或误判相近话题，可单独撤销本条纠偏。</label>
           <small>默认只在本次会话生效。勾选后保存特征而非原句，仍可能透露偏好，可在私密模式撤销。</small>
           <div class="actions" id="confirmActions">
             <button id="consent" class="primary">确认保存</button>
@@ -257,6 +261,18 @@ for (const option of $('domain').options) {
   domains.set(option.value, option.text);
   $('filterDomain').add(option.cloneNode(true));
 }
+// Public choices are constant for everyone; never enumerate the owner's grants.
+const taskOptions = {
+  food:[['less_sugar','只看甜度建议'], ['less_salt','只看咸淡建议'], ['no_peanut','只看配料建议']],
+  travel:[['few_steps','只看路线建议'], ['quiet','只看住宿建议']],
+  schedule:[['busy','只看排期建议']]
+};
+function resetTask() {
+  $('taskChoice').hidden = mode !== 'public_screen';
+  $('publicTask').replaceChildren(new Option('按问题自动判断','auto'),
+    new Option('不用记忆','off'),
+    ...(taskOptions[$('domain').value] || []).map(([id,label]) => new Option(label,id)));
+}
 const scopes = {
   private: c => !c.public && !c.granted && !c.proactive && !c.agent_granted,
   granted: c => c.granted,
@@ -266,6 +282,7 @@ const scopes = {
 const batchSize = 12;
 let mode = sessionStorage.getItem('desk-context') || '__INITIAL_CONTEXT__';
 let editing = '', nonce = '', pending = false, requestNumber = 0, freshInput = false;
+let semanticEnabled = false;
 let cards = [], filtered = [], shown = 0, cardsRevision = '';
 
 function node(tag, text, cls) {
@@ -286,12 +303,17 @@ function notice(message, error = false) {
 function countDraft() {
   put('length', $('text').value.length + ' / ' + $('text').maxLength);
 }
+function resetSemantic() {
+  $('semantic').checked = false;
+  $('expand').hidden = !semanticEnabled || !$('remember').checked || $('learn').hidden;
+}
 function clearPreview() {
   nonce = '';
   $('combine').hidden = true;
   $('combine').onclick = null;
   $('learn').hidden = $('correction').value !== 'S3';
   for (const key of ['temporary','other','remember']) $(key).checked = false;
+  resetSemantic();
   $('review').hidden = $('answer').hidden = true;
   $('stopEdit').hidden = !editing;
   $('public').checked = $('proactive').checked = false;
@@ -315,7 +337,10 @@ function cover() {
   clearFilters();
   cards = [];
   cardsRevision = '';
+  semanticEnabled = false;
   filtered = [];
+  $('taskChoice').hidden = true;
+  $('publicTask').replaceChildren();
   $('cards').replaceChildren();
   $('boundaries').replaceChildren();
   $('more').hidden = true;
@@ -439,7 +464,10 @@ function filterCards() {
 }
 function render(r) {
   mode = r.context;
+  resetTask();
   const priv = mode === 'private_solo';
+  semanticEnabled = priv && r.semantic_enabled === true;
+  resetSemantic();
   document.body.classList.toggle('shared', !priv);
   document.querySelectorAll('[data-mode]').forEach(b => {
     b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
@@ -468,6 +496,7 @@ function render(r) {
     for (const rule of r.boundaries || []) {
       const row = node('div', '', 'actions');
       row.append(node('small', domains.get(rule.domain) + ' · S3 · ' + rule.id.slice(0,8) +
+        (rule.semantic ? (semanticEnabled ? ' · 含语义' : ' · 语义未启用') : '') +
         ' · ' + new Date(rule.created).toLocaleString('zh-CN')));
       control(row, '撤销纠偏', () => send('revoke_boundary', {id:rule.id}));
       rules.append(row);
@@ -525,6 +554,10 @@ async function send(op, extra = {}) {
     }
   }
   if (target === 'private_solo') data.cards_revision = cardsRevision;
+  if (op === 'query' && target === 'public_screen') {
+    data.public_task = $('publicTask').value || 'auto';
+    resetTask();
+  }
   if (op === 'query' || op === 'observe') {
     editing = '';
     clearPreview();
@@ -544,6 +577,11 @@ async function send(op, extra = {}) {
     if (response.status === 409 || (response.ok && r.context !== target)) {
       cover();
       notice('其他页面已切换场景。请重新选择当前展示场景。', true);
+      return;
+    }
+    if (response.status === 400 && r.stale_card) {
+      cover();
+      notice(r.error, true);
       return;
     }
     if (!response.ok) throw Error(r.error || '请求失败，请刷新页面。');
@@ -587,21 +625,26 @@ $('consent').onclick = () => send('consent', {
 $('correction').onchange = () => {
   $('remember').checked = false;
   $('learn').hidden = $('correction').value !== 'S3';
+  resetSemantic();
 };
+$('remember').onchange = resetSemantic;
 $('correct').onclick = () => send('correct', {
   draft:$('text').value.trim(), draft_domain:$('domain').value,
-  level:$('correction').value, remember:$('remember').checked
+  level:$('correction').value, remember:$('remember').checked,
+  semantic:!$('expand').hidden && $('semantic').checked
 });
 $('example').onclick = () => {
   reset();
   freshInput = true;
   put('turns', '');
   $('domain').value = 'food';
+  resetTask();
   $('text').value = mode === 'private_solo' ? '我确诊了糖尿病，请帮我选择少糖饮料。' : '下午喝什么？';
   countDraft();
   $('text').focus();
 };
 $('domain').onchange = () => {
+  resetTask();
   freshInput = true;
   put('turns', '');
   clearPreview();

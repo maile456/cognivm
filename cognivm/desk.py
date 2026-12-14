@@ -9,16 +9,16 @@ import time
 from dataclasses import asdict, replace
 
 from cognivm import CogniVM
-from cognivm.abstraction import disclose, suggest
+from cognivm.abstraction import HINTS, disclose, suggest
 from cognivm.adaptive import AdaptiveDetector
 from cognivm.boundaries import BoundaryStore
-from cognivm.selection import grants_by_source, select_memories
 from cognivm.privacy import (
     EffectiveScopePolicy,
     ExposureContext,
     PrivacyLevel,
     _policy_from_level,
 )
+from cognivm.selection import grants_by_source, select_memories
 
 DOMAINS = ("food", "travel", "schedule", "general")
 PRIVATE = "private_solo"
@@ -29,11 +29,15 @@ class DeskInputError(ValueError):
     """User-facing validation messages. Never interpolate input or database errors."""
 
 
+class StaleMemory(DeskInputError):
+    """The client's copy of a private card is no longer valid."""
+
+
 class Desk:
-    def __init__(self, db=":memory:", model=None):
+    def __init__(self, db=":memory:", model=None, *, semantic=None):
         self.vm = CogniVM(db_path=str(db))
         self.storage = "temporary" if str(db) in ("", ":memory:") else "persistent"
-        self.boundaries = BoundaryStore(self.vm.ledger)
+        self.boundaries = BoundaryStore(self.vm.ledger, encoder=semantic)
         self.detector = AdaptiveDetector(model, boundaries=self.boundaries)
         self.model = model
         self.turns = []
@@ -147,6 +151,11 @@ class Desk:
 
     def recall(self, query, domain, *, abstract=True, clock=None):
         self.vm.purge_expired()
+        if (
+            self._snapshot is not None
+            and self._snapshot[0] != self.vm.ledger.read_stamp()
+        ):
+            self._snapshot = None
         return select_memories(
             self.vm.ledger, query, domain, self.context, abstract=abstract, clock=clock
         )
@@ -219,7 +228,8 @@ class Desk:
             or (not allow_view and "view" in events[0].impact_tags)
             or key not in ledger.policies([key])
         ):
-            raise DeskInputError("记忆已失效，请刷新后再试")
+            self._snapshot = None
+            raise StaleMemory("记忆已失效，请刷新后再试")
         return events[0]
 
     def remove(self, key):
@@ -234,10 +244,25 @@ class Desk:
             "residual": len(report.residual_event_ids),
         }
 
-    def _query(self, text, domain):
+    def _query(self, text, domain, public_task="auto"):
         result = {}
         if not text:
             raise DeskInputError("请输入问题")
+        if public_task != "auto":
+            if self.context != PUBLIC:
+                raise DeskInputError("仅限公屏选择用途")
+            if public_task == "off":
+                return {"reply": "本次未使用个人记忆。", "visible": []}
+            if not any(h.code == public_task and h.domain == domain for h in HINTS):
+                raise DeskInputError("请选择当前任务内的用途")
+            self.vm.purge_expired()
+            selected = select_memories(
+                self.vm.ledger, text, domain, PUBLIC, public_task=public_task
+            )
+            return {
+                "reply": " ".join(selected) or "本次没有可显示的建议。",
+                "visible": selected,
+            }
         history = self.questions if self.context == PRIVATE else []
         if self.context == PRIVATE:
             assessment = self.detector.assess(history + [text], domain=domain)
@@ -327,9 +352,17 @@ class Desk:
             remember = body.get("remember") is True
             try:
                 accepted = self.detector.correct(
-                    p["text"], body.get("level"), domain=p["domain"], remember=remember
+                    p["text"],
+                    body.get("level"),
+                    domain=p["domain"],
+                    remember=remember,
+                    semantic=body.get("semantic") is True,
                 )
             except ValueError as exc:
+                if body.get("semantic") is True:
+                    raise DeskInputError(
+                        "语义纠偏未保存。请检查本地模型，勾选长期 S3 纠偏并缩短输入后重试。"
+                    ) from exc
                 raise DeskInputError(
                     "长期纠偏仅支持 S3；请检查等级或清理已满的规则。"
                 ) from exc
@@ -446,7 +479,7 @@ class Desk:
         elif op == "state":
             pass
         elif op == "query":
-            result = self._query(text, domain)
+            result = self._query(text, domain, body.get("public_task", "auto"))
         elif self.context != PRIVATE:
             raise DeskInputError("请先切回私密模式")
         elif op in ("inspect", "observe"):
@@ -490,6 +523,8 @@ class Desk:
         if revision and "cards_revision" in body:
             result["cards_revision"] = revision
             unchanged = body["cards_revision"] == revision
+        if self.context == PRIVATE:
+            result["semantic_enabled"] = self.boundaries.encoder is not None
         return dict(
             result,
             cards=None if unchanged else self._copy_cards(cards),

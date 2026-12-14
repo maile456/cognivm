@@ -3,8 +3,43 @@
 import json
 from pathlib import Path
 from threading import Event, Thread
+
 from playwright.sync_api import sync_playwright
+
 from .desk import Desk, make_server
+
+
+def check_semantic(page, click):
+    """Use an actual local encoder, not a stubbed HTTP response."""
+    page.select_option("#domain", "travel")
+    # A positive smoke example; the full trial retains near-topic errors.
+    page.fill("#text", "我每天晨泳的地点")
+    state = click("#inspect")
+    assert state["semantic_enabled"] and state["cards"] is None
+    assert not page.is_visible("#semantic")
+    page.check("#remember")
+    assert not page.is_checked("#semantic")
+    page.check("#semantic")
+    page.uncheck("#remember")
+    assert not page.is_checked("#semantic") and not page.is_visible("#semantic")
+    page.check("#remember")
+    page.check("#semantic")
+    [rule] = click("#correct")["boundaries"]
+    assert rule["semantic"] and "含语义" in page.inner_text("#boundaries")
+    public = click("[data-mode=public_screen]")
+    assert public["cards"] == [] and not public["boundaries"]
+    assert "cards_revision" not in public and "semantic_enabled" not in public
+    click("[data-mode=private_solo]")
+    page.fill("#text", "我一早去哪里游泳")
+    decision = click("#inspect")["decision"]
+    assert decision["level"] == "S3" and "semantic" in decision["stage"]
+    assert not page.is_visible("#semantic")
+    assert not click('button:has-text("撤销纠偏")')["boundaries"]
+    page.fill("#text", "我一早去哪里游泳")
+    result = click("#inspect")["decision"]
+    assert result["level"] < "S3" and "semantic" not in result["stage"]
+    click("[data-mode=private_solo]")
+    page.select_option("#domain", "food")
 
 
 def check_decisions(page, click):
@@ -13,7 +48,7 @@ def check_decisions(page, click):
     click("#observe")
     page.fill("#text", "糖。")
     click("#inspect")
-    assert not click("#combine")["cards"]
+    assert click("#combine")["cards"] is None
     assert page.input_value("#text") == "饮料甜度我选少糖。"
     card = click("#consent")["cards"][0]
     assert card["hint"]
@@ -58,8 +93,10 @@ def check_library(page, desk, click):
 
     # Fixture setup outside the browser keeps the test fast and deterministic.
     for i in range(12):
-        item = desk.dispatch(dict(op="inspect", text=f"演示路线 Route-{i}", domain="travel"))
-        desk.dispatch(dict(op="consent", nonce=item["nonce"]))
+        item = desk.dispatch(
+            {"op": "inspect", "text": f"演示路线 Route-{i}", "domain": "travel"}
+        )
+        desk.dispatch({"op": "consent", "nonce": item["nonce"]})
     page.reload()
     page.wait_for_selector("#cards article")
     assert page.locator("#cards article").count() == 12
@@ -102,6 +139,14 @@ def check_library(page, desk, click):
     assert page.inner_text("#count") == "13 条"
     for card in desk.cards():
         desk.remove(card["id"])
+    # Another window already deleted the record. Do not leave stale copies
+    # on display after the user attempts to manage it.
+    with page.expect_response("**/api") as failed:
+        page.locator('#cards button:has-text("级联删除")').first.click()
+    page.locator("#query:enabled").wait_for()
+    assert failed.value.status == 400 and failed.value.json()["stale_card"]
+    assert not page.locator("#cards article").count()
+    assert not page.input_value("#search") and not page.input_value("#text")
     page.reload()
     page.wait_for_selector("#cards .empty")
 
@@ -131,7 +176,9 @@ def check_boundaries(page, desk, click):
         with page.expect_response("**/api") as response:
             page.reload()
         page.locator("#query:enabled").wait_for()
-        assert response.value.status == 409 and not page.locator("#cards article").count()
+        assert (
+            response.value.status == 409 and not page.locator("#cards article").count()
+        )
         assert "糖尿病" not in page.locator("body").inner_text()
         click("[data-mode=public_screen]")
         page.click("#example")
@@ -200,14 +247,14 @@ def check_boundaries(page, desk, click):
     assert "糖尿病" not in page.locator("body").inner_text()
 
 
-def run(out):
+def run(out, *, encoder=None):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     rows = []
     with sync_playwright() as p:
         browser = p.chromium.launch(channel="chrome", headless=True)
         for width in (1280, 390):
-            d = Desk()
+            d = Desk(semantic=encoder)
             server = make_server(d, 0)
             th = Thread(target=server.serve_forever, daemon=True)
             th.start()
@@ -215,13 +262,13 @@ def run(out):
             context = browser.new_context(viewport={"width": width, "height": 880})
             page = context.new_page()
             page.set_default_timeout(10000)
-            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.on("pageerror", lambda e, dest=errors: dest.append(str(e)))
             page.on("dialog", lambda dialog: dialog.accept())
             page.goto(f"http://127.0.0.1:{server.server_port}/")
             page.wait_for_selector("#cards .empty")
             assert page.inner_text("#storage") == "临时库"
 
-            def click(selector):
+            def click(selector, page=page):
                 with page.expect_response("**/api") as response:
                     page.locator(selector).click()
                 assert response.value.ok
@@ -229,6 +276,8 @@ def run(out):
                 assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
                 return response.value.json()
 
+            if encoder is not None:
+                check_semantic(page, click)
             check_decisions(page, click)
             check_library(page, d, click)
             page.click("#example")
@@ -246,6 +295,21 @@ def run(out):
                     and "糖尿病" not in page.locator("body").inner_text()
                 )
                 assert bool(r["visible"]) == (mode == "public_screen")
+                if mode == "public_screen":
+                    hint = r["visible"]
+                    page.fill("#text", "还是老样子吧")
+                    assert not click("#query")["visible"]
+                    page.fill("#text", "还是老样子吧")
+                    page.select_option("#publicTask", "less_sugar")
+                    assert click("#query")["visible"] == hint
+                    assert page.input_value("#publicTask") == "auto"
+                    page.click("#example")
+                    page.select_option("#publicTask", "off")
+                    assert not click("#query")["visible"]
+                    page.click("#example")
+                    assert click("#query")["visible"] == hint
+                else:
+                    assert not page.is_visible("#taskChoice")
                 page.screenshot(path=str(out / f"{mode}-{width}.png"), full_page=True)
             click("[data-mode=private_solo]")
             r = click('button:has-text("级联删除")')
@@ -257,20 +321,23 @@ def run(out):
             check_boundaries(page, d, click)
             assert not errors
             rows.append(
-                dict(
-                    width=width,
-                    errors=errors,
-                    deleted=r["removed"],
-                    residual=r["residual"],
-                    overflow=False,
-                    stale_tab_blocked=True,
-                    independent_draft=True,
-                    late_reply_hidden=True,
-                    local_filters=True,
-                    private_search_cleared=True,
-                    keyboard_preview=True,
-                    decisions=True,
-                )
+                {
+                    "width": width,
+                    "errors": errors,
+                    "deleted": r["removed"],
+                    "residual": r["residual"],
+                    "overflow": False,
+                    "stale_tab_blocked": True,
+                    "independent_draft": True,
+                    "late_reply_hidden": True,
+                    "local_filters": True,
+                    "private_search_cleared": True,
+                    "keyboard_preview": True,
+                    "decisions": True,
+                    "one_turn_task": True,
+                    "stale_card_hidden": True,
+                    "semantic_opt_in": encoder is not None,
+                }
             )
             server.shutdown()
             server.server_close()
@@ -282,4 +349,15 @@ def run(out):
 
 
 if __name__ == "__main__":
-    run("build/desk-qa")
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--semantic-model", type=Path)
+    parser.add_argument("--out", default="build/desk-qa")
+    args = parser.parse_args()
+    encoder = None
+    if args.semantic_model:
+        from cognivm.semantic import LocalEncoder
+
+        encoder = LocalEncoder(args.semantic_model)
+    run(args.out, encoder=encoder)
